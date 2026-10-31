@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://travel-log-1ze.pages.dev/sitemap.xml
