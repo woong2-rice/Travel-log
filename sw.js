@@ -3,7 +3,7 @@
    - 폰트·supabase-js CDN은 런타임 캐시(stale-while-revalidate)
    - Supabase API(인증·데이터)는 항상 네트워크로 통과시킴 (캐시 안 함) */
 
-const VERSION = 'v11';   // 검색 등록용 메타 태그 추가 (2026-10-31)
+const VERSION = 'v12';   // 로그인 코드 다시 받기 + 검색 등록용 메타 태그 (2026-11-04)
 const SHELL_CACHE = `travel-log-shell-${VERSION}`;
 const RUNTIME_CACHE = `travel-log-runtime-${VERSION}`;
 
