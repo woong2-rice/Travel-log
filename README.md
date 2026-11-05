@@ -33,7 +33,9 @@
       PhotoSlider.js · controls.js (세그먼트, 진행률 칩, 탭 바, 토스트, 지역 실루엣)
     views/   MapView · TimelineView · AnalyticsView · SettingsView
     charts/  charts.js (연도 막대, 비용 100% 막대+범례 표, 순위 목록, 시·도 진행 막대)
-  data/*.json          지도 데이터 (KR_MAP / WORLD_MAP / 국경 외곽선)
+  data/kr-map.json     국내 시·군·구 (scripts/build-kr-map.mjs 로 생성) + kr-map.meta.json(기준일·출처)
+  data/kr-legacy-ids.json  행정구역 개편으로 없어진 옛 지역 id → 새 id (기록 자동 이전)
+  data/world-*.json    세계 지도 / 국경 외곽선
   supabase/schema.sql  entries 테이블 + RLS + trip-photos Storage 정책
   supabase/inactive-accounts.sql  마지막 접속 기록(user_activity) + touch_activity()
   scripts/inactive-accounts.mjs   휴면 계정 정리 (GitHub Actions 가 매일 실행)
@@ -125,3 +127,23 @@ npx serve .
 5. 이후로는 매일 새벽 3:41(한국시간)에 자동으로 실제 실행된다.
 
 메모: 2023년 개인정보보호법 개정으로 '1년 미이용 시 파기' 의무(유효기간제)는 없어졌다. 이 정리는 서비스의 자체 정책이므로, 위 내용을 개인정보 처리방침에도 적어 두는 것이 좋다.
+
+## 국내 지도 갱신 (행정구역 개편)
+
+국내 지도는 [vuski/admdongkor](https://github.com/vuski/admdongkor) 의 행정동 경계(통계청 SGIS, 공공누리 제1유형 → CC BY 4.0)를
+시·군·구로 합쳐 만듭니다. 새 버전(`verYYYYMMDD`)이 나오면:
+
+```bash
+git clone --depth 1 https://github.com/vuski/admdongkor /tmp/admdongkor
+npm install --no-save mapshaper@0.6.102
+git checkout data/kr-map.json && rm -f data/kr-legacy-ids.json data/kr-map.meta.json   # 이전 지도를 기준으로 옛 id 대응표를 만든다
+node scripts/build-kr-map.mjs /tmp/admdongkor/verYYYYMMDD/HangJeongDong_verYYYYMMDD.geojson
+```
+
+- 없어진 지역이 있으면 스크립트가 멈추고 알려 줍니다 → `scripts/build-kr-map.mjs` 의 `MANUAL` 에 새 지역을 적어 주세요.
+  둘로 나뉜 곳은 동네 이름(세부장소·메모)으로 나눠 옮기고, 못 찾으면 기본값으로 옮깁니다.
+- 앱은 기록을 불러올 때 옛 id 를 새 id 로 바꾸고 서버에도 한 번 고쳐 씁니다.
+- `sw.js` 의 `VERSION` 을 올리세요.
+- 정기 점검: 매년 1월 · 7월에 국내 행정구역(시·군·구)과 세계 나라 단위 변화를 확인합니다.
+
+국내 지도 출처: 통계청 SGIS 행정동 경계, 가공 vuski/admdongkor (CC BY 4.0).

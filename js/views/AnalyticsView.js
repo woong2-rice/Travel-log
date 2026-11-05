@@ -4,7 +4,6 @@ import { h } from '../lib/dom.js';
 import { ColumnChart, ShareBar, BarList, ProgressRows } from '../charts/charts.js';
 import { RegionGlyph } from '../components/controls.js';
 import { store, computeStats } from '../data/store.js';
-import { PROVINCES } from '../data/maps.js';
 import { wonParts, fmtInt, pct, fmtDate, COST_KEYS, COST_LABEL, fmtRange } from '../lib/format.js';
 
 export function AnalyticsView({ maps }) {
@@ -80,7 +79,7 @@ export function AnalyticsView({ maps }) {
       }));
 
     const provinceRows = s.provinces
-      .map((p) => ({ label: PROVINCES[p.code] || p.code, done: p.done, total: p.total }))
+      .map((p) => ({ label: p.code, done: p.done, total: p.total }))
       .sort((a, b) => b.done / b.total - a.done / a.total || a.label.localeCompare(b.label, 'ko'));
     // 국내 · 해외 비교 (기존 앱의 국내/해외 비용 블록 + 많이 간 나라)
     const d = s.byScope.domestic; const w = s.byScope.world;

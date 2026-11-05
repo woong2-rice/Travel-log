@@ -4,7 +4,6 @@
 // 결과는 바로 저장하지 않고 '계획'으로 돌려준다 → 화면에서 미리 보여주고 확인을 받은 뒤 저장.
 //   { ready: [기록…], duplicates: n, skipped: [{ line, reason }] }
 import { parseCsv } from '../lib/csv.js';
-import { PROVINCES } from './maps.js';
 import { COST_KEYS } from '../lib/format.js';
 
 // 열 이름(여러 표기 허용) → 필드
@@ -57,8 +56,10 @@ function buildResolver(maps) {
   };
   maps.kr.forEach((r) => {
     add('domestic', r.name, r.id);
-    const prov = PROVINCES[r.id.slice(0, 2)];
-    if (prov) add('domestic', `${prov} ${r.name}`, r.id);
+    if (r.prov) add('domestic', `${r.prov} ${r.name}`, r.id);
+    if (r.city) add('domestic', `${r.city.replace(/(특별)?시$/, '')} ${r.name}`, r.id);    // '광주 동구', '부산 수영구'
+    const l = maps.label('domestic', r.id);
+    add('domestic', l.full, r.id);                                                  // '부산시 수영구' (내려받기 표기)
   });
   maps.world.forEach((r) => {
     add('world', r.name, r.id);                          // '후쿠오카현 · 일본'
@@ -67,12 +68,19 @@ function buildResolver(maps) {
     if (r.name.includes('·')) add('world', `${r.name.split('·')[1].trim()} ${short}`, r.id);   // '일본 후쿠오카현' (내려받기 표기)
   });
 
-  return function resolve(scope, name, id) {
+  return function resolve(scope, name, id, extra = {}) {
     if (id && maps.region(scope, id)) return { id };
+    // 예전에 받은 CSV 의 옛 지역ID (행정구역 개편 전) → 새 id
+    if (id && scope !== 'world') {
+      const moved = maps.migrate({ scope: 'domestic', regionId: id, place: extra.place, note: extra.note });
+      if (moved) return { scope: 'domestic', id: moved.regionId };
+    }
     const scopes = scope ? [scope] : ['domestic', 'world'];
     let key = norm(name).replace(/\s+/g, ' ');
     // '부산광역시 중구' → '부산 중구'
-    key = key.replace(/^(서울|부산|대구|인천|광주|대전|울산|세종|경기|강원|충북|충남|전북|전남|경북|경남|제주)\S*\s/, '$1 ');
+    key = key.replace(/^전남광주\S*\s/, '전남광주 ').replace(/^(?!전남광주)(서울|부산|대구|인천|광주|대전|울산|세종|경기|강원|충북|충남|전북|전남|경북|경남|제주)\S*\s/, '$1 ');
+    // 옛 표기: '전남 여수시' → 전남광주, '광주 동구'는 위 '광주 동구' 별칭으로 찾는다
+    key = key.replace(/^전남 /, '전남광주 ');
     const found = [];
     key = key.replace(/\s+/g, '');
     scopes.forEach((sc) => (byName[sc].get(key) || []).forEach((rid) => found.push({ scope: sc, id: rid })));
@@ -110,7 +118,7 @@ export function planImport(text, maps, existing) {
     const status = statusText ? Object.keys(STATUS).find((k) => STATUS[k].includes(statusText)) : 'visited';
     if (!status) { skipped.push({ line, reason: `상태 '${statusText}'를 알 수 없어요.` }); return; }
 
-    const where = resolve(scope, get(r, 'region'), get(r, 'regionId'));
+    const where = resolve(scope, get(r, 'region'), get(r, 'regionId'), { place: get(r, 'place'), note: get(r, 'note') });
     if (where.error) { skipped.push({ line, reason: where.error }); return; }
     const sc = where.scope || scope;
     const region = maps.region(sc, where.id);

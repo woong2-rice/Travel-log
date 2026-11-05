@@ -3,7 +3,7 @@
    - 폰트·supabase-js CDN은 런타임 캐시(stale-while-revalidate)
    - Supabase API(인증·데이터)는 항상 네트워크로 통과시킴 (캐시 안 함) */
 
-const VERSION = 'v12';   // 로그인 코드 다시 받기 + 검색 등록용 메타 태그 (2026-11-04)
+const VERSION = 'v13';   // 국내 지도 2026년 10월 행정구역 (인천 제물포·영종·서해·검단구, 전남광주통합특별시, 화성시 4개 구, 독도) (2026-11-05)
 const SHELL_CACHE = `travel-log-shell-${VERSION}`;
 const RUNTIME_CACHE = `travel-log-runtime-${VERSION}`;
 
@@ -51,6 +51,8 @@ const SHELL_ASSETS = [
   'icon/icon-192.png',
   'icon/icon-512.png',
   'data/kr-map.json',
+  'data/kr-map.meta.json',
+  'data/kr-legacy-ids.json',
   'data/world-map.json',
   'data/world-outlines.json'
 ];

@@ -4,7 +4,6 @@ import { h, icon } from '../lib/dom.js';
 import { createMapCanvas } from '../components/MapCanvas.js';
 import { SegmentedToggle, ProgressChip } from '../components/controls.js';
 import { store, regionCounts, progress, ensureLoggedIn } from '../data/store.js';
-import { PROVINCES } from '../data/maps.js';
 
 const SCOPE_KEY = 'travel-log-v2-scope';
 export const readDefaultScope = () => { try { return localStorage.getItem(SCOPE_KEY) || 'domestic'; } catch { return 'domestic'; } };
@@ -31,8 +30,9 @@ export function MapView({ maps, regionSheet }) {
     ...maps.kr.map((r) => {
       const l = maps.label('domestic', r.id);
       // 검색어는 원래 이름·화면 이름·시도 모두에 맞춘다 ('수영구', '부산 수영', '팔달구')
-      const prov = PROVINCES[r.id.slice(0, 2)] || '';
-      return { scope: 'domestic', id: r.id, raw: r.name, find: `${r.name} | ${l.full} | ${prov} ${r.name} | ${prov} ${l.name}`, name: l.name, parent: l.parent };
+      const prov = r.prov || '';
+      const city = r.city ? `${r.city.replace(/(특별)?시$/, '')} ` : '';   // '광주 동구'도 찾게
+      return { scope: 'domestic', id: r.id, raw: r.name, find: `${r.name} | ${l.full} | ${prov} ${r.name} | ${prov} ${l.name} | ${city}${r.name}`, name: l.name, parent: l.parent };
     }),
     ...maps.world.map((r) => { const l = maps.label('world', r.id); return { scope: 'world', id: r.id, raw: r.name, find: r.name, name: l.name, parent: l.parent || '해외' }; }),
   ];

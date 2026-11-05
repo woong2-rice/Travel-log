@@ -163,7 +163,14 @@ export function SettingsView({ toast, maps }) {
     section('피드백', '불편했던 점이나 있었으면 하는 기능을 알려 주세요. 보낸 내용만 전해지고, 기록은 함께 가지 않아요.', h('div', { class: 'set-panel' },
       h('div', { class: 'set-row' },
         h('p', { class: 'set-row__title' }, '의견 보내기'),
-        h('button', { type: 'button', class: 'btn btn--secondary', onClick: openFeedback }, '피드백 보내기')))));
+        h('button', { type: 'button', class: 'btn btn--secondary', onClick: openFeedback }, '피드백 보내기')))),
+    // 지도 출처 (CC BY 4.0 은 출처 표시가 조건)
+    section('지도 출처', null, h('div', { class: 'set-panel' },
+      h('p', { class: 'set-note' },
+        `국내 지도: ${maps.krMeta.version.slice(0, 4)}년 ${Number(maps.krMeta.version.slice(4, 6))}월 기준 행정구역. `,
+        '통계청 SGIS 행정동 경계(공공누리 제1유형)를 ',
+        h('a', { href: 'https://github.com/vuski/admdongkor', target: '_blank', rel: 'noopener' }, 'vuski/admdongkor'),
+        '가 가공한 자료를 시·군·구로 합쳐 썼어요 (CC BY 4.0).'))));
 
   function render(state) {
     renderAccount(state);

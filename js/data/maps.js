@@ -2,14 +2,9 @@
 
 const BASE = new URL('../../data/', import.meta.url);
 
-// 시/군/구 코드 앞 두 자리 → 시·도 (통계청 행정구역 코드)
-export const PROVINCES = {
-  11: '서울', 21: '부산', 22: '대구', 23: '인천', 24: '광주', 25: '대전', 26: '울산', 29: '세종',
-  31: '경기', 32: '강원', 33: '충북', 34: '충남', 35: '전북', 36: '전남', 37: '경북', 38: '경남', 39: '제주',
-};
-
-// 특별·광역시: 구·군 이름만으로는 어디인지 모르므로 '부산시 수영구'처럼 시 이름을 붙인다
-const METRO = { 11: '서울', 21: '부산', 22: '대구', 23: '인천', 24: '광주', 25: '대전', 26: '울산' };
+// 국내 지역(data/kr-map.json)은 scripts/build-kr-map.mjs 로 만든다. 지역마다
+//   prov: 시·도 약칭('부산', '전남광주'), city: 특별·광역시면 '부산시' 같은 시 이름(아니면 '')
+// 행정구역 개편으로 없어진 옛 id 는 data/kr-legacy-ids.json 으로 새 id 를 찾는다.
 
 /**
  * 화면에 보이는 국내 지역 이름. 저장된 기록(region_name)은 바꾸지 않고 보여줄 때만 다듬는다.
@@ -17,13 +12,13 @@ const METRO = { 11: '서울', 21: '부산', 22: '대구', 23: '인천', 24: '광
  *   수원시팔달구(경기) → { name: '수원시 팔달구', parent: '경기' }
  *   강릉시(강원)      → { name: '강릉시',       parent: '강원' }
  */
-export function domesticLabel(id, raw) {
-  const code = String(id).slice(0, 2);
-  const metro = METRO[code];
-  if (metro) return { name: `${metro}시 ${raw}`, parent: '' };
-  if (code === '29') return { name: raw, parent: '' };                    // 세종시
-  const m = raw.match(/^(.+?시)(.+[구])$/);                               // 수원시팔달구 → 수원시 팔달구
-  return { name: m ? `${m[1]} ${m[2]}` : raw, parent: PROVINCES[code] || '' };
+export function domesticLabel(region, raw) {
+  const name = region?.name || raw || '';
+  if (!region) return { name, parent: '' };
+  if (region.city) return { name: `${region.city} ${name}`, parent: '' };
+  if (region.prov === '세종') return { name, parent: '' };
+  const m = name.match(/^(.+?시)(.+[구])$/);                              // 수원시팔달구 → 수원시 팔달구
+  return { name: m ? `${m[1]} ${m[2]}` : name, parent: region.prov || '' };
 }
 
 async function getJson(file) {
@@ -88,9 +83,17 @@ function reprojectWorld(world, outlines) {
   return { world: w2, outlines: o2, viewBox: `0 0 ${WIDTH} ${(maxY - minY).toFixed(1)}` };
 }
 
-export async function loadMaps() {
-  const [kr, rawWorld, rawOutlines] = await Promise.all([
-    getJson('kr-map.json'), getJson('world-map.json'), getJson('world-outlines.json'),
+let loading = null;
+/** 지도는 한 번만 불러온다 (main 과 store 가 같이 기다린다) */
+export function loadMaps() {
+  if (!loading) loading = load().catch((err) => { loading = null; throw err; });
+  return loading;
+}
+
+async function load() {
+  const [kr, krMeta, legacy, rawWorld, rawOutlines] = await Promise.all([
+    getJson('kr-map.json'), getJson('kr-map.meta.json'), getJson('kr-legacy-ids.json'),
+    getJson('world-map.json'), getJson('world-outlines.json'),
   ]);
   const { world, outlines, viewBox: worldViewBox } = reprojectWorld(rawWorld, rawOutlines);
 
@@ -113,7 +116,8 @@ export async function loadMaps() {
 
   return {
     kr, world, outlines,
-    viewBox: { domestic: '0 0 916.0 970.8', world: worldViewBox },
+    krMeta,
+    viewBox: { domestic: krMeta.viewBox, world: worldViewBox },
     region: (scope, id) => index[scope].get(id) || null,
     bbox,
     countryOf: (id) => { const r = index.world.get(id); return r ? countryOf(r) : null; },
@@ -122,13 +126,33 @@ export async function loadMaps() {
       const r = index[scope]?.get(id);
       const raw = r?.name || fallback;
       let out;
-      if (scope === 'domestic') out = domesticLabel(id, raw);
+      if (scope === 'domestic') out = domesticLabel(r, raw);
       else {
         const [name, parent = ''] = raw.split('·').map((t) => t.trim());
         out = { name, parent };
       }
       out.full = out.parent ? `${out.parent} ${out.name}` : out.name;
       return out;
+    },
+    /** 국내 지역의 시·도 약칭 ('부산') */
+    provinceOf: (id) => index.domestic.get(id)?.prov || '',
+    /**
+     * 옛 행정구역 id 로 남은 기록 → 새 id. 바꿀 게 없으면 null.
+     * 둘로 나뉜 곳(예: 인천 중구 → 제물포구·영종구)은 세부장소·메모에 든 동네 이름으로 고르고, 없으면 기본값.
+     */
+    migrate(entry) {
+      if (entry.scope !== 'domestic' || index.domestic.has(entry.regionId)) return null;
+      let id = entry.regionId;
+      for (let hop = 0; hop < 4 && !index.domestic.has(id); hop += 1) {
+        const to = legacy[id];
+        if (!to) return null;
+        if (typeof to === 'string') { id = to; continue; }
+        const text = `${entry.place || ''} ${entry.note || ''}`;
+        const hit = Object.keys(to.keywords || {}).find((k) => text.includes(k));
+        id = hit ? to.keywords[hit] : to.default;
+      }
+      const r = index.domestic.get(id);
+      return r ? { ...entry, regionId: r.id, regionName: r.name } : null;
     },
     totals: { domestic: kr.length, world: countries.size },
   };

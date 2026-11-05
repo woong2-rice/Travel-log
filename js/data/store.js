@@ -3,6 +3,7 @@
 
 import * as api from './api.js';
 import { SAMPLE_ENTRIES } from './sample.js';
+import { loadMaps } from './maps.js';
 import { costTotal, daysOf, companionsOf, COST_KEYS, todayIso } from '../lib/format.js';
 
 const state = {
@@ -38,11 +39,26 @@ async function enterCloud(session) {
   store.set({ loading: true, user: { id: session.user.id, email: session.user.email || '' }, mode: 'cloud' });
   touchActivityThrottled(session.user.id);
   try {
-    store.set({ entries: await api.fetchEntries(session.user.id), loading: false, error: null });
+    const entries = await migrateRegions(await api.fetchEntries(session.user.id), session.user.id);
+    store.set({ entries, loading: false, error: null });
   } catch (err) {
     console.error(err);
     store.set({ loading: false, error: `기록을 불러오지 못했어요. ${err.message || ''}`.trim() });
   }
+}
+
+// 행정구역이 바뀌어 없어진 지역(예: 인천 중구 → 제물포구·영종구)에 남은 기록을 새 지역으로 옮긴다.
+// 화면에는 바로 새 지역으로 보이고, 서버에도 한 번 고쳐 쓴다 (실패하면 다음에 열 때 다시 시도).
+async function migrateRegions(entries, userId) {
+  let maps;
+  try { maps = await loadMaps(); } catch { return entries; }
+  const moved = [];
+  const out = entries.map((e) => { const m = maps.migrate(e); if (m) moved.push(m); return m || e; });
+  if (moved.length) {
+    Promise.allSettled(moved.map((e) => api.updateEntry(e.id, e, userId)))
+      .then((rs) => console.info(`[여행 기록장] 행정구역 개편 반영: 기록 ${rs.filter((r) => r.status === 'fulfilled').length}/${moved.length}건 새 지역으로 옮김`));
+  }
+  return out;
 }
 
 // 접속 기록은 12시간에 한 번만 남긴다 (매번 열 때마다 서버에 쓰지 않게)
@@ -205,11 +221,12 @@ export function computeStats(entries, maps) {
   // 시·도별 진행률 (국내)
   const provinceDone = new Map();
   new Set(domestic.map((e) => e.regionId)).forEach((id) => {
-    const p = id.slice(0, 2);
+    const p = maps.provinceOf(id);
+    if (!p) return;
     provinceDone.set(p, (provinceDone.get(p) || 0) + 1);
   });
   const provinceTotals = new Map();
-  maps.kr.forEach((r) => { const p = r.id.slice(0, 2); provinceTotals.set(p, (provinceTotals.get(p) || 0) + 1); });
+  maps.kr.forEach((r) => { const p = r.prov; provinceTotals.set(p, (provinceTotals.get(p) || 0) + 1); });
 
   // 국내 · 해외 비교 (비용을 하나도 안 적은 여행은 평균에서 뺀다 — 기존 앱과 같은 기준)
   const scopeStats = (list) => {
