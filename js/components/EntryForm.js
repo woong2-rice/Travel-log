@@ -4,6 +4,7 @@
 import { h, icon, disclosure } from '../lib/dom.js';
 import { SegmentedToggle } from './controls.js';
 import { compressImage } from '../lib/image.js';
+import { TripFlightFields } from './TripFlights.js';
 import { COST_KEYS, COST_LABEL, fmtInt, fmtWon, todayIso } from '../lib/format.js';
 
 const STATUS_OPTIONS = [
@@ -20,6 +21,9 @@ export function EntryForm({ scope, regionId, regionName, displayName = regionNam
   let photoUrl = entry?.photo || null;
   let removePhoto = false;
 
+  // ---- 비행 (새 기록에만): 가는 편 + 돌아오는 편을 여행 날짜에 맞춰 함께 남긴다 ----
+  const flightBox = entry ? null : TripFlightFields();
+
   // ---- 필수: 상태 + 날짜 ----
   const statusToggle = SegmentedToggle({
     label: '상태', options: STATUS_OPTIONS, value: status, className: 'segmented--fill',
@@ -32,7 +36,7 @@ export function EntryForm({ scope, regionId, regionName, displayName = regionNam
   const dates = h('div', { class: 'form__dates' },
     h('label', { class: 'field', for: 'f-start' }, h('span', { class: 'field__label' }, '떠난 날'), start),
     h('label', { class: 'field', for: 'f-end' }, h('span', { class: 'field__label' }, '돌아온 날 (당일이면 비워 두기)'), end));
-  function syncDates() { dates.hidden = status === 'wishlist'; }
+  function syncDates() { dates.hidden = status === 'wishlist'; if (flightBox) flightBox.el.hidden = status === 'wishlist'; }
   syncDates();
 
   // ---- 동행 ----
@@ -127,7 +131,7 @@ export function EntryForm({ scope, regionId, regionName, displayName = regionNam
     h('div', { class: 'form__essentials' },
       h('div', { class: 'field' }, h('span', { class: 'field__label', id: 'f-status-label' }, '상태'), statusToggle),
       dates),
-    h('div', { class: 'form__group' }, companionBox, costBox, photoBox, memoBox),
+    h('div', { class: 'form__group' }, scope === 'world' ? flightBox?.el : null, companionBox, costBox, photoBox, memoBox, scope === 'world' ? null : flightBox?.el),
     errorEl,
     h('div', { class: 'form__actions' },
       h('button', { type: 'button', class: 'btn btn--text', onClick: () => onCancel?.() }, '취소'),
@@ -140,6 +144,8 @@ export function EntryForm({ scope, regionId, regionName, displayName = regionNam
       if (!start.value) { showError('떠난 날을 골라 주세요.'); start.focus(); return; }
       if (end.value && end.value < start.value) { showError('돌아온 날이 떠난 날보다 빨라요.'); end.focus(); return; }
     }
+    const trip = status === 'wishlist' || !flightBox ? { flights: [] } : flightBox.collect(start.value, end.value || start.value);
+    if (trip.error) { showError(trip.error); flightBox.el.open = true; flightBox.el.scrollIntoView({ block: 'center' }); return; }
     const costs = Object.fromEntries(COST_KEYS.map((k) => [k, costInputs[k] ? digits(costInputs[k].value) : 0]));
     const draft = {
       scope, regionId, regionName, status,
@@ -151,7 +157,7 @@ export function EntryForm({ scope, regionId, regionName, displayName = regionNam
     submit.disabled = true;
     submit.textContent = '저장하는 중…';
     try {
-      await onSubmit?.(draft, { photoBlob, removePhoto });
+      await onSubmit?.(draft, { photoBlob, removePhoto, flights: trip.flights });
     } catch (err) {
       console.error(err);
       showError(`저장하지 못했어요. ${err.message || '네트워크를 확인하고 다시 눌러 주세요.'}`);

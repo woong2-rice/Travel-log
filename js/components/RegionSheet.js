@@ -5,7 +5,7 @@ import { createBottomSheet } from './BottomSheet.js';
 import { PhotoSlider } from './PhotoSlider.js';
 import { EntryForm } from './EntryForm.js';
 import { RegionGlyph, CloseButton } from './controls.js';
-import { store, entriesForRegion, knownCompanions, saveEntry, removeEntry, markVisited, ensureLoggedIn } from '../data/store.js';
+import { store, entriesForRegion, knownCompanions, saveEntry, saveFlight, removeEntry, markVisited, ensureLoggedIn } from '../data/store.js';
 import {
   fmtRange, fmtStay, fmtDate, fmtWon, costTotal, STATUS_LABEL, COST_KEYS, COST_LABEL,
 } from '../lib/format.js';
@@ -129,9 +129,13 @@ export function createRegionSheet({ maps, toast, onClose }) {
       displayName: maps.label(current.scope, current.regionId).full, entry: editing,
       suggestions: knownCompanions(store.get().entries),
       onCancel: () => (list.length ? backToView() : sheet.close()),
-      onSubmit: async (draft, { photoBlob, removePhoto }) => {
+      onSubmit: async (draft, { photoBlob, removePhoto, flights = [] }) => {
         const saved = await saveEntry(draft, { photoBlob, removePhoto, id: editing?.id || null });
-        toast.show(editing ? '수정했어요.' : '저장했어요.');
+        // 함께 적은 비행: 여행 기록은 이미 저장됐으니, 비행 저장이 실패해도 기록 화면으로 돌아가 알린다
+        let flown = 0;
+        try { for (const f of flights) { await saveFlight(f); flown += 1; } } catch (err) { console.error(err); }
+        if (flown < flights.length) toast.show(`여행은 저장했지만 비행 ${flights.length - flown}건은 저장하지 못했어요. 비행 탭에서 다시 남겨 주세요.`, { error: true });
+        else toast.show(editing ? '수정했어요.' : flown ? `여행과 비행 ${flown}건을 저장했어요.` : '저장했어요.');
         expanded = new Set([saved.id]);
         backToView();
       },

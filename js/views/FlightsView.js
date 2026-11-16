@@ -1,11 +1,13 @@
 // 비행 화면. 질문: "나는 어디서 어디로, 얼마나 날았나?"
 // 기록: 연도별 머리(횟수 · 총거리) + 티켓 모양 행. 행을 누르면 수정 · 삭제 시트가 열린다.
+// 경로: 세계지도 위에 다닌 구간 전부(이착륙하듯 솟는 호) + 구간 목록. 확대 · 이동은 메인 지도와 같다.
 // 통계: 총 거리(지구 n바퀴) → 핵심 숫자 2×2 → 방문 국가 국기 줄 → 항공사별 비중.
 // 색: 강조 숫자는 --ink, 막대는 칠하기 테마 색(--accent). 새 색은 만들지 않는다.
-import { h, icon } from '../lib/dom.js';
+import { h, s, icon } from '../lib/dom.js';
+import { createMapCanvas } from '../components/MapCanvas.js';
 import { SegmentedToggle } from '../components/controls.js';
 import { store, flightGroups, flightDuration, flightStats, ensureLoggedIn } from '../data/store.js';
-import { loadFlightData, flightData, flagEmoji, countryKo, EARTH_ROUND } from '../data/flightData.js';
+import { loadFlightData, flightData, flagEmoji, countryKo, routeSummary, routeArcs, arcPath, EARTH_ROUND } from '../data/flightData.js';
 import { fmtDate, fmtInt, fmtKm, fmtDuration, pct } from '../lib/format.js';
 import { renderFlightCard, shareOrDownload } from '../lib/flightCard.js';
 
@@ -23,12 +25,16 @@ export function FlightsView({ maps, toast, flightSheet }) {
   const summary = h('p', { class: 'view__sub' });
   const list = h('div', { class: 'tl fl-list' });
   const stats = h('div', { class: 'fl-stats', hidden: true });
-  let pane = 'log';                 // 'log' 기록 | 'stats' 통계
+  const routesPane = h('div', { class: 'fl-routes', hidden: true });
+  let pane = 'log';                 // 'log' 기록 | 'routes' 경로 지도 | 'stats' 통계
   let showAllAirlines = false;
   const tabs = SegmentedToggle({
     label: '비행 보기', value: pane, className: 'segmented--fill fl-tabs',
-    options: [{ value: 'log', label: '기록' }, { value: 'stats', label: '통계' }],
-    onChange: (v) => { pane = v; list.hidden = v !== 'log'; stats.hidden = v !== 'stats'; },
+    options: [{ value: 'log', label: '기록' }, { value: 'routes', label: '경로' }, { value: 'stats', label: '통계' }],
+    onChange: (v) => {
+      pane = v; list.hidden = v !== 'log'; routesPane.hidden = v !== 'routes'; stats.hidden = v !== 'stats';
+      if (v === 'routes') renderRoutes(store.get());
+    },
   });
   const addBtn = h('button', { type: 'button', class: 'btn btn--primary fl-add', onClick: () => add() }, icon('plus'), '비행 추가');
 
@@ -36,7 +42,7 @@ export function FlightsView({ maps, toast, flightSheet }) {
     h('header', { class: 'view__head fl-view-head' },
       h('div', {}, h('h1', { class: 'view__title', id: 'fl-h' }, '비행'), summary),
       addBtn),
-    tabs, list, stats);
+    tabs, list, routesPane, stats);
 
   function add() {
     if (!ensureLoggedIn('비행 기록을 남기려면 로그인이 필요해요.')) return;
@@ -66,6 +72,60 @@ export function FlightsView({ maps, toast, flightSheet }) {
       h('span', { class: 'fl-ticket__side' },
         h('span', { class: 'num fl-ticket__date' }, fmtDate(f.date)),
         h('span', { class: 'fl-ticket__meta' }, h('span', { class: 'num' }, fmtInt(f.distanceKm)), 'km · ', durText))));
+  }
+
+  // ---------------------------------------------------------------- 경로 지도
+  // 세계지도(1,000여 개 지역)는 '경로'를 처음 열 때 한 번만 만들고, 그 뒤로는 경로 층만 다시 그린다.
+  let routeMap = null;
+  function ensureRouteMap() {
+    if (routeMap) return routeMap;
+    const canvas = createMapCanvas({ scope: 'world', maps, onSelect: () => {} });
+    canvas.el.setAttribute('aria-label', '비행 경로 지도');
+    const layer = s('g', { class: 'fl-map__routes', 'aria-hidden': 'true' });
+    canvas.el.append(layer);
+    const caption = h('p', { class: 'fl-map__cap' });
+    const legs = h('ul', { class: 'fl-legs' });
+    const frame = h('div', { class: 'fl-map' }, canvas.el,
+      h('div', { class: 'fl-map__zoom', role: 'group', 'aria-label': '지도 확대' },
+        h('button', { type: 'button', class: 'icon-btn', 'aria-label': '확대', onClick: () => canvas.zoomIn() }, icon('plus')),
+        h('button', { type: 'button', class: 'icon-btn', 'aria-label': '축소', onClick: () => canvas.zoomOut() }, icon('minus')),
+        h('button', { type: 'button', class: 'icon-btn', 'aria-label': '전체 보기', onClick: () => canvas.reset() }, icon('reset'))));
+    routesPane.replaceChildren(frame, caption, legs);
+    routeMap = { canvas, layer, caption, legs, shown: '' };
+    return routeMap;
+  }
+
+  function renderRoutes(state) {
+    if (pane !== 'routes') return;                    // 보이지 않을 때는 지도를 만들지 않는다
+    const data = flightData();
+    if (!state.flights.length) { routeMap = null; routesPane.replaceChildren(h('p', { class: 'empty' }, '비행을 남기면 다닌 길이 지도에 그려져요.')); return; }
+    if (!data) { if (!routeMap) routesPane.replaceChildren(h('p', { class: 'empty-line', role: 'status' }, '공항 목록을 불러오는 중…')); return; }
+    const { canvas, layer, caption, legs } = ensureRouteMap();
+    const { routes, airports } = routeSummary(state.flights, data);
+    const arcs = routes.map((r) => ({ r, list: routeArcs(r.a, r.b, maps) }));
+    // 점은 길이 0인 선 + 둥근 끝으로 그린다: 확대해도 같은 크기로 보인다 (선 굵기가 화면 기준이라서)
+    const dot = (cls, a) => { const [x, y] = maps.projectWorld(a.lon, a.lat); return s('path', { class: cls, d: `M ${x.toFixed(2)},${y.toFixed(2)} h 0` }); };
+    layer.replaceChildren(
+      ...arcs.flatMap(({ r, list: arcList }) => arcList.map((arc) => s('path', { class: 'fl-arc', d: arcPath(arc), style: `stroke-width:${Math.min(1.6 + (r.count - 1) * 0.5, 4)}px` }))),
+      ...airports.map((u) => dot('fl-dot', u.airport)),
+      ...airports.map((u) => dot('fl-dot fl-dot--core', u.airport)));
+    // 구간이 바뀌었을 때만 화면을 다시 맞춘다 (보던 확대 상태를 흩뜨리지 않게).
+    // 한 지역에 몰려 있으면 그쪽으로 당기고, 날짜변경선을 넘는 구간이 있으면 세계 전체를 보여준다.
+    const key = routes.map((r) => r.key).join('|');
+    if (key !== routeMap.shown) {
+      routeMap.shown = key;
+      const flat = arcs.flatMap((x) => x.list);
+      if (!flat.length || flat.some((c) => c.wrapped)) canvas.reset();
+      else {
+        const xs = flat.flatMap((c) => [c.x0, c.x1, (c.x0 + c.x1) / 4 + c.cx / 2]); const ys = flat.flatMap((c) => [c.y0, c.y1, (c.y0 + c.y1) / 4 + c.cy / 2]);
+        const box = { x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs) || 1, h: Math.max(...ys) - Math.min(...ys) || 1 };
+        requestAnimationFrame(() => canvas.focusBox(box, { visibleFraction: 1, pad: 0.45 }));
+      }
+    }
+    caption.textContent = `${routes.length}개 구간 · 공항 ${airports.length}곳 — 두 손가락으로 확대하고 끌어서 옮겨요.`;
+    legs.replaceChildren(...routes.map((r) => h('li', { class: 'fl-leg' },
+      h('span', { class: 'fl-leg__codes' }, r.a.iata, h('span', { class: 'fl-ticket__arrow', 'aria-hidden': 'true' }, '⇄'), r.b.iata),
+      h('span', { class: 'fl-leg__count' }, h('span', { class: 'num' }, fmtInt(r.count)), '회'))));
   }
 
   // ---------------------------------------------------------------- 통계
@@ -164,6 +224,7 @@ export function FlightsView({ maps, toast, flightSheet }) {
 
   function render(state) {
     renderStats(state);
+    renderRoutes(state);
     const groups = flightGroups(state.flights);
     if (!groups.length) {
       summary.textContent = '탄 비행기를 남기면 거리와 시간이 쌓여요.';

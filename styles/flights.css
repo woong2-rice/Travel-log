@@ -130,3 +130,38 @@
 .fl-share { display: grid; gap: 12px; margin-top: 8px; }
 .fl-share__btn { height: 48px; font-size: 15px; }
 .fl-share__btn .icon { width: 18px; height: 18px; }
+
+/* ==========================================================================
+   경로: 세계지도 위에 다닌 구간 전부. 땅은 메인 지도와 같은 색, 선 · 점만 칠하기 테마 색.
+   ========================================================================== */
+.fl-tabs { max-width: 360px; }
+.fl-routes { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.fl-map {
+  position: relative; overflow: hidden; height: clamp(260px, 50dvh, 420px);
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-card);
+}
+.fl-map .map-svg { padding: 10px; }
+.fl-map .region { cursor: inherit; }
+.fl-map__routes { pointer-events: none; }
+.fl-arc { fill: none; stroke: var(--accent); stroke-linecap: round; opacity: 0.9; vector-effect: non-scaling-stroke; }
+.fl-dot { fill: none; stroke: var(--accent); stroke-width: 9px; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.fl-dot--core { stroke: var(--surface); stroke-width: 4px; }
+.fl-map__zoom {
+  position: absolute; left: 10px; bottom: 10px; display: flex; gap: 2px; padding: 2px;
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-card);
+}
+.fl-map__cap { font-size: var(--fs-small); color: var(--muted); }
+.fl-legs { display: flex; flex-wrap: wrap; gap: 6px; }
+.fl-leg {
+  display: inline-flex; align-items: baseline; gap: 10px; height: 34px; padding: 0 12px; line-height: 34px;
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-pill);
+}
+.fl-leg__codes { display: inline-flex; gap: 6px; font-weight: 700; letter-spacing: 0.03em; }
+.fl-leg__count { font-size: var(--fs-small); color: var(--muted); }
+.fl-leg__count .num { font-size: 14px; color: var(--ink); margin-right: 1px; }
+
+/* ---- 지도 기록 폼 안의 '비행' ---- */
+.tf { display: grid; gap: 14px; }
+.tf__check { display: flex; align-items: center; gap: 10px; min-height: 32px; cursor: pointer; }
+.tf__check input { width: 18px; height: 18px; accent-color: var(--ink); }
+.tf__hint { font-size: var(--fs-small); color: var(--muted); }

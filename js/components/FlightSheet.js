@@ -22,7 +22,7 @@ const SEATS = [
  *   search(text) → 후보 목록, describe(item) → { code, title, sub }
  *   freeText(text) → 목록에 없는 값을 그대로 받을 때의 항목 (없으면 목록에서만 고른다)
  */
-function Picker({ id, label, placeholder, search, describe, freeText, onChange }) {
+export function Picker({ id, label, placeholder, search, describe, freeText, onChange }) {
   let selected = null;
   const input = h('input', {
     class: 'input', id, type: 'text', placeholder, autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false',

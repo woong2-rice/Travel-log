@@ -1,7 +1,7 @@
 // 비행 기록 공유 카드 (1080×1350 PNG). 캔버스에 직접 그린다 — 서버도 외부 이미지도 쓰지 않는다.
-// 위: 발급일 · 이름 · 최다 출발 공항 / 가운데: 앱의 평면 지도(밀러 도법) 위 대권 경로 / 아래: 핵심 숫자 · 절취선.
+// 위: 발급일 · 이름 · 최다 출발 공항 / 가운데: 앱의 평면 지도(밀러 도법) 위 비행 경로(이착륙하듯 솟는 호) / 아래: 핵심 숫자 · 절취선.
 // 색은 화면과 같은 CSS 변수에서 읽는다: 숫자는 --ink, 경로는 칠하기 테마 색(--accent-rgb).
-import { greatCircle, EARTH_ROUND } from '../data/flightData.js';
+import { routeSummary, routeArcs, EARTH_ROUND } from '../data/flightData.js';
 import { fmtInt, fmtDate, todayIso } from './format.js';
 
 const W = 1080;
@@ -45,34 +45,16 @@ function drawMap(ctx, c, { maps, flights, data }) {
   const mapH = MAP.w * (vbH / vbW);
 
   // 경로: 같은 구간(방향 무관)은 한 번만, 여러 번 다닌 구간은 조금 굵게
-  const routes = new Map();
-  const used = new Map();
-  for (const f of flights) {
-    const a = data.airport(f.dep); const b = data.airport(f.arr);
-    if (!a || !b) continue;
-    const key = [a.iata, b.iata].sort().join('-');
-    const r = routes.get(key) || { a, b, count: 0 };
-    r.count += 1;
-    routes.set(key, r);
-    [a, b].forEach((p) => used.set(p.iata, { airport: p, count: (used.get(p.iata)?.count || 0) + 1 }));
-  }
-  const lines = [];
-  let wraps = false;
-  for (const r of routes.values()) {
-    const pts = greatCircle(r.a, r.b, 64).map(([lon, lat]) => maps.projectWorld(lon, lat));
-    let seg = [pts[0]];
-    for (let i = 1; i < pts.length; i += 1) {
-      if (Math.abs(pts[i][0] - pts[i - 1][0]) > vbW / 2) { lines.push({ seg, count: r.count }); seg = []; wraps = true; }   // 날짜변경선을 넘으면 끊는다
-      seg.push(pts[i]);
-    }
-    lines.push({ seg, count: r.count });
-  }
+  const summary = routeSummary(flights, data);
+  const lines = summary.routes.flatMap((r) => routeArcs(r.a, r.b, maps).map((arc) => ({ arc, count: r.count })));
+  const wraps = lines.some((l) => l.arc.wrapped);
+  const curvePoint = (c, t) => [(1 - t) ** 2 * c.x0 + 2 * (1 - t) * t * c.cx + t * t * c.x1, (1 - t) ** 2 * c.y0 + 2 * (1 - t) * t * c.cy + t * t * c.y1];
 
   // 보이는 범위: 경로가 좁은 지역에 몰려 있으면 그쪽으로 당긴다 (날짜변경선을 넘는 경로가 있으면 전체)
-  const dots = [...used.values()].map((u) => ({ ...u, xy: maps.projectWorld(u.airport.lon, u.airport.lat) }));
+  const dots = summary.airports.map((u) => ({ ...u, xy: maps.projectWorld(u.airport.lon, u.airport.lat) }));
   let view = { x: 0, y: 0, w: vbW, h: vbH };
   if (dots.length && !wraps) {
-    const all = lines.flatMap((l) => l.seg);
+    const all = lines.flatMap((l) => [0, 0.25, 0.5, 0.75, 1].map((t) => curvePoint(l.arc, t)));
     const xs = all.map((p) => p[0]); const ys = all.map((p) => p[1]);
     const box = { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) };
     const w = Math.min(vbW, Math.max((box.x1 - box.x0) * 1.5, (box.y1 - box.y0) * 1.5 * (vbW / vbH), 420));
@@ -108,15 +90,15 @@ function drawMap(ctx, c, { maps, flights, data }) {
   ctx.lineWidth = 1 / k;
   for (const o of maps.outlines) ctx.stroke(new Path2D(o.d));
 
-  // 대권 경로
+  // 비행 경로
   ctx.strokeStyle = c.accent;
   ctx.lineCap = 'round';
   ctx.globalAlpha = 0.9;
   for (const l of lines) {
-    if (l.seg.length < 2) continue;
     ctx.lineWidth = Math.min(3 + (l.count - 1) * 0.8, 6) / k;
     ctx.beginPath();
-    l.seg.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+    ctx.moveTo(l.arc.x0, l.arc.y0);
+    ctx.quadraticCurveTo(l.arc.cx, l.arc.cy, l.arc.x1, l.arc.y1);
     ctx.stroke();
   }
   ctx.globalAlpha = 1;

@@ -121,23 +121,46 @@ export function haversineKm(a, b) {
 /** 비행시간을 적지 않았을 때의 추정(분): 거리 ÷ 800km/h + 30분 */
 export const estimateMin = (km) => Math.round((km / CRUISE) * 60 + GROUND);
 
-/** 대권 경로 위의 점들 [[lon, lat], …] — 공유 카드의 곡선 */
-export function greatCircle(a, b, steps = 48) {
-  const [la1, lo1, la2, lo2] = [a.lat * RAD, a.lon * RAD, b.lat * RAD, b.lon * RAD];
-  const d = 2 * Math.asin(Math.min(1, Math.sqrt(Math.sin((la2 - la1) / 2) ** 2 + Math.cos(la1) * Math.cos(la2) * Math.sin((lo2 - lo1) / 2) ** 2)));
-  if (!d) return [[a.lon, a.lat]];
-  const pts = [];
-  for (let i = 0; i <= steps; i += 1) {
-    const f = i / steps;
-    const A = Math.sin((1 - f) * d) / Math.sin(d);
-    const B = Math.sin(f * d) / Math.sin(d);
-    const x = A * Math.cos(la1) * Math.cos(lo1) + B * Math.cos(la2) * Math.cos(lo2);
-    const y = A * Math.cos(la1) * Math.sin(lo1) + B * Math.cos(la2) * Math.sin(lo2);
-    const z = A * Math.sin(la1) + B * Math.sin(la2);
-    pts.push([Math.atan2(y, x) / RAD, Math.atan2(z, Math.hypot(x, y)) / RAD]);
+/** 비행 목록 → 구간(방향 무관, 같은 구간은 한 번)과 지난 공항. 목록에 없는 공항 코드는 건너뛴다. */
+export function routeSummary(flights, data) {
+  const routes = new Map();
+  const airports = new Map();
+  for (const f of flights) {
+    const a = data.airport(f.dep); const b = data.airport(f.arr);
+    if (!a || !b) continue;
+    const key = [a.iata, b.iata].sort().join('-');
+    const r = routes.get(key) || { key, a, b, count: 0 };
+    r.count += 1;
+    routes.set(key, r);
+    [a, b].forEach((p) => airports.set(p.iata, { airport: p, count: (airports.get(p.iata)?.count || 0) + 1 }));
   }
-  return pts;
+  return { routes: [...routes.values()].sort((x, y) => y.count - x.count), airports: [...airports.values()].sort((x, y) => y.count - x.count) };
 }
+
+/**
+ * 두 공항을 잇는 호. 떠올랐다 내려앉는 비행처럼, 두 점을 잇는 직선에서 위쪽으로 부푼 2차 베지어 곡선이다.
+ * 세계지도 좌표의 [{ x0, y0, cx, cy, x1, y1 }] 를 돌려준다. 태평양을 건너는 구간은 날짜변경선 쪽 짧은 길로 잇고,
+ * 지도 양 끝에 모두 보이도록 가로로 한 장(지도 폭) 옮긴 것까지 두 개를 돌려준다. wrapped 로 알 수 있다.
+ */
+export function routeArcs(a, b, maps) {
+  const width = Number(maps.viewBox.world.split(' ')[2]);
+  const [x0, y0] = maps.projectWorld(a.lon, a.lat);
+  let [x1, y1] = maps.projectWorld(b.lon, b.lat);
+  let wrapped = 0;
+  if (x1 - x0 > width / 2) { x1 -= width; wrapped = 1; } else if (x1 - x0 < -width / 2) { x1 += width; wrapped = -1; }
+  const dx = x1 - x0; const dy = y1 - y0;
+  const len = Math.hypot(dx, dy) || 1;
+  const peak = Math.min(len * 0.2, 46);                 // 가장 높이 뜨는 정도 (긴 구간도 지나치게 솟지 않게)
+  let nx = dy / len; let ny = -dx / len;                // 직선에 수직인 방향 중 화면 위쪽
+  if (ny > 0 || (ny === 0 && nx > 0)) { nx = -nx; ny = -ny; }
+  const arc = { x0, y0, cx: (x0 + x1) / 2 + nx * peak * 2, cy: (y0 + y1) / 2 + ny * peak * 2, x1, y1, wrapped: Boolean(wrapped) };
+  if (!wrapped) return [arc];
+  const shift = wrapped * width;                        // 반대쪽 끝에도 같은 호
+  return [arc, { ...arc, x0: x0 + shift, cx: arc.cx + shift, x1: x1 + shift }];
+}
+
+/** 호를 SVG path d 로 */
+export const arcPath = (c) => `M ${c.x0.toFixed(2)},${c.y0.toFixed(2)} Q ${c.cx.toFixed(2)},${c.cy.toFixed(2)} ${c.x1.toFixed(2)},${c.y1.toFixed(2)}`;
 
 // ---------------------------------------------------------------- 공항 → 지도 지역
 /** path d(절대좌표 M/L/Z) 안에 점이 있는가 — 홀짝 규칙 */

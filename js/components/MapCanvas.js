@@ -85,5 +85,5 @@ export function createMapCanvas({ scope, maps, onSelect }) {
     }
   }
 
-  return { el: svg, paint, select, zoomIn: pz.zoomIn, zoomOut: pz.zoomOut, reset: pz.reset };
+  return { el: svg, paint, select, zoomIn: pz.zoomIn, zoomOut: pz.zoomOut, reset: pz.reset, focusBox: pz.focusBox };
 }
