@@ -24,7 +24,7 @@
   transition: background-color var(--dur) var(--ease-out), border-color var(--dur);
 }
 .tabbar__inner {
-  display: grid; grid-template-columns: repeat(4, 1fr);
+  display: grid; grid-template-columns: repeat(5, 1fr);
   max-width: 520px; height: var(--nav-h); margin: 0 auto;
 }
 .tabbar__item {

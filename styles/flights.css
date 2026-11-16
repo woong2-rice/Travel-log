@@ -1,0 +1,132 @@
+/* ==========================================================================
+   flights — 비행 탭: 티켓 모양 연표 + 입력 시트
+   색은 tokens.css 의 변수만 쓴다. 강조 숫자 = --ink, 경로 · 막대 = --accent(칠하기 테마).
+   ========================================================================== */
+
+.view--flights.view { max-width: 760px; }
+.fl-view-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.fl-add { flex: none; }
+.fl-add .icon { width: 18px; height: 18px; }
+
+/* ---- 티켓 행 ---- */
+.fl-tickets { display: grid; gap: 10px; }
+.fl-ticket {
+  position: relative; width: 100%; overflow: hidden;
+  display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; align-items: center; gap: 12px;
+  padding: 12px 14px 12px 12px;
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-card);
+  text-align: left;
+  transition: background-color 160ms var(--ease-out), border-color 160ms;
+}
+.fl-ticket:hover { background: var(--raised); border-color: var(--control); }
+
+.fl-badge { font-size: 12px; letter-spacing: 0.02em; color: var(--ink); }
+.fl-badge .icon { width: 18px; height: 18px; color: var(--muted); }
+
+.fl-ticket__main { display: grid; gap: 2px; min-width: 0; }
+.fl-ticket__route { display: flex; align-items: baseline; gap: 8px; font-size: 17px; font-weight: 700; letter-spacing: 0.03em; line-height: 1.3; }
+.fl-ticket__arrow { color: var(--accent); font-weight: 400; }
+.fl-ticket__sub { font-size: 13px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* 오른쪽 조각: 점선 절취선 + 위아래 반원 홈 */
+.fl-ticket__side {
+  position: relative; align-self: stretch;
+  display: grid; align-content: center; justify-items: end; gap: 2px;
+  min-width: 118px; padding-left: 14px; border-left: 1px dashed var(--control);
+  text-align: right; white-space: nowrap;
+}
+.fl-ticket__side::before, .fl-ticket__side::after {
+  content: ""; position: absolute; left: -7px; width: 12px; height: 12px; border-radius: 50%;
+  background: var(--paper); border: 1px solid var(--border);
+}
+.fl-ticket__side::before { top: -19px; }
+.fl-ticket__side::after { bottom: -19px; }
+.fl-ticket__date { font-size: 15px; color: var(--ink); }
+.fl-ticket__meta { font-size: 12px; color: var(--muted); }
+.fl-ticket__meta .num { font-size: 13px; }
+
+/* ---- 입력 시트 ---- */
+.fl-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 12px; }
+.fl-form { gap: 16px; }
+.fl-route { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px 8px; }
+.fl-route .fl-pick { grid-column: 1; }
+.fl-swap { grid-column: 2; grid-row: 1 / span 2; margin-top: 20px; box-shadow: inset 0 0 0 1px var(--control); }
+.fl-pair { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 12px; align-items: start; }
+.fl-dur { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.fl-dur .input { padding-right: 44px; }
+
+.fl-pick__results:not(:empty) {
+  margin-top: 6px; padding: 4px;
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-card);
+}
+.fl-pick__item {
+  width: 100%; min-height: 48px; padding: 6px 8px; border-radius: var(--r-control);
+  display: grid; grid-template-columns: 40px minmax(0, 1fr); align-items: center; gap: 10px; text-align: left;
+}
+.fl-pick__item:hover, .fl-pick__item:focus-visible { background: var(--raised); }
+.fl-pick__code { font-weight: 700; letter-spacing: 0.03em; }
+.fl-pick__text { display: grid; min-width: 0; }
+.fl-pick__title, .fl-pick__sub { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fl-pick__sub { font-size: 12px; color: var(--muted); }
+
+.fl-calc { padding: 10px 12px; border-radius: var(--r-control); background: var(--raised); color: var(--muted); font-size: 13px; }
+.fl-calc__num { color: var(--ink); font-weight: 600; }
+.fl-calc__num.num { font-size: 15px; font-weight: 500; }
+.fl-delete { margin-right: auto; }
+
+/* ---- 저장 뒤 "지도에도 칠할까요?" ---- */
+.fl-suggest { display: grid; gap: 10px; }
+.fl-suggest__q { font-size: 18px; font-weight: 700; letter-spacing: -0.01em; }
+.fl-suggest__desc { color: var(--muted); line-height: 1.6; }
+.fl-suggest__desc strong { color: var(--ink); font-weight: 600; }
+
+@media (max-width: 380px) {
+  .fl-ticket { gap: 10px; padding-right: 12px; }
+  .fl-ticket__side { min-width: 0; padding-left: 10px; }
+  .fl-ticket__route { font-size: 16px; gap: 6px; }
+  .fl-add { padding: 0 12px; }
+}
+
+/* ==========================================================================
+   통계: 총 거리 → 2×2 핵심 숫자 → 국기 줄 → 항공사 비중
+   ========================================================================== */
+.fl-tabs { margin-bottom: 20px; max-width: 320px; }
+.fl-stats { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--gap); }
+
+.fl-hero { padding: 22px var(--pad) 18px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-card); }
+.fl-hero__label { font-size: 13px; font-weight: 500; color: var(--muted); }
+.fl-hero__value { display: flex; align-items: baseline; gap: 6px; margin-top: 6px; color: var(--ink); }
+.fl-hero__value .num { font-size: clamp(44px, 14vw, 64px); line-height: 1; letter-spacing: -0.01em; }
+.fl-hero__unit { font-size: 16px; color: var(--muted); }
+.fl-hero__laps { margin-top: 12px; font-size: 15px; }
+.fl-hero__laps strong { font-size: 22px; font-weight: 500; margin: 0 2px; }
+.fl-hero__track { display: block; height: 6px; margin-top: 10px; background: var(--raised); border-radius: var(--r-pill); overflow: hidden; }
+.fl-hero__fill { display: block; height: 100%; background: var(--accent); border-radius: var(--r-pill); }
+.fl-hero__cap { margin-top: 8px; font-size: var(--fs-small); color: var(--muted); }
+
+.kpis--2x2 { grid-template-columns: repeat(2, 1fr); }      /* 넓은 화면에서도 2×2 */
+.kpis--2x2 .kpi__value { flex-wrap: wrap; }
+.kpis--2x2 .kpi__unit { margin-right: 4px; }
+
+.fl-flags { display: flex; gap: 4px; margin: 0 calc(var(--pad) * -1); padding: 0 var(--pad) 4px; overflow-x: auto; scrollbar-width: none; }
+.fl-flags::-webkit-scrollbar { display: none; }
+.fl-flag { flex: none; display: grid; justify-items: center; gap: 4px; min-width: 60px; }
+.fl-flag__emoji { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: var(--raised); font-size: 26px; line-height: 1; font-weight: 600; color: var(--muted); }
+.fl-flag__name { max-width: 68px; font-size: var(--fs-small); color: var(--muted); text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.fl-al { display: flex; align-items: center; gap: 12px; padding: 10px 0; }
+.fl-al + .fl-al { border-top: 1px solid var(--rule); }
+.fl-al__main { flex: 1; min-width: 0; }
+.fl-al__line { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.fl-al__name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fl-al__sub { margin-left: 8px; font-size: 12px; color: var(--muted); }
+.fl-al__val { flex: none; font-size: 12px; color: var(--muted); white-space: nowrap; }
+.fl-al__val .num { font-size: 15px; color: var(--ink); }
+.fl-al__track { display: block; height: 6px; margin-top: 7px; background: var(--raised); border-radius: var(--r-pill); overflow: hidden; }
+.fl-al__fill { display: block; height: 100%; min-width: 3px; background: var(--accent); border-radius: var(--r-pill); }
+.fl-more { margin-top: 8px; }
+
+/* ---- 통계 맨 아래: 공유 카드 만들기 ---- */
+.fl-share { display: grid; gap: 12px; margin-top: 8px; }
+.fl-share__btn { height: 48px; font-size: 15px; }
+.fl-share__btn .icon { width: 18px; height: 18px; }

@@ -80,7 +80,7 @@ function reprojectWorld(world, outlines) {
   const shift = (d) => d.replace(PAIR, (_, x, y) => `${x},${(+y - minY).toFixed(1)}`);
   w2.forEach((r) => { r.d = shift(r.d); r.cy -= minY; });
   o2.forEach((o) => { o.d = shift(o.d); });
-  return { world: w2, outlines: o2, viewBox: `0 0 ${WIDTH} ${(maxY - minY).toFixed(1)}` };
+  return { world: w2, outlines: o2, viewBox: `0 0 ${WIDTH} ${(maxY - minY).toFixed(1)}`, minY };
 }
 
 let loading = null;
@@ -95,7 +95,7 @@ async function load() {
     getJson('kr-map.json'), getJson('kr-map.meta.json'), getJson('kr-legacy-ids.json'),
     getJson('world-map.json'), getJson('world-outlines.json'),
   ]);
-  const { world, outlines, viewBox: worldViewBox } = reprojectWorld(rawWorld, rawOutlines);
+  const { world, outlines, viewBox: worldViewBox, minY: worldTop } = reprojectWorld(rawWorld, rawOutlines);
 
   const index = { domestic: new Map(kr.map((r) => [r.id, r])), world: new Map(world.map((r) => [r.id, r])) };
 
@@ -121,6 +121,8 @@ async function load() {
     region: (scope, id) => index[scope].get(id) || null,
     bbox,
     countryOf: (id) => { const r = index.world.get(id); return r ? countryOf(r) : null; },
+    /** 위도·경도 → 세계지도(viewBox.world) 좌표 [x, y]. 비행 경로와 공항 위치에 쓴다. */
+    projectWorld(lon, lat) { const [px, py] = miller(lon, lat); return [WIDTH / 2 + px * K, -py * K - worldTop]; },
     /** 화면용 이름: { name, parent, full } — 국내는 '부산시 수영구', 해외는 '후쿠오카현' + '일본' */
     label(scope, id, fallback = '') {
       const r = index[scope]?.get(id);

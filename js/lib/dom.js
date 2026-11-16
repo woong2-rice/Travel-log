@@ -59,6 +59,9 @@ const ICONS = {
   download: 'M12 4v11m0 0 4.5-4.5M12 15l-4.5-4.5M5 19h14',
   upload: 'M12 15V4m0 0 4.5 4.5M12 4 7.5 8.5M5 19h14',
   reset: 'M4 12a8 8 0 1 0 2.4-5.7M4 4v4.5h4.5',
+  plane: 'M3.5 12.5 20.5 4.5l-4 15-4.5-5.5-8.5-1.5ZM12 14l8.5-9.5',
+  swap: 'M8 4.5v15m0 0-3.5-3.5M8 19.5l3.5-3.5M16 19.5v-15m0 0-3.5 3.5M16 4.5l3.5 3.5',
+  share: 'M12 15V4m0 0 4 4m-4-4L8 8M5 13v6h14v-6',
 };
 
 export function icon(name, extraClass = '') {

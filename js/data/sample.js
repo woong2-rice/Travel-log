@@ -40,3 +40,17 @@ export const SAMPLE_ENTRIES = [
   e(28, 'world', 'france-ledefrance', '일드프랑스 · 프랑스', 'wishlist', null, null, ''),
   e(29, 'domestic', '47940', '울릉군', 'wishlist', null, null, ''),
 ];
+
+// 예시 비행 기록 — 위 해외 여행(후쿠오카 · 다낭 · 사가)과 날짜를 맞췄다. 거리는 하버사인 값.
+const f = (id, date, dep, arr, airline, flightNo, distanceKm, durationMin = null) => ({
+  id: `sample-flight-${id}`, date, dep, arr, airline, flightNo, distanceKm, durationMin, seatClass: '', note: '',
+});
+
+export const SAMPLE_FLIGHTS = [
+  f(1, '2023-01-14', 'ICN', 'FUK', '7C', '7C1402', 563, 80),
+  f(2, '2023-01-16', 'FUK', 'ICN', '7C', '7C1403', 563),
+  f(3, '2024-07-26', 'ICN', 'DAD', 'KE', 'KE461', 2981, 285),
+  f(4, '2024-07-30', 'DAD', 'ICN', 'KE', 'KE462', 2981),
+  f(5, '2025-02-08', 'ICN', 'HSG', 'TW', 'TW295', 594),
+  f(6, '2025-02-10', 'HSG', 'ICN', 'TW', 'TW296', 594, 85),
+];

@@ -3,7 +3,7 @@
    - 폰트·supabase-js CDN은 런타임 캐시(stale-while-revalidate)
    - Supabase API(인증·데이터)는 항상 네트워크로 통과시킴 (캐시 안 함) */
 
-const VERSION = 'v13';   // 국내 지도 2026년 10월 행정구역 (인천 제물포·영종·서해·검단구, 전남광주통합특별시, 화성시 4개 구, 독도) (2026-11-05)
+const VERSION = 'v16';   // 비행 기록 탭 (2026-11-16)
 const SHELL_CACHE = `travel-log-shell-${VERSION}`;
 const RUNTIME_CACHE = `travel-log-runtime-${VERSION}`;
 
@@ -13,6 +13,7 @@ const SHELL_ASSETS = [
   'js/charts/charts.js',
   'js/components/BottomSheet.js',
   'js/components/EntryForm.js',
+  'js/components/FlightSheet.js',
   'js/components/AuthGate.js',
   'js/components/LoginForm.js',
   'js/components/MapCanvas.js',
@@ -21,23 +22,27 @@ const SHELL_ASSETS = [
   'js/components/controls.js',
   'js/data/api.js',
   'js/data/csvImport.js',
+  'js/data/flightData.js',
   'js/data/maps.js',
   'js/data/sample.js',
   'js/data/store.js',
   'js/lib/csv.js',
   'js/lib/dom.js',
   'js/lib/feedback-widget.js',
+  'js/lib/flightCard.js',
   'js/lib/format.js',
   'js/lib/image.js',
   'js/lib/panzoom.js',
   'js/lib/theme.js',
   'js/main.js',
   'js/views/AnalyticsView.js',
+  'js/views/FlightsView.js',
   'js/views/MapView.js',
   'js/views/SettingsView.js',
   'js/views/TimelineView.js',
   'styles/analytics.css',
   'styles/base.css',
+  'styles/flights.css',
   'styles/map.css',
   'styles/settings.css',
   'styles/sheet.css',
@@ -54,7 +59,9 @@ const SHELL_ASSETS = [
   'data/kr-map.meta.json',
   'data/kr-legacy-ids.json',
   'data/world-map.json',
-  'data/world-outlines.json'
+  'data/world-outlines.json',
+  'data/airports.json',
+  'data/airlines.json'
 ];
 
 self.addEventListener('install', (event) => {

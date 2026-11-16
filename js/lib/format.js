@@ -71,3 +71,13 @@ export const todayIso = () => {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 };
+
+/** 거리: '1,258km' */
+export const fmtKm = (n) => `${fmtInt(n)}km`;
+
+/** 비행시간(분) → '2시간 5분' / '55분' */
+export function fmtDuration(min) {
+  const hh = Math.floor(min / 60); const mm = Math.round(min % 60);
+  if (!hh) return `${mm}분`;
+  return mm ? `${hh}시간 ${mm}분` : `${hh}시간`;
+}

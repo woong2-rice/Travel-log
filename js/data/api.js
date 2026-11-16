@@ -96,6 +96,48 @@ export async function deleteEntry(id) {
   if (error) throw error;
 }
 
+// ---------- 비행 기록 (supabase/flights.sql 의 flights 테이블) ----------
+export function rowToFlight(r) {
+  return {
+    id: r.id, date: r.flight_date, dep: r.dep_code, arr: r.arr_code,
+    airline: r.airline_code || '', flightNo: r.flight_no || '',
+    durationMin: r.duration_min ?? null, distanceKm: r.distance_km || 0,
+    seatClass: r.seat_class || '', note: r.note || '',
+  };
+}
+
+function flightToRow(f, userId) {
+  return {
+    user_id: userId, flight_date: f.date, dep_code: f.dep, arr_code: f.arr,
+    airline_code: f.airline || null, flight_no: f.flightNo || null,
+    duration_min: f.durationMin || null, distance_km: f.distanceKm || 0,
+    seat_class: f.seatClass || null, note: f.note || null,
+  };
+}
+
+export async function fetchFlights(userId) {
+  const { data, error } = await sb.from('flights').select('*').eq('user_id', userId).order('flight_date', { ascending: true });
+  if (error) throw error;
+  return (data || []).map(rowToFlight);
+}
+
+export async function insertFlight(flight, userId) {
+  const { data, error } = await sb.from('flights').insert(flightToRow(flight, userId)).select().single();
+  if (error) throw error;
+  return rowToFlight(data);
+}
+
+export async function updateFlight(id, flight, userId) {
+  const { data, error } = await sb.from('flights').update(flightToRow(flight, userId)).eq('id', id).select().single();
+  if (error) throw error;
+  return rowToFlight(data);
+}
+
+export async function deleteFlight(id) {
+  const { error } = await sb.from('flights').delete().eq('id', id);
+  if (error) throw error;
+}
+
 // ---------- 마지막 접속 기록 (휴면 계정 정리용, supabase/inactive-accounts.sql) ----------
 /** 접속했다고 남긴다. 안내 메일을 받았던 계정이면 삭제 예정도 이때 풀린다. 실패해도 앱 사용에는 영향 없음. */
 export async function touchActivity() {

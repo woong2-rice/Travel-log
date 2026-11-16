@@ -1,4 +1,4 @@
-// 앱 시작점: 지도 데이터 → 서버 연결(실패하면 예시 기록) → 화면 4개 → 해시 라우터.
+// 앱 시작점: 지도 데이터 → 서버 연결(실패하면 예시 기록) → 화면 5개 → 해시 라우터.
 import { h } from './lib/dom.js';
 import { loadMaps } from './data/maps.js';
 import { boot, setLoginPrompt } from './data/store.js';
@@ -7,6 +7,8 @@ import { BottomNav, createToast, TABS } from './components/controls.js';
 import { createRegionSheet } from './components/RegionSheet.js';
 import { MapView } from './views/MapView.js';
 import { TimelineView } from './views/TimelineView.js';
+import { FlightsView } from './views/FlightsView.js';
+import { createFlightSheet } from './components/FlightSheet.js';
 import { AnalyticsView } from './views/AnalyticsView.js';
 import { SettingsView } from './views/SettingsView.js';
 import { applyTheme, readTheme } from './lib/theme.js';
@@ -37,14 +39,16 @@ async function start() {
   let mapView = null;
   const regionSheet = createRegionSheet({ maps, toast, onClose: () => mapView?.clearSelection() });
   mapView = MapView({ maps, regionSheet });
+  const flightSheet = createFlightSheet({ maps, toast });
   const views = {
     map: mapView,
     timeline: TimelineView({ maps, onOpen: (scope, id, name, opts) => { go('map'); mapView.showRegion(scope, id, name, opts); } }),
+    flights: FlightsView({ maps, toast, flightSheet }),
     analytics: AnalyticsView({ maps }),
     settings: SettingsView({ toast, maps }),
   };
   main.replaceChildren(...Object.values(views).map((v) => v.el));
-  document.body.append(regionSheet.el);
+  document.body.append(regionSheet.el, flightSheet.el);
 
   // 로그인 관문: 로그인 안 한 채 기록을 남기려 하면 여기로
   const gate = createAuthGate({ toast });
@@ -57,6 +61,7 @@ async function start() {
     app.dataset.view = id;
     nav.setActive(id);
     if (id !== 'map' && regionSheet.current) regionSheet.close();
+    if (id !== 'flights') flightSheet.close();
     if (id !== 'map') main.scrollTop = 0;
   }
   function go(id) {

@@ -32,6 +32,7 @@ export function ProgressChip() {
 export const TABS = [
   { id: 'map', label: '지도', icon: 'map' },
   { id: 'timeline', label: '연표', icon: 'timeline' },
+  { id: 'flights', label: '비행', icon: 'plane' },
   { id: 'analytics', label: '분석', icon: 'chart' },
   { id: 'settings', label: '설정', icon: 'settings' },
 ];

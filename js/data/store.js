@@ -2,8 +2,9 @@
 // 같은 숫자가 여러 화면에 나오면(진행률, 총 방문 등) 반드시 여기 selector 하나에서 계산한다.
 
 import * as api from './api.js';
-import { SAMPLE_ENTRIES } from './sample.js';
+import { SAMPLE_ENTRIES, SAMPLE_FLIGHTS } from './sample.js';
 import { loadMaps } from './maps.js';
+import { estimateMin } from './flightData.js';
 import { costTotal, daysOf, companionsOf, COST_KEYS, todayIso } from '../lib/format.js';
 
 const state = {
@@ -11,6 +12,7 @@ const state = {
   backend: false,        // 서버 모듈을 불러왔는가
   user: null,            // { id, email }
   entries: [],
+  flights: [],           // 비행 기록 (flights 테이블)
   loading: true,
   error: null,
 };
@@ -27,20 +29,25 @@ export async function boot() {
   const { available, session } = await api.connect();
   store.set({ backend: available });
   if (session) await enterCloud(session);
-  else store.set({ mode: 'sample', entries: structuredClone(SAMPLE_ENTRIES), loading: false });
+  else store.set({ mode: 'sample', entries: structuredClone(SAMPLE_ENTRIES), flights: structuredClone(SAMPLE_FLIGHTS), loading: false });
 
   api.onAuthChange(async (event, sess) => {
     if (sess && (!state.user || state.user.id !== sess.user.id)) await enterCloud(sess);
-    if (event === 'SIGNED_OUT') store.set({ mode: 'sample', user: null, entries: structuredClone(SAMPLE_ENTRIES) });
+    if (event === 'SIGNED_OUT') store.set({ mode: 'sample', user: null, entries: structuredClone(SAMPLE_ENTRIES), flights: structuredClone(SAMPLE_FLIGHTS) });
   });
 }
 
 async function enterCloud(session) {
-  store.set({ loading: true, user: { id: session.user.id, email: session.user.email || '' }, mode: 'cloud' });
+  store.set({ loading: true, user: { id: session.user.id, email: session.user.email || '' }, mode: 'cloud', flights: [] });
   touchActivityThrottled(session.user.id);
   try {
+    // 비행 기록은 따로 받는다: flights 테이블이 아직 없어도 여행 기록은 그대로 열린다
+    const flights = api.fetchFlights(session.user.id).catch((err) => {
+      console.warn('비행 기록을 불러오지 못했어요. supabase/flights.sql 을 실행했는지 확인하세요.', err);
+      return [];
+    });
     const entries = await migrateRegions(await api.fetchEntries(session.user.id), session.user.id);
-    store.set({ entries, loading: false, error: null });
+    store.set({ entries, flights: await flights, loading: false, error: null });
   } catch (err) {
     console.error(err);
     store.set({ loading: false, error: `기록을 불러오지 못했어요. ${err.message || ''}`.trim() });
@@ -131,6 +138,20 @@ export async function removeEntry(id) {
   await api.deleteEntry(id);
   if (target?.photo) await api.deletePhoto(target.photo);
   store.set({ entries: state.entries.filter((x) => x.id !== id) });
+}
+
+// ---------------------------------------------------------------- 비행 기록 변경
+export async function saveFlight(draft, id = null) {
+  assertCloud();
+  const saved = id ? await api.updateFlight(id, draft, state.user.id) : await api.insertFlight(draft, state.user.id);
+  store.set({ flights: id ? state.flights.map((x) => (x.id === id ? saved : x)) : [...state.flights, saved] });
+  return saved;
+}
+
+export async function removeFlight(id) {
+  assertCloud();
+  await api.deleteFlight(id);
+  store.set({ flights: state.flights.filter((x) => x.id !== id) });
 }
 
 // ---------------------------------------------------------------- selector
@@ -265,5 +286,64 @@ export function computeStats(entries, maps) {
     provinces: [...provinceTotals.entries()].map(([code, total]) => ({ code, total, done: provinceDone.get(code) || 0 })),
     wishlist: entries.filter((e) => e.status === 'wishlist'),
     planned: entries.filter((e) => e.status === 'planned' && e.startDate >= todayIso()).sort((a, b) => a.startDate.localeCompare(b.startDate)),
+  };
+}
+
+// ---------------------------------------------------------------- 비행 selector
+/** 비행시간(분). 적지 않았으면 거리로 추정하고 estimated = true ('약' 표시) */
+export function flightDuration(flight) {
+  if (flight.durationMin) return { min: flight.durationMin, estimated: false };
+  return { min: estimateMin(flight.distanceKm || 0), estimated: true };
+}
+
+/** 비행 연표용: 연도별로 (최신 연도부터), 연도마다 횟수 · 총거리 */
+export function flightGroups(flights) {
+  const groups = new Map();
+  [...flights].sort((a, b) => (b.date || '').localeCompare(a.date || '')).forEach((f) => {
+    const y = (f.date || '').slice(0, 4);
+    if (!groups.has(y)) groups.set(y, []);
+    groups.get(y).push(f);
+  });
+  return [...groups.entries()].map(([year, items]) => ({ year, items, count: items.length, km: items.reduce((s, f) => s + (f.distanceKm || 0), 0) }));
+}
+
+/** 그 나라에 다녀온 기록이 지도에 있는가 (해외 지도, 나라 단위) */
+export function countryVisited(entries, country, maps) {
+  return entries.some((e) => e.scope === 'world' && e.status === 'visited' && (maps.countryOf(e.regionId) || e.regionName) === country);
+}
+
+/**
+ * 비행 통계 화면의 모든 숫자. data(공항 · 항공사 목록)가 아직 없으면 나라는 비워 둔다.
+ * 비행시간은 적은 값, 없으면 거리 추정값을 더한다 (estimatedCount = 추정으로 더한 횟수).
+ */
+export function flightStats(flights, data = null) {
+  const airports = new Set();
+  const airlines = new Map();          // code → { code, count, km }
+  const countries = new Map();         // ISO → 그 나라 공항을 지난 횟수
+  let totalKm = 0; let totalMin = 0; let estimatedCount = 0;
+  const depCounts = new Map();
+  for (const f of flights) {
+    const dur = flightDuration(f);
+    totalKm += f.distanceKm || 0;
+    totalMin += dur.min;
+    if (dur.estimated) estimatedCount += 1;
+    depCounts.set(f.dep, (depCounts.get(f.dep) || 0) + 1);
+    [f.dep, f.arr].forEach((code) => {
+      airports.add(code);
+      const iso = data?.airport(code)?.country;
+      if (iso) countries.set(iso, (countries.get(iso) || 0) + 1);
+    });
+    if (f.airline) {
+      const a = airlines.get(f.airline) || { code: f.airline, count: 0, km: 0 };
+      a.count += 1; a.km += f.distanceKm || 0;
+      airlines.set(f.airline, a);
+    }
+  }
+  return {
+    count: flights.length, totalKm, totalMin, estimatedCount,
+    airportCount: airports.size,
+    airlines: [...airlines.values()].sort((a, b) => b.count - a.count || b.km - a.km),
+    countries: [...countries.entries()].sort((a, b) => b[1] - a[1]).map(([iso, visits]) => ({ iso, visits })),
+    topDeparture: [...depCounts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] || '',
   };
 }
