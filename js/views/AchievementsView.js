@@ -7,14 +7,35 @@ import { h, icon } from '../lib/dom.js';
 import { SegmentedToggle, RecordsSwitch } from '../components/controls.js';
 import { store } from '../data/store.js';
 import { loadAchievements, TIER_KO, unlockDate, onUnlockDates } from '../data/achievementSync.js';
-import { fmtUnlocked, nearFirst } from '../data/achievements.js';
+import { fmtUnlocked, nearFirst, NUMERIC_UNITS } from '../data/achievements.js';
+import { fmtInt, fmtDuration } from '../lib/format.js';
 
 const FAMILY = {
   country_count: '나라 수', continent: '대륙', region_group: '지역 묶음', geography: '지리',
   kr_province: '전국', kr_city: '도시 완주', kr_fun: '이름과 섬',
+  flight_count: '비행 횟수', flight_distance: '비행 거리', flight_time: '비행 시간', airports: '공항', airlines: '항공사',
 };
 const STATUS = [{ value: 'all', label: '전체' }, { value: 'done', label: '달성' }, { value: 'todo', label: '미달성' }];
-const CATEGORY = [{ value: 'all', label: '전체' }, { value: 'world', label: '해외' }, { value: 'domestic', label: '국내' }];
+const CATEGORY = [
+  { value: 'all', label: '전체' }, { value: 'world', label: '해외' }, { value: 'domestic', label: '국내' }, { value: 'flight', label: '비행' },
+];
+const ALLIANCE_KO = { SkyTeam: '스카이팀', 'Star Alliance': '스타얼라이언스', oneworld: '원월드' };
+
+/** 업적 단위별 수의 표기: 곳 · 회 · km · 시간 */
+function amount(unit, n) {
+  const v = Math.max(0, Math.round(n));
+  if (unit === 'flight_km') return `${fmtInt(v)}km`;
+  if (unit === 'flight_min') return fmtDuration(v);
+  if (unit === 'flight') return `${fmtInt(v)}회`;
+  if (unit === 'alliance') return `${fmtInt(v)}개`;
+  return `${fmtInt(v)}곳`;
+}
+/** 진행 숫자 'n / m' — 시간은 시간 단위로 줄여 보인다 */
+function ratioText(unit, progress, goal) {
+  if (unit === 'flight_min') return `${fmtInt(Math.floor(progress / 60))}시간 / ${fmtDuration(goal)}`;     // 목표는 75시간 50분처럼 정확히
+  if (unit === 'flight_km') return `${fmtInt(progress)} / ${fmtInt(goal)}km`;
+  return `${fmtInt(progress)} / ${fmtInt(goal)}`;
+}
 const SORT = [{ value: 'family', label: '분류별' }, { value: 'near', label: '달성 임박순' }];
 const tierName = (tier) => TIER_KO[tier] || '달성';
 
@@ -59,6 +80,8 @@ export function AchievementsView({ maps }) {
       return names.length <= 2 ? names.join(' 또는 ') : `${names[0]} 등 ${names.length}곳 중 한 곳`;
     }
     if (unit === 'region') return maps.label('domestic', key, key).full;
+    if (unit === 'airline') { const a = data.airlineBy.get(key); return a ? `${a.name_ko || a.name_en} ${key}` : key; }
+    if (unit === 'alliance') return ALLIANCE_KO[key] || key;
     if (unit === 'continent') return data.groups.continents[key]?.name || key;
     if (unit === 'municipality') return key.replace(/^\S+ /, '');
     return key;
@@ -66,16 +89,20 @@ export function AchievementsView({ maps }) {
 
   function checklist(def) {
     const box = h('div', { class: 'ach__items' });
+    const flightUnit = def.category === 'flight';
     const fill = () => {
       const { label, items } = data.evaluate.items(store.get().entries, def.id);
       const done = items.filter((i) => i.done).length;
+      const empty = flightUnit ? '아직 기록한 곳이 없어요' : '아직 다녀온 곳이 없어요';
       box.replaceChildren(
-        h('p', { class: 'ach__items-head' }, label ? `'${label}' 기준 · ` : '', items.length ? `${items.length}곳 중 ${done}곳` : '아직 다녀온 곳이 없어요'),
+        h('p', { class: 'ach__items-head' }, label ? `'${label}' 기준 · ` : '', items.length ? `${items.length}${def.rule.unit === 'alliance' ? '개' : '곳'} 중 ${done}${def.rule.unit === 'alliance' ? '개' : '곳'}` : empty),
         h('ul', { class: 'ach__chips' }, items.map((i) => h('li', { class: i.done ? 'is-on' : null },
           itemLabel(def.rule.unit, i.key), h('span', { class: 'sr-only' }, i.done ? ' 다녀옴' : ' 아직')))));
     };
     const details = h('details', { class: 'ach__more', open: opened.has(def.id) },
-      h('summary', {}, def.rule.list || def.rule.group || def.rule.any_of || def.rule.province || def.rule.unit !== 'country' ? '목록 보기' : '다녀온 나라 보기'), box);
+      h('summary', {}, def.rule.unit === 'country' && !(def.rule.list || def.rule.group || def.rule.any_of) ? '다녀온 나라 보기'
+        : def.rule.unit === 'airline' && !def.rule.alliance ? '타 본 항공사 보기'
+          : def.rule.unit === 'airport' ? '다녀간 공항 보기' : '목록 보기'), box);
     details.addEventListener('toggle', () => {
       if (details.open) { opened.add(def.id); fill(); } else opened.delete(def.id);
     });
@@ -90,8 +117,9 @@ export function AchievementsView({ maps }) {
     const level = done ? Math.round(3 + (7 * rank) / max) : 0;          // --visit-4 … --visit-10
     const goal = r.next ?? r.total;
     const nextTier = def.tiers && r.next ? def.tiers[rank].tier : null;
-    const status = !done && !nextTier ? `${goal - r.progress}곳 남음`
-      : nextTier ? `${done ? `${tierName(r.tier)} · ` : ''}다음 ${tierName(nextTier)}까지 ${r.next - r.progress}곳`
+    const unit = def.rule.unit;
+    const status = !done && !nextTier ? `${amount(unit, goal - r.progress)} 남음`
+      : nextTier ? `${done ? `${tierName(r.tier)} · ` : ''}다음 ${tierName(nextTier)}까지 ${amount(unit, r.next - r.progress)}`
         : def.tiers ? `${tierName(r.tier)} · 끝까지 달성` : '달성';
 
     return h('article', { class: `ach${done ? ' is-done' : ''}` },
@@ -105,23 +133,25 @@ export function AchievementsView({ maps }) {
       h('div', { class: 'ach__body' },
         h('h3', { class: 'ach__name' }, def.name),
         h('p', { class: 'ach__desc' }, def.description),
-        h('div', { class: 'ach__meter', role: 'img', 'aria-label': `${goal}곳 중 ${r.progress}곳` },
+        h('div', { class: 'ach__meter', role: 'img', 'aria-label': `${amount(unit, goal)} 중 ${amount(unit, r.progress)}` },
           h('span', { class: 'ach__bar' }, h('span', { style: { width: `${Math.min(100, (r.progress / goal) * 100)}%` } })),
-          h('span', { class: 'num ach__num' }, `${r.progress} / ${goal}`)),
+          h('span', { class: 'num ach__num' }, ratioText(unit, r.progress, goal))),
         h('p', { class: 'ach__status' }, status,
           done && fmtUnlocked(unlockDate(def.id, r.tier)) ? h('span', { class: 'ach__date num' }, fmtUnlocked(unlockDate(def.id, r.tier))) : null),
         def.tiers ? h('ol', { class: 'ach__tiers', 'aria-label': '단계' }, def.tiers.map((t, i) => h('li', { class: i < rank ? 'is-on' : null },
-          tierName(t.tier), ' ', h('span', { class: 'num' }, t.at), h('span', { class: 'sr-only' }, i < rank ? ' 달성' : ' 미달성')))) : null,
-        checklist(def)));
+          tierName(t.tier), ' ', h('span', { class: 'num' }, unit === 'flight_min' ? `${fmtInt(t.at / 60)}h` : fmtInt(t.at)),
+          h('span', { class: 'sr-only' }, i < rank ? ' 달성' : ' 미달성')))) : null,
+        NUMERIC_UNITS.has(unit) ? null : checklist(def)));     // 거리 · 시간 · 횟수는 목록이 없다
   }
 
   function render() {
     if (!data) return;
     const state = store.get();
     const home = data.home();
-    // 한국 거주가 아니면 국내(한국 지도) 업적이 없으니 분류 필터를 감춘다
-    categoryToggle.hidden = !home.kr;
-    if (!home.kr) filter.category = 'all';
+    // 한국 거주가 아니면 국내(한국 지도) 업적이 없으니 분류 필터에서 '국내'만 감춘다
+    const domesticBtn = categoryToggle.querySelectorAll('.segmented__opt')[2];
+    domesticBtn.hidden = !home.kr;
+    if (!home.kr && filter.category === 'domestic') { filter.category = 'all'; categoryToggle.set('all'); }
     const results = data.evaluate(state.entries);
     const s = summarize(data.defs, results);
     sub.textContent = [
@@ -138,7 +168,9 @@ export function AchievementsView({ maps }) {
         && (filter.category === 'all' || def.category === filter.category));
     shown.textContent = `${rows.length}개`;
     if (!rows.length) {
-      list.replaceChildren(h('p', { class: 'empty-line' }, filter.status === 'done' ? '아직 달성한 업적이 없어요. 지도에서 다녀온 곳을 칠해 보세요.' : '조건에 맞는 업적이 없어요.'));
+      list.replaceChildren(h('p', { class: 'empty-line' }, filter.status === 'done'
+        ? (filter.category === 'flight' ? '아직 달성한 비행 업적이 없어요. 비행 탭에서 탄 비행을 남겨 보세요.' : '아직 달성한 업적이 없어요. 지도에서 다녀온 곳을 칠해 보세요.')
+        : '조건에 맞는 업적이 없어요.'));
       return;
     }
     if (filter.sort === 'near') {         // 분류를 풀고 한 줄로

@@ -1,7 +1,8 @@
 // 비행 화면. 질문: "나는 어디서 어디로, 얼마나 날았나?"
 // 기록: 연도별 머리(횟수 · 총거리) + 티켓 모양 행. 행을 누르면 수정 · 삭제 시트가 열린다.
 // 경로: 세계지도 위에 다닌 구간 전부(이착륙하듯 솟는 호) + 구간 목록. 확대 · 이동은 메인 지도와 같다.
-// 통계: 총 거리(지구 n바퀴) → 핵심 숫자 2×2 → 방문 국가 국기 줄 → 항공사별 비중.
+// 통계: 총 거리(지구 n바퀴) → 핵심 숫자 2×2 → 방문 국가 국기 줄 → 탄 항공사 모아보기 → 항공사별 비중.
+// 거리 · 횟수 · 시간 밑 코멘트는 공식 기준 수치(flightFacts.js)와 비행 업적의 다음 목표 중 하나를 골라 보여준다.
 // 색: 강조 숫자는 --ink, 막대는 칠하기 테마 색(--accent). 새 색은 만들지 않는다.
 import { h, s, icon } from '../lib/dom.js';
 import { createMapCanvas } from '../components/MapCanvas.js';
@@ -10,16 +11,30 @@ import { store, flightGroups, flightDuration, flightStats, ensureLoggedIn } from
 import { loadFlightData, flightData, flagEmoji, countryKo, routeSummary, routeArcs, arcPath, EARTH_ROUND } from '../data/flightData.js';
 import { fmtDate, fmtInt, fmtKm, fmtDuration, pct } from '../lib/format.js';
 import { renderFlightCard, shareOrDownload } from '../lib/flightCard.js';
+import { flightComments } from '../data/flightFacts.js';
+import { loadAirlineLogos, logoUrl, hasAnyLogo } from '../data/airlineLogos.js';
+import { loadAchievements, TIER_KO } from '../data/achievementSync.js';
 
 const TOP_AIRLINES = 5;
 const NAME_KEY = 'travel-log-v2-card-name';     // 공유 카드에 넣는 이름 (이 기기에만 저장)
 const readName = () => { try { return localStorage.getItem(NAME_KEY) || ''; } catch { return ''; } };
 const writeName = (v) => { try { localStorage.setItem(NAME_KEY, v); } catch { /* 저장 못 해도 이번 카드에는 들어간다 */ } };
 
-/** 항공사 코드 원형 배지 (공식 로고를 쓰지 않는다). 코드가 없으면 비행기 아이콘. */
+/** 항공사 코드 원형 배지 (목록 행용). 코드가 없으면 비행기 아이콘. */
 export function AirlineBadge(code) {
   return h('span', { class: 'initial fl-badge', 'aria-hidden': 'true' }, code || icon('plane'));
 }
+
+/**
+ * 모아보기 타일의 항공사 표시: data/airline-logos.json 에 출처와 함께 등록된 항공사는 로고(가로로 긴 워드마크라
+ * 원래 비율 그대로 한 줄), 아니면 코드 원형 배지. 로고는 식별 목적으로만, 원본 그대로.
+ */
+function AirlineMark(code, name) {
+  const logo = logoUrl(code);
+  if (logo) return h('span', { class: 'fl-dex__logo' }, h('img', { src: logo, alt: `${name} 로고`, loading: 'lazy', decoding: 'async' }));
+  return AirlineBadge(code);
+}
+const ALLIANCES = [['SkyTeam', '스카이팀'], ['Star Alliance', '스타얼라이언스'], ['oneworld', '원월드']];
 
 export function FlightsView({ maps, toast, flightSheet }) {
   const summary = h('p', { class: 'view__sub' });
@@ -28,12 +43,23 @@ export function FlightsView({ maps, toast, flightSheet }) {
   const routesPane = h('div', { class: 'fl-routes', hidden: true });
   let pane = 'log';                 // 'log' 기록 | 'routes' 경로 지도 | 'stats' 통계
   let showAllAirlines = false;
+  // 코멘트: 통계 탭을 열 때마다 새로 고른다 (같은 화면에서 다시 그릴 때는 그대로)
+  const picked = new Map();
+  const pick = (key, list) => {
+    if (!list.length) return '';
+    if (!picked.has(key)) picked.set(key, Math.floor(Math.random() * 1e6));
+    return list[picked.get(key) % list.length];
+  };
+  let ach = null;            // 업적 정의 (다음 목표 문구용) — 불러오면 다시 그린다
+  loadAchievements(maps).then((d) => { ach = d; if (pane === 'stats') renderStats(store.get()); }).catch(() => {});
+  loadAirlineLogos().then((l) => { if (Object.keys(l).length) render(store.get()); });
   const tabs = SegmentedToggle({
     label: '비행 보기', value: pane, className: 'segmented--fill fl-tabs',
     options: [{ value: 'log', label: '기록' }, { value: 'routes', label: '경로' }, { value: 'stats', label: '통계' }],
     onChange: (v) => {
       pane = v; list.hidden = v !== 'log'; routesPane.hidden = v !== 'routes'; stats.hidden = v !== 'stats';
       if (v === 'routes') renderRoutes(store.get());
+      if (v === 'stats') { picked.clear(); renderStats(store.get()); }
     },
   });
   const addBtn = h('button', { type: 'button', class: 'btn btn--primary fl-add', onClick: () => add() }, icon('plus'), '비행 추가');
@@ -162,11 +188,35 @@ export function FlightsView({ maps, toast, flightSheet }) {
     } finally { shareBtn.disabled = false; }
   });
 
+  /** 비행 업적의 '다음 목표' 한 줄: 그 단위 업적 중 다음 단계까지 가장 가까운 것 */
+  function nextGoals(state) {
+    if (!ach) return {};
+    const results = ach.evaluate(state.entries, state.flights);
+    const near = (units) => results
+      .map((r) => ({ r, def: ach.byId.get(r.id) }))
+      .filter(({ r, def }) => def.category === 'flight' && units.includes(def.rule.unit) && (r.next ?? (r.tier ? null : r.total)) != null)
+      .map(({ r, def }) => ({ r, def, goal: r.next ?? r.total }))
+      .sort((a, b) => b.r.progress / b.goal - a.r.progress / a.goal)[0];
+    const label = ({ r, def }) => {
+      const tier = def.tiers && r.next ? def.tiers[r.tiers.length].tier : null;
+      return `‘${def.name}${tier ? ` ${TIER_KO[tier] || ''}` : ''}’`;
+    };
+    const out = {};
+    const c = near(['flight']);
+    if (c) out.count = `업적 ${label(c)}까지 ${fmtInt(c.goal - c.r.progress)}회 남았어요`;
+    const k = near(['flight_km']);
+    if (k) out.km = `업적 ${label(k)}까지 ${fmtKm(k.goal - k.r.progress)} 남았어요`;
+    const t = near(['flight_min']);
+    if (t) out.time = `업적 ${label(t)}까지 ${fmtDuration(t.goal - t.r.progress)} 남았어요`;
+    return out;
+  }
+
   function renderStats(state) {
     nameInput.placeholder = defaultName(state);
     const data = flightData();
     const s = flightStats(state.flights, data);
     if (!s.count) { stats.replaceChildren(h('p', { class: 'empty' }, '비행을 남기면 여기에 거리와 시간이 모여요.')); return; }
+    const notes = flightComments(s, nextGoals(state));
 
     // 맨 위: 총 거리 + 지구 n바퀴 (막대는 지금 도는 바퀴가 얼마나 찼는지)
     const laps = s.totalKm / EARTH_ROUND;
@@ -176,13 +226,14 @@ export function FlightsView({ maps, toast, flightSheet }) {
       h('p', { class: 'fl-hero__value' }, h('span', { class: 'num' }, fmtInt(s.totalKm)), h('span', { class: 'fl-hero__unit' }, 'km')),
       h('p', { class: 'fl-hero__laps' }, '지구 ', h('strong', { class: 'num' }, lapText), '바퀴'),
       h('span', { class: 'fl-hero__track', 'aria-hidden': 'true' }, h('span', { class: 'fl-hero__fill', style: { width: `${Math.max(1, (laps % 1) * 100)}%` } })),
-      h('p', { class: 'fl-hero__cap' }, `지구 한 바퀴 ${fmtKm(EARTH_ROUND)} 기준 · ${Math.floor(laps) + 1}번째 바퀴 ${pct(laps % 1, 1, 0)}%`));
+      h('p', { class: 'fl-hero__cap' }, `지구 한 바퀴 ${fmtKm(EARTH_ROUND)} 기준 · ${Math.floor(laps) + 1}번째 바퀴 ${pct(laps % 1, 1, 0)}%`),
+      h('p', { class: 'fl-note' }, pick('km', notes.km)));
 
     const days = Math.floor(s.totalMin / 1440); const hours = Math.floor((s.totalMin % 1440) / 60); const mins = s.totalMin % 60;
     const timeValue = days ? [...numUnit(days, '일'), ...numUnit(hours, '시간')] : [...numUnit(hours, '시간'), ...numUnit(mins, '분')];
     const kpis = h('dl', { class: 'kpis kpis--2x2' },
-      kpi('이동 횟수', numUnit(s.count, '회'), `한 번에 평균 ${fmtKm(s.totalKm / s.count)}`),
-      kpi('누적 비행시간', timeValue, s.estimatedCount ? `${s.estimatedCount}회는 거리로 추정` : '모두 직접 적은 시간'),
+      kpi('이동 횟수', numUnit(s.count, '회'), pick('count', notes.count)),
+      kpi('누적 비행시간', timeValue, [pick('time', notes.time), s.estimatedCount ? ` (${s.estimatedCount}회는 거리로 추정)` : ''].join('')),
       kpi('방문 공항', numUnit(s.airportCount, '곳'), s.topDeparture ? `가장 많이 떠난 곳 ${s.topDeparture}` : ''),
       kpi('이용 항공사', numUnit(s.airlines.length, '곳'), s.airlines[0] ? `가장 자주 ${data?.airline(s.airlines[0].code)?.name_ko || s.airlines[0].code}` : '항공사를 적은 비행이 없어요'));
 
@@ -219,7 +270,26 @@ export function FlightsView({ maps, toast, flightSheet }) {
         }, showAllAirlines ? '접기' : `모두 보기 (${s.airlines.length})`)
         : null);
 
-    stats.replaceChildren(...[hero, kpis, flags, airlines, shareBox].filter(Boolean));
+    // 탄 항공사 모아보기: 로고(등록된 것만) 또는 코드 배지 타일 + 3대 동맹 채운 정도
+    const flownCodes = s.airlines.map((a) => a.code);
+    const allianceRows = ALLIANCES.map(([id, ko]) => {
+      const members = data ? data.airlines.filter((l) => l.alliance === id).map((l) => l.iata) : [];
+      return { ko, total: members.length, done: members.filter((c) => flownCodes.includes(c)).length };
+    }).filter((x) => x.total);
+    const collection = s.airlines.length ? panel('collection', '탄 항공사 모아보기', `${s.airlines.length}곳`,
+      h('ul', { class: 'fl-dex' }, s.airlines.map((a) => {
+        const info = data?.airline(a.code);
+        return h('li', { class: 'fl-dex__item' },
+          AirlineMark(a.code, info?.name_ko || a.code),
+          h('span', { class: 'fl-dex__name' }, info?.name_ko || info?.name_en || a.code),
+          h('span', { class: 'fl-dex__meta' }, [a.code, info?.alliance ? ALLIANCES.find(([id]) => id === info.alliance)?.[1] : null, `${fmtInt(a.count)}회`].filter(Boolean).join(' · ')));
+      })),
+      allianceRows.length ? h('ul', { class: 'fl-dex__alliances', 'aria-label': '항공 동맹' }, allianceRows.map((x) => h('li', {},
+        h('span', {}, x.ko), h('span', { class: 'num' }, `${x.done} / ${x.total}`)))) : null,
+      hasAnyLogo(flownCodes) ? h('p', { class: 'fl-dex__notice' }, '항공사 로고의 상표권은 각 항공사에 있으며, 어느 항공사인지 알아보기 위해서만 씁니다.') : null)
+      : null;
+
+    stats.replaceChildren(...[hero, kpis, flags, collection, airlines, shareBox].filter(Boolean));
   }
 
   function render(state) {

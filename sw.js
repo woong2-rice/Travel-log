@@ -5,7 +5,7 @@
    - 단, 지도용 사진 썸네일(trip-photos/<uid>/thumbs/…)은 cache-first. 사진마다 경로가 달라 바뀌지 않는다.
      썸네일 캐시는 버전이 없어 앱을 업데이트해도 지워지지 않는다 (js/data/photos.js 와 같은 이름). */
 
-const VERSION = 'v20';   // 기록 탭(연표 · 업적) · 지도 Basic/Photo 좌측 상단 (2026-11-17)
+const VERSION = 'v22';   // 항공사 로고(워드마크) 5곳 · 비행 업적 (2026-11-17)
 const SHELL_CACHE = `travel-log-shell-${VERSION}`;
 const RUNTIME_CACHE = `travel-log-runtime-${VERSION}`;
 const THUMB_CACHE = 'travel-log-thumbs';
@@ -28,7 +28,9 @@ const SHELL_ASSETS = [
   'js/data/achievements.js',
   'js/data/api.js',
   'js/data/csvImport.js',
+  'js/data/airlineLogos.js',
   'js/data/flightData.js',
+  'js/data/flightFacts.js',
   'js/data/home.js',
   'js/data/maps.js',
   'js/data/photos.js',
@@ -72,6 +74,12 @@ const SHELL_ASSETS = [
   'data/world-outlines.json',
   'data/airports.json',
   'data/airlines.json',
+  'data/airline-logos.json',
+  'data/airline-logos/7C.svg',
+  'data/airline-logos/BX.svg',
+  'data/airline-logos/KE.svg',
+  'data/airline-logos/TW.svg',
+  'data/airline-logos/YP.svg',
   'data/achievements.json',
   'data/country_groups.json'
 ];

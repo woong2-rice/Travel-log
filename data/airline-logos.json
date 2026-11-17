@@ -1,0 +1,16 @@
+{
+  "_readme": [
+    "항공사 로고 목록. 여기에 적힌 항공사만 로고를 보여주고, 나머지는 코드 배지(KE 등)로 보여준다.",
+    "로고는 각 항공사의 상표다. 어느 항공사인지 알아보기 위해서만 쓰고(식별 목적), 모양 · 색을 바꾸지 않는다.",
+    "출처와 이용 조건이 분명한 파일만 넣는다: 파일은 data/airline-logos/ 폴더에, 항목마다 source(원본 주소) · license(이용 조건)를 적는다.",
+    "아래 파일은 모두 Wikimedia Commons 에서 '단순 글자 로고라 저작권 대상 아님(PD-textlogo)'으로 표시된 것을 원본 그대로 받았다 (2026-11-17). 상표권은 각 항공사에 있다.",
+    "파일을 더하면 sw.js 의 SHELL_ASSETS 에도 경로를 더하고 VERSION 을 올린다."
+  ],
+  "logos": {
+    "KE": { "file": "KE.svg", "source": "https://commons.wikimedia.org/wiki/File:Korean_Air_2025.svg", "license": "Public domain (PD-textlogo), trademarked" },
+    "7C": { "file": "7C.svg", "source": "https://commons.wikimedia.org/wiki/File:Jeju_Air_Logo.svg", "license": "Public domain (PD-textlogo), trademarked" },
+    "TW": { "file": "TW.svg", "source": "https://commons.wikimedia.org/wiki/File:T%27way_Air_logo.svg", "license": "Public domain (PD-textlogo), trademarked" },
+    "BX": { "file": "BX.svg", "source": "https://commons.wikimedia.org/wiki/File:Air_Busan_logo.svg", "license": "Public domain (PD-textlogo), trademarked" },
+    "YP": { "file": "YP.svg", "source": "https://commons.wikimedia.org/wiki/File:Air_Premia_logo.svg", "license": "Public domain (PD-textlogo), trademarked" }
+  }
+}

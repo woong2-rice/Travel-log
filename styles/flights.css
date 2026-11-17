@@ -165,3 +165,28 @@
 .tf__check { display: flex; align-items: center; gap: 10px; min-height: 32px; cursor: pointer; }
 .tf__check input { width: 18px; height: 18px; accent-color: var(--ink); }
 .tf__hint { font-size: var(--fs-small); color: var(--muted); }
+
+/* ---- 통계 코멘트: 공식 기준과 견준 한 줄 (통계 탭을 열 때마다 바뀐다) ---- */
+.fl-note { margin-top: 6px; font-size: var(--fs-small); line-height: 1.5; color: var(--ink); }
+.fl-note:empty { display: none; }
+
+/* ---- 항공사 로고(워드마크): 등록된 것만, 원본 비율 그대로 한 줄 ---- */
+.fl-dex__logo { display: flex; align-items: center; width: 100%; height: 40px; }
+.fl-dex__logo img { display: block; max-width: 100%; max-height: 22px; width: auto; height: auto; object-fit: contain; object-position: left center; }
+
+/* ---- 탄 항공사 모아보기 ---- */
+.fl-dex { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 8px; }
+.fl-dex__item {
+  display: grid; justify-items: start; gap: 6px; padding: 12px;
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-card);
+}
+.fl-dex__item .fl-badge { width: 40px; height: 40px; }
+.fl-dex__name { font-size: var(--fs-body); font-weight: 600; line-height: 1.35; color: var(--ink); }
+.fl-dex__meta { font-size: var(--fs-small); color: var(--muted); }
+.fl-dex__alliances { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.fl-dex__alliances li {
+  display: inline-flex; align-items: baseline; gap: 6px; height: 28px; padding: 0 10px; border-radius: var(--r-pill);
+  background: var(--raised); font-size: var(--fs-small); color: var(--muted); line-height: 28px;
+}
+.fl-dex__alliances .num { color: var(--ink); }
+.fl-dex__notice { margin-top: 10px; font-size: var(--fs-small); color: var(--faint); }

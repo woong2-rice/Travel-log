@@ -32,17 +32,21 @@ let loading = null;
 /** 업적 정의 + 판정기. 한 번만 불러온다 (저장 연결부와 업적 화면이 같이 쓴다): { defs, groups, byId, evaluate } */
 export function loadAchievements(maps) {
   if (!loading) {
-    loading = Promise.all([getJson('achievements.json'), getJson('country_groups.json')]).then(([defs, groups]) => {
+    loading = Promise.all([getJson('achievements.json'), getJson('country_groups.json'), getJson('airlines.json')]).then(([defs, groups, airlines]) => {
       // 판정기는 거주 국가마다 하나 (설정에서 바꾸면 다음 판정부터 그 기준)
       const byHome = new Map();
       const current = () => {
         const home = homeInfo(store.get().home, maps);
-        if (!byHome.has(home.iso)) byHome.set(home.iso, createEvaluator({ defs, groups, kr: maps.kr, world: maps.world, home }));
+        if (!byHome.has(home.iso)) byHome.set(home.iso, createEvaluator({ defs, groups, kr: maps.kr, world: maps.world, home, airlines }));
         return byHome.get(home.iso);
       };
-      const evaluate = (entries) => current()(entries);
-      evaluate.items = (entries, id) => current().items(entries, id);
-      return { defs, groups, byId: new Map(defs.achievements.map((a) => [a.id, a])), evaluate, home: () => homeInfo(store.get().home, maps) };
+      // 비행 업적은 flights 로 센다 (안 주면 지금 화면의 비행 기록)
+      const evaluate = (entries, flights = store.get().flights) => current()(entries, flights);
+      evaluate.items = (entries, id, flights = store.get().flights) => current().items(entries, id, flights);
+      return {
+        defs, groups, airlines, airlineBy: new Map(airlines.map((a) => [a.iata, a])),
+        byId: new Map(defs.achievements.map((a) => [a.id, a])), evaluate, home: () => homeInfo(store.get().home, maps),
+      };
     });
     loading.catch(() => { loading = null; });
   }
@@ -66,7 +70,7 @@ export async function initAchievements({ maps, toast }) {
    *   travelLogAchievements(true)  진행 중인 것까지 전부
    */
   window.travelLogAchievements = (all = false) => {
-    const rows = evaluate(store.get().entries)
+    const rows = evaluate(store.get().entries, store.get().flights)
       .filter((r) => all || r.tier)
       .map((r) => ({ 업적: byId.get(r.id).name, 단계: r.tier ? (TIER_KO[r.tier] || '달성') : '—', 진행: `${r.progress}/${r.total}`, id: r.id }));
     console.table(rows);
@@ -77,6 +81,7 @@ export async function initAchievements({ maps, toast }) {
   let known = null;         // 서버에 이미 있는 'id|tier' 집합
   let disabled = false;     // 테이블이 없거나 읽지 못하면 이번 로그인 동안은 쉰다
   let lastEntries = null;
+  let lastFlights = null;
   let queue = Promise.resolve();
 
   async function sync(state) {
@@ -97,7 +102,7 @@ export async function initAchievements({ maps, toast }) {
         return;
       }
     }
-    const fresh = unlockedPairs(evaluate(state.entries)).filter((p) => !known.has(keyOf(p)));
+    const fresh = unlockedPairs(evaluate(state.entries, state.flights)).filter((p) => !known.has(keyOf(p)));
     if (!fresh.length) return;
     try {
       await api.insertAchievements(fresh, uid);
@@ -125,8 +130,9 @@ export async function initAchievements({ maps, toast }) {
       if (state.mode !== 'cloud' && unlockedAt.size) { userId = null; known = null; unlockedAt.clear(); notifyDates(); }
       return;
     }
-    if (state.entries === lastEntries) return;
+    if (state.entries === lastEntries && state.flights === lastFlights) return;     // 비행이 바뀌어도 판정
     lastEntries = state.entries;
+    lastFlights = state.flights;
     queue = queue.then(() => sync(state)).catch((err) => console.warn('업적 판정 중 오류', err));
   }
 

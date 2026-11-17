@@ -76,3 +76,5 @@
 /* 거주 국가 고르기 */
 .set-home__select { width: auto; min-width: 160px; max-width: 100%; }
 #set-home-note { font-size: var(--fs-small); color: var(--muted); }
+.set-sources { display: grid; gap: 6px; font-size: var(--fs-small); color: var(--ink); }
+.set-sources a { color: var(--muted); text-decoration: underline; text-underline-offset: 2px; }

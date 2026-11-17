@@ -7,7 +7,10 @@ import {
 } from '../js/data/achievements.js';
 
 const json = (file) => JSON.parse(readFileSync(new URL(`../data/${file}`, import.meta.url), 'utf8'));
-const data = { defs: json('achievements.json'), groups: json('country_groups.json'), kr: json('kr-map.json'), world: json('world-map.json') };
+const data = {
+  defs: json('achievements.json'), groups: json('country_groups.json'), kr: json('kr-map.json'), world: json('world-map.json'),
+  airlines: json('airlines.json'),
+};
 const evaluate = createEvaluator(data);
 
 const countryOf = (r) => (r.kind === 'state' ? r.country : r.name);
@@ -24,7 +27,9 @@ const abroad = (...names) => names.map((n) => {
   assert.ok(worldId.has(n), `지도에 없는 나라: ${n}`);
   return visit('world', worldId.get(n));
 });
-const result = (entries, id) => evaluate(entries).find((r) => r.id === id);
+const result = (entries, id, flights = []) => evaluate(entries, flights).find((r) => r.id === id);
+// 비행 기록 하나 (flights 테이블 행을 앱이 바꾼 모양)
+const fly = (over = {}) => ({ id: `f${seq += 1}`, date: '2026-01-01', dep: 'ICN', arr: 'NRT', airline: '', flightNo: '', durationMin: null, distanceKm: 1000, ...over });
 const provIds = (prov) => data.kr.filter((r) => r.prov === prov).map((r) => r.id);
 
 // ---------------------------------------------------------------- 정의 파일 검증
@@ -54,8 +59,18 @@ test('업적 정의: id 가 겹치지 않고 필드와 규칙이 올바르다', 
   for (const a of data.defs.achievements) {
     for (const key of ['id', 'name', 'description', 'category', 'family', 'rule']) assert.ok(a[key], `${a.id}: ${key} 없음`);
     assert.ok('tiers' in a, `${a.id}: tiers 없음`);
-    assert.ok(['count', 'set_all', 'set_n_of'].includes(a.rule.type), `${a.id}: rule.type`);
-    assert.ok(['country', 'continent', 'region', 'province', 'metro', 'municipality'].includes(a.rule.unit), `${a.id}: rule.unit`);
+    assert.ok(['count', 'set_all', 'set_n_of', 'reach'].includes(a.rule.type), `${a.id}: rule.type`);
+    assert.ok([
+      'country', 'continent', 'region', 'province', 'metro', 'municipality',
+      'flight', 'flight_km', 'flight_min', 'airport', 'airline', 'alliance',
+    ].includes(a.rule.unit), `${a.id}: rule.unit`);
+    assert.ok(['world', 'domestic', 'flight'].includes(a.category), `${a.id}: category`);
+    if (a.rule.type === 'reach') assert.ok(a.rule.n > 0 && !a.tiers, `${a.id}: reach 는 n 이 있는 단일 업적`);
+    if (a.rule.alliance) {
+      const members = data.airlines.filter((l) => l.alliance === a.rule.alliance).length;
+      assert.ok(members > 0, `${a.id}: 동맹 ${a.rule.alliance} 항공사가 airlines.json 에 없음`);
+      a.tiers.forEach((t) => assert.ok(t.at <= members, `${a.id}: ${t.tier} 기준 ${t.at} > 동맹 항공사 ${members}곳`));
+    }
     if (a.rule.group) assert.ok(known[a.rule.group], `${a.id}: 묶음 ${a.rule.group} 없음`);
     if (a.rule.type === 'count') assert.ok(a.tiers?.length, `${a.id}: count 규칙은 단계가 있어야 함`);
     if (a.rule.type === 'set_n_of') assert.ok(a.rule.n > 0, `${a.id}: n 없음`);
@@ -81,9 +96,13 @@ test('동명이구 목록은 지도에서 이름이 정확히 그 구인 곳 전
   }
 });
 
-test('모든 것을 다녀오면 reachable:false 단계만 빼고 전부 달성된다', () => {
+test('모든 것을 다녀오고 모든 항공사를 타면 reachable:false 단계만 빼고 전부 달성된다', () => {
   const everything = [...data.kr.map((r) => visit('domestic', r.id)), ...data.world.map((r) => visit('world', r.id))];
-  const got = new Set(unlockedPairs(evaluate(everything)).map((p) => `${p.id}|${p.tier}`));
+  // 모든 항공사를 타고(260회), 공항도 비행마다 다르게, 거리 · 시간은 넉넉히
+  const allFlights = Array.from({ length: 260 }, (_, i) => fly({
+    airline: data.airlines[i % data.airlines.length].iata, dep: `D${i}`, arr: `A${i}`, distanceKm: 100000, durationMin: 2000,
+  }));
+  const got = new Set(unlockedPairs(evaluate(everything, allFlights)).map((p) => `${p.id}|${p.tier}`));
   const missing = [];
   for (const a of data.defs.achievements) {
     if (a.available === false) { assert.ok(!evaluate(everything).some((r) => r.id === a.id)); continue; }
@@ -335,4 +354,69 @@ test('fmtUnlocked: YYYY.MM.DD 달성, 시각이 없거나 잘못되면 null', ()
   assert.equal(fmtUnlocked('2026-11-16T03:00:00'), '2026.11.16 달성');       // 시간대 표기 없음 = 기기 시간
   assert.equal(fmtUnlocked(null), null);
   assert.equal(fmtUnlocked('not a date'), null);
+});
+
+// ---------------------------------------------------------------- 비행 업적
+test('비행: 기록이 없으면 비행 업적은 모두 0', () => {
+  const flightIds = data.defs.achievements.filter((a) => a.category === 'flight').map((a) => a.id);
+  assert.ok(flightIds.length >= 10);
+  evaluate([]).filter((r) => flightIds.includes(r.id)).forEach((r) => { assert.equal(r.progress, 0); assert.equal(r.tier, null); });
+});
+
+test('비행: 횟수 · 거리 단계 (지구 둘레 40,075km)', () => {
+  const flights = [fly({ distanceKm: 20000 }), fly({ distanceKm: 20074 })];
+  assert.equal(result([], 'flights_total', flights).progress, 2);
+  assert.equal(result([], 'fly_earth', flights).tier, null);                        // 40,074km — 1km 모자람
+  assert.equal(result([], 'fly_earth', [...flights, fly({ distanceKm: 1 })]).tier, 'bronze');
+});
+
+test('비행: 시간은 적은 값, 없으면 거리로 추정해서 더한다 (비행 통계와 같은 기준)', () => {
+  // 800km/h + 이착륙 30분: 800km → 90분
+  assert.equal(result([], 'fly_hours', [fly({ durationMin: 500 }), fly({ distanceKm: 800, durationMin: null })]).progress, 590);
+  assert.equal(result([], 'fly_hours', [fly({ durationMin: 600 })]).tier, 'bronze');                // 10시간
+});
+
+test('비행: reach 단일 업적 — 아폴로 11호 75시간 50분(4,550분)', () => {
+  assert.equal(result([], 'apollo11', [fly({ durationMin: 4549 })]).tier, null);
+  const r = result([], 'apollo11', [fly({ durationMin: 4000 }), fly({ durationMin: 550 })]);
+  assert.equal(r.tier, SINGLE_TIER);
+  assert.equal(r.total, 4550);
+  assert.equal(r.progress, 4550);
+});
+
+test('비행: 공항 · 항공사는 서로 다른 것만 센다', () => {
+  const flights = [fly({ dep: 'ICN', arr: 'NRT', airline: 'KE' }), fly({ dep: 'NRT', arr: 'ICN', airline: 'KE' }), fly({ dep: 'ICN', arr: 'HND', airline: 'OZ' })];
+  assert.equal(result([], 'airports_count', flights).progress, 3);
+  assert.equal(result([], 'airlines_count', flights).progress, 2);
+  const items = evaluate.items([], 'airlines_count', flights).items.map((i) => i.key).sort();
+  assert.deepEqual(items, ['KE', 'OZ']);
+});
+
+test('비행: 동맹 업적은 그 동맹 항공사만, 목록 보기는 동맹 전체 중 탄 곳 표시', () => {
+  const skyteam = data.airlines.filter((l) => l.alliance === 'SkyTeam').map((l) => l.iata);
+  const star = data.airlines.find((l) => l.alliance === 'Star Alliance').iata;
+  const flights = [fly({ airline: skyteam[0] }), fly({ airline: skyteam[1] }), fly({ airline: star })];
+  assert.equal(result([], 'alliance_skyteam', flights).progress, 2);
+  const out = evaluate.items([], 'alliance_skyteam', flights);
+  assert.deepEqual(out.items.map((i) => i.key), skyteam);
+  assert.equal(out.items.filter((i) => i.done).length, 2);
+});
+
+test('비행: 3대 동맹은 동맹마다 한 곳이면 달성, 동맹 없는 항공사는 세지 않는다', () => {
+  const pick = (al) => data.airlines.find((l) => l.alliance === al).iata;
+  const none = data.airlines.find((l) => !l.alliance).iata;
+  assert.equal(result([], 'all_alliances', [fly({ airline: pick('SkyTeam') }), fly({ airline: none })]).progress, 1);
+  const all = ['SkyTeam', 'Star Alliance', 'oneworld'].map((al) => fly({ airline: pick(al) }));
+  assert.equal(result([], 'all_alliances', all).tier, SINGLE_TIER);
+});
+
+test('비행: 숫자 단위(횟수 · 거리 · 시간)는 목록이 없다고 알린다', () => {
+  ['flights_total', 'fly_moon', 'iss_day'].forEach((id) => assert.deepEqual(evaluate.items([], id, [fly()]), { label: null, items: [], numeric: true }));
+});
+
+test('비행 업적은 거주 국가와 상관없이 같다', () => {
+  const jp = createEvaluator({ ...data, home: { iso: 'JP', name: '일본' } });
+  const flights = [fly({ airline: 'KE', distanceKm: 50000 })];
+  const pickFlight = (rows) => rows.filter((r) => data.defs.achievements.find((a) => a.id === r.id).category === 'flight');
+  assert.deepEqual(pickFlight(jp([], flights)), pickFlight(evaluate([], flights)));
 });

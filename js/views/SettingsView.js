@@ -7,6 +7,7 @@ import { toCsv, readTextFile } from '../lib/csv.js';
 import * as api from '../data/api.js';
 import { readDefaultScope, writeDefaultScope } from './MapView.js';
 import { homeOptions, scopeLabels, isKR } from '../data/home.js';
+import { verifiedFacts } from '../data/flightFacts.js';
 import { STATUS_LABEL, costTotal, COST_KEYS } from '../lib/format.js';
 import { THEMES, readTheme, saveTheme } from '../lib/theme.js';
 import { LoginForm } from '../components/LoginForm.js';
@@ -195,7 +196,13 @@ export function SettingsView({ toast, maps }) {
         `국내 지도: ${maps.krMeta.version.slice(0, 4)}년 ${Number(maps.krMeta.version.slice(4, 6))}월 기준 행정구역. `,
         '통계청 SGIS 행정동 경계(공공누리 제1유형)를 ',
         h('a', { href: 'https://github.com/vuski/admdongkor', target: '_blank', rel: 'noopener' }, 'vuski/admdongkor'),
-        '가 가공한 자료를 시·군·구로 합쳐 썼어요 (CC BY 4.0).'))));
+        '가 가공한 자료를 시·군·구로 합쳐 썼어요 (CC BY 4.0).'))),
+    // 비행 통계 · 업적에서 견주는 기준 수치 (공식 출처가 있는 것만 — js/data/flightFacts.js)
+    section('비교 기준 출처', '비행 거리 · 시간을 견줄 때 쓰는 수치예요.', h('div', { class: 'set-panel' },
+      h('ul', { class: 'set-sources' }, verifiedFacts().map((f) => h('li', {},
+        h('span', {}, f.label), ' ',
+        h('a', { href: f.source, target: '_blank', rel: 'noopener' }, new URL(f.source).hostname.replace(/^www\./, ''))))),
+      h('p', { class: 'set-note' }, '항공사 로고의 상표권은 각 항공사에 있으며, 어느 항공사인지 알아보기 위해서만 씁니다.'))));
 
   function render(state) {
     renderAccount(state);

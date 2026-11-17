@@ -6,7 +6,9 @@
     "목록은 list(직접 적기) · group(country_groups.json 의 묶음 id) · province(그 시·도 안의 전부) 중 하나. 없으면 그 단위 전체.",
     "list 항목이 배열이면 '그중 어디든 한 곳'. any_of 는 목록 여러 개 중 가장 많이 채운 목록으로 센다.",
     "tiers 가 있으면 단계형: at 이상이면 그 단계 달성. 없으면 단일 업적이고 달성하면 tier 가 'complete'.",
-    "available: false 인 업적은 판정하지 않는다. reachable: false 인 단계는 지금 지도로는 닿을 수 없다."
+    "available: false 인 업적은 판정하지 않는다. reachable: false 인 단계는 지금 지도로는 닿을 수 없다.",
+    "비행 업적(category: flight)은 flights 기록으로 센다. unit — flight(횟수) · flight_km(거리) · flight_min(분, 안 적은 시간은 거리로 추정) · airport · airline(alliance 를 주면 그 동맹 항공사만) · alliance(동맹 이름)",
+    "rule.type reach — 숫자 단위가 n 이상이면 달성하는 단일 업적. 비교 기준 수치와 출처는 js/data/flightFacts.js"
   ],
   "tierOrder": ["bronze", "silver", "gold", "platinum", "diamond", "master", "legend", "complete"],
   "achievements": [
@@ -216,6 +218,101 @@
       "id": "kr_gwangju_twins", "name": "광주 쌍둥이", "description": "경기 광주시와 광주특별시(옛 광주광역시)",
       "category": "domestic", "family": "kr_fun", "tiers": null,
       "rule": { "type": "set_all", "unit": "region", "list": ["41610", ["12210", "12240", "12270", "12300", "12330"]] }
+    },
+    {
+      "id": "flights_total", "name": "비행 기록가", "description": "남긴 비행 횟수",
+      "category": "flight", "family": "flight_count",
+      "tiers": [
+        { "tier": "bronze", "at": 1 }, { "tier": "silver", "at": 10 }, { "tier": "gold", "at": 25 },
+        { "tier": "platinum", "at": 50 }, { "tier": "diamond", "at": 100 }, { "tier": "master", "at": 250 }
+      ],
+      "rule": { "type": "count", "unit": "flight" }
+    },
+    {
+      "id": "fly_earth", "name": "지구 일주", "description": "지구 적도 둘레(40,075km)만큼 날기 — 1바퀴 · 3바퀴 · 10바퀴",
+      "category": "flight", "family": "flight_distance",
+      "tiers": [{ "tier": "bronze", "at": 40075 }, { "tier": "silver", "at": 120225 }, { "tier": "gold", "at": 400750 }],
+      "rule": { "type": "count", "unit": "flight_km" }
+    },
+    {
+      "id": "fly_moon", "name": "달까지", "description": "지구–달 평균 거리(384,400km, NASA)를 향해 — 4분의 1 · 절반 · 도착 · 왕복",
+      "category": "flight", "family": "flight_distance",
+      "tiers": [
+        { "tier": "bronze", "at": 96100 }, { "tier": "silver", "at": 192200 },
+        { "tier": "gold", "at": 384400 }, { "tier": "platinum", "at": 768800 }
+      ],
+      "rule": { "type": "count", "unit": "flight_km" }
+    },
+    {
+      "id": "fly_sun", "name": "태양을 향해", "description": "지구–태양 평균 거리(1억 4,960만km, IAU)의 0.1% · 0.5% · 1%",
+      "category": "flight", "family": "flight_distance",
+      "tiers": [{ "tier": "bronze", "at": 149598 }, { "tier": "silver", "at": 747990 }, { "tier": "gold", "at": 1495979 }],
+      "rule": { "type": "count", "unit": "flight_km" }
+    },
+    {
+      "id": "light_second", "name": "빛의 1초", "description": "빛이 1초에 가는 거리(299,792km)만큼 날기",
+      "category": "flight", "family": "flight_distance", "tiers": null,
+      "rule": { "type": "reach", "unit": "flight_km", "n": 299793 }
+    },
+    {
+      "id": "fly_hours", "name": "하늘에서 보낸 시간", "description": "누적 비행시간 (적지 않은 비행은 거리로 추정)",
+      "category": "flight", "family": "flight_time",
+      "tiers": [
+        { "tier": "bronze", "at": 600 }, { "tier": "silver", "at": 3000 }, { "tier": "gold", "at": 6000 },
+        { "tier": "platinum", "at": 15000 }, { "tier": "diamond", "at": 30000 }
+      ],
+      "rule": { "type": "count", "unit": "flight_min" }
+    },
+    {
+      "id": "iss_day", "name": "우주정거장의 하루", "description": "국제우주정거장이 지구를 16바퀴 도는 시간(약 24시간, NASA)만큼 날기",
+      "category": "flight", "family": "flight_time", "tiers": null,
+      "rule": { "type": "reach", "unit": "flight_min", "n": 1440 }
+    },
+    {
+      "id": "apollo11", "name": "아폴로 11호처럼", "description": "아폴로 11호가 발사 후 달 궤도에 들기까지 걸린 75시간 50분(NASA)만큼 날기",
+      "category": "flight", "family": "flight_time", "tiers": null,
+      "rule": { "type": "reach", "unit": "flight_min", "n": 4550 }
+    },
+    {
+      "id": "airports_count", "name": "공항 수집가", "description": "이착륙한 공항 수",
+      "category": "flight", "family": "airports",
+      "tiers": [
+        { "tier": "bronze", "at": 2 }, { "tier": "silver", "at": 5 }, { "tier": "gold", "at": 10 },
+        { "tier": "platinum", "at": 25 }, { "tier": "diamond", "at": 50 }
+      ],
+      "rule": { "type": "count", "unit": "airport" }
+    },
+    {
+      "id": "airlines_count", "name": "항공사 수집가", "description": "타 본 항공사 수",
+      "category": "flight", "family": "airlines",
+      "tiers": [
+        { "tier": "bronze", "at": 1 }, { "tier": "silver", "at": 3 }, { "tier": "gold", "at": 5 },
+        { "tier": "platinum", "at": 10 }, { "tier": "diamond", "at": 20 }
+      ],
+      "rule": { "type": "count", "unit": "airline" }
+    },
+    {
+      "id": "alliance_skyteam", "name": "스카이팀 탐방", "description": "스카이팀 항공사를 타 본 수",
+      "category": "flight", "family": "airlines",
+      "tiers": [{ "tier": "bronze", "at": 1 }, { "tier": "silver", "at": 3 }, { "tier": "gold", "at": 5 }],
+      "rule": { "type": "count", "unit": "airline", "alliance": "SkyTeam" }
+    },
+    {
+      "id": "alliance_star", "name": "스타얼라이언스 탐방", "description": "스타얼라이언스 항공사를 타 본 수",
+      "category": "flight", "family": "airlines",
+      "tiers": [{ "tier": "bronze", "at": 1 }, { "tier": "silver", "at": 5 }, { "tier": "gold", "at": 10 }],
+      "rule": { "type": "count", "unit": "airline", "alliance": "Star Alliance" }
+    },
+    {
+      "id": "alliance_oneworld", "name": "원월드 탐방", "description": "원월드 항공사를 타 본 수",
+      "category": "flight", "family": "airlines",
+      "tiers": [{ "tier": "bronze", "at": 1 }, { "tier": "silver", "at": 3 }, { "tier": "gold", "at": 5 }],
+      "rule": { "type": "count", "unit": "airline", "alliance": "oneworld" }
+    },
+    {
+      "id": "all_alliances", "name": "3대 항공 동맹", "description": "스카이팀 · 스타얼라이언스 · 원월드 항공사를 모두 타 보기",
+      "category": "flight", "family": "airlines", "tiers": null,
+      "rule": { "type": "set_all", "unit": "alliance", "list": ["SkyTeam", "Star Alliance", "oneworld"] }
     }
   ]
 }

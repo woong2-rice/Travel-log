@@ -1,5 +1,10 @@
 // 업적 판정 엔진. 브라우저 API를 쓰지 않는 순수 함수만 둔다 (tests/achievements.test.mjs 가 node 로 돌린다).
 // 정의는 data/achievements.json · data/country_groups.json, 불러오기와 저장은 achievementSync.js 가 맡는다.
+// 비행 업적(category: flight)은 flights 테이블 기록으로 센다: 횟수 · 거리(km) · 시간(분) · 공항 · 항공사 · 항공 동맹.
+import { estimateMin } from './flightData.js';
+
+/** 숫자로 세는 비행 단위 (목록이 없다) */
+export const NUMERIC_UNITS = new Set(['flight', 'flight_km', 'flight_min']);
 
 /** 단일 업적(단계 없음)을 달성했을 때의 tier 값 */
 export const SINGLE_TIER = 'complete';
@@ -11,11 +16,13 @@ const municipalityOf = (name) => { const m = name.match(/^(.+?시)(.+구)$/); re
  * 판정기를 만든다. 지도와 정의를 한 번만 색인해 두고, 돌려준 함수는 기록만 받는다.
  *   defs: achievements.json, groups: country_groups.json
  *   kr: kr-map.json 의 지역 배열, world: world-map.json 의 지역 배열
+ *   airlines: airlines.json 배열 (항공 동맹 판정용, 없으면 동맹 업적은 0)
  *   home: 거주 국가 { iso, name } (없거나 KR 이면 지금까지와 같다). 다른 나라면
  *         - 국내(category: domestic) 업적은 한국 지도 기준이라 빼고
  *         - 그 나라 지역 기록은 '국내'라 나라 수에서 빼고, 국내 지도(한국) 기록은 '대한민국' 방문으로 센다
  */
-export function createEvaluator({ defs, groups, kr, world, home = null }) {
+export function createEvaluator({ defs, groups, kr, world, home = null, airlines = [] }) {
+  const allianceOf = new Map(airlines.filter((a) => a.alliance).map((a) => [a.iata, a.alliance]));
   const homeKR = !home || home.iso === 'KR';
   // 해외: 지역 id → 나라 (주/현으로 나뉜 나라도 하나로). maps.countryOf 와 같은 기준.
   const countryById = new Map(world.map((r) => [r.id, r.kind === 'state' ? r.country : r.name]));
@@ -41,8 +48,9 @@ export function createEvaluator({ defs, groups, kr, world, home = null }) {
       if (!g) throw new Error(`업적 규칙의 묶음을 찾을 수 없어요: ${rule.group}`);
       return g.members;
     }
+    if (rule.alliance) return airlines.filter((a) => a.alliance === rule.alliance).map((a) => a.iata);
     if (rule.unit === 'continent') return Object.keys(groups.continents);
-    if (rule.unit === 'country') return null;
+    if (rule.unit === 'country' || rule.unit === 'airport' || rule.unit === 'airline' || NUMERIC_UNITS.has(rule.unit)) return null;
     const units = [...krById.values()].filter((u) => !rule.province || u.prov === rule.province).map((u) => u[rule.unit]).filter(Boolean);
     return [...new Set(units)];
   }
@@ -52,9 +60,24 @@ export function createEvaluator({ defs, groups, kr, world, home = null }) {
     lists: a.rule.any_of ? Object.values(a.rule.any_of) : [universe(a.rule)],
   }));
 
-  /** 다녀온 곳을 단위별 집합으로 */
-  function visitedSets(entries) {
-    const sets = { country: new Set(), continent: new Set(), region: new Set(), province: new Set(), metro: new Set(), municipality: new Set() };
+  /** 다녀온 곳(과 비행)을 단위별 집합 · 숫자로 */
+  function visitedSets(entries, flights = []) {
+    const sets = {
+      country: new Set(), continent: new Set(), region: new Set(), province: new Set(), metro: new Set(), municipality: new Set(),
+      airport: new Set(), airline: new Set(), alliance: new Set(), flight: 0, flight_km: 0, flight_min: 0,
+    };
+    for (const f of flights || []) {
+      const km = Number(f.distanceKm) || 0;
+      sets.flight += 1;
+      sets.flight_km += km;
+      sets.flight_min += Number(f.durationMin) || estimateMin(km);     // 시간을 안 적었으면 거리로 추정 (비행 통계와 같은 기준)
+      if (f.dep) sets.airport.add(f.dep);
+      if (f.arr) sets.airport.add(f.arr);
+      if (f.airline) {
+        sets.airline.add(f.airline);
+        if (allianceOf.has(f.airline)) sets.alliance.add(allianceOf.get(f.airline));
+      }
+    }
     for (const e of entries) {
       if (e.status !== 'visited') continue;
       if (e.scope === 'world' || (e.scope === 'domestic' && !homeKR)) {
@@ -90,10 +113,11 @@ export function createEvaluator({ defs, groups, kr, world, home = null }) {
    *   key 는 규칙 목록의 항목 그대로(문자열, 또는 '그중 한 곳'인 배열). 나라 수처럼 목록이 없으면 다녀온 곳만.
    *   any_of 규칙은 가장 많이 채운 목록 하나와 그 이름(label, 예: '중구').
    */
-  evaluate.items = (entries, id) => {
+  evaluate.items = (entries, id, flights = []) => {
     const plan = plans.find((p) => p.def.id === id);
     if (!plan) return null;
-    const set = visitedSets(entries || [])[plan.def.rule.unit];
+    if (NUMERIC_UNITS.has(plan.def.rule.unit)) return { label: null, items: [], numeric: true };   // 거리 · 시간 · 횟수는 목록이 없다
+    const set = visitedSets(entries || [], flights)[plan.def.rule.unit];
     if (!plan.lists[0]) return { label: null, items: [...set].sort((a, b) => a.localeCompare(b, 'ko')).map((key) => ({ key, done: true })) };
     let best = 0;
     plan.lists.forEach((list, i) => { if (countHits(set, list) > countHits(set, plan.lists[best])) best = i; });
@@ -102,13 +126,14 @@ export function createEvaluator({ defs, groups, kr, world, home = null }) {
   };
   return evaluate;
 
-  function evaluate(entries) {
-    const sets = visitedSets(entries || []);
+  function evaluate(entries, flights = []) {
+    const sets = visitedSets(entries || [], flights);
     return plans.map(({ def, lists }) => {
       const { rule } = def;
       const set = sets[rule.unit];
-      if (!set) throw new Error(`알 수 없는 업적 단위: ${rule.unit} (${def.id})`);
-      const raw = Math.max(...lists.map((list) => (list ? countHits(set, list) : set.size)));
+      if (set === undefined) throw new Error(`알 수 없는 업적 단위: ${rule.unit} (${def.id})`);
+      const raw = NUMERIC_UNITS.has(rule.unit) ? Math.floor(set)
+        : Math.max(...lists.map((list) => (list ? countHits(set, list) : set.size)));
 
       if (def.tiers?.length) {
         const reached = def.tiers.filter((t) => raw >= t.at);
@@ -119,7 +144,7 @@ export function createEvaluator({ defs, groups, kr, world, home = null }) {
           tiers: reached.map((t) => t.tier), next: def.tiers[reached.length]?.at ?? null,
         };
       }
-      const total = rule.type === 'set_n_of' ? rule.n : Math.max(...lists.map((list) => list.length));
+      const total = rule.type === 'set_n_of' || rule.type === 'reach' ? rule.n : Math.max(...lists.map((list) => list.length));
       const done = total > 0 && raw >= total;
       return {
         id: def.id, tier: done ? SINGLE_TIER : null,
@@ -135,9 +160,9 @@ const evaluators = new WeakMap();
  * 순수 함수: 기록 → [{ id, tier, progress, total, … }].
  * data 는 createEvaluator 에 넘기는 것과 같은 { defs, groups, kr, world } (같은 객체면 색인을 다시 만들지 않는다).
  */
-export function evaluateAchievements(entries, data) {
+export function evaluateAchievements(entries, data, flights = []) {
   if (!evaluators.has(data)) evaluators.set(data, createEvaluator(data));
-  return evaluators.get(data)(entries);
+  return evaluators.get(data)(entries, flights);
 }
 
 /** 결과에서 달성한 것만 (업적 id, 단계) 쌍으로 펼친다 — user_achievements 의 행 하나가 쌍 하나 */
