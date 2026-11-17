@@ -1,14 +1,14 @@
 // SVG viewBox 기반 확대·이동. 마우스 휠, 드래그, 두 손가락 핀치를 모두 처리하고,
 // 거의 움직이지 않은 짧은 탭만 onTap 으로 알린다 (드래그 끝에 지역이 열리지 않게).
 
-export function createPanZoom(svg, { minScale = 1, maxScale = 16, onTap } = {}) {
+export function createPanZoom(svg, { minScale = 1, maxScale = 16, onTap, onChange } = {}) {
   const [x0, y0, w0, h0] = svg.getAttribute('viewBox').split(/\s+/).map(Number);
   const home = { x: x0, y: y0, w: w0, h: h0 };
   let vb = { ...home };
   const pointers = new Map();
   let gesture = null;
 
-  const apply = () => svg.setAttribute('viewBox', `${vb.x} ${vb.y} ${vb.w} ${vb.h}`);
+  const apply = () => { svg.setAttribute('viewBox', `${vb.x} ${vb.y} ${vb.w} ${vb.h}`); onChange?.(); };
 
   // preserveAspectRatio="xMidYMid meet" 을 고려해 화면 좌표 → SVG 좌표
   function toSvg(clientX, clientY) {
@@ -126,5 +126,5 @@ export function createPanZoom(svg, { minScale = 1, maxScale = 16, onTap } = {}) 
   svg.addEventListener('pointercancel', end);
 
   apply();
-  return { zoomIn: () => zoomCenter(0.7), zoomOut: () => zoomCenter(1 / 0.7), reset, focusBox, home };
+  return { zoomIn: () => zoomCenter(0.7), zoomOut: () => zoomCenter(1 / 0.7), reset, focusBox, home, pxPerUnit };
 }

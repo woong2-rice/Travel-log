@@ -5,6 +5,8 @@ import * as api from './api.js';
 import { SAMPLE_ENTRIES, SAMPLE_FLIGHTS } from './sample.js';
 import { loadMaps } from './maps.js';
 import { estimateMin } from './flightData.js';
+import { makeThumbnail } from '../lib/image.js';
+import { readHome, writeHome, isValidHome, homeInfo } from './home.js';
 import { costTotal, daysOf, companionsOf, COST_KEYS, todayIso } from '../lib/format.js';
 
 const state = {
@@ -13,6 +15,7 @@ const state = {
   user: null,            // { id, email }
   entries: [],
   flights: [],           // 비행 기록 (flights 테이블)
+  home: readHome(),      // 거주 국가 ISO ('국내'의 기준, 기본 KR) — home.js
   loading: true,
   error: null,
 };
@@ -38,7 +41,11 @@ export async function boot() {
 }
 
 async function enterCloud(session) {
-  store.set({ loading: true, user: { id: session.user.id, email: session.user.email || '' }, mode: 'cloud', flights: [] });
+  // 계정에 저장한 거주 국가가 있으면 그것을 따른다 (다른 기기에서 바꾼 값)
+  const savedHome = session.user.user_metadata?.home_country;
+  if (isValidHome(savedHome) && savedHome !== state.home) writeHome(savedHome);
+  const home = isValidHome(savedHome) ? savedHome : state.home;
+  store.set({ loading: true, user: { id: session.user.id, email: session.user.email || '' }, mode: 'cloud', flights: [], home });
   touchActivityThrottled(session.user.id);
   try {
     // 비행 기록은 따로 받는다: flights 테이블이 아직 없어도 여행 기록은 그대로 열린다
@@ -101,7 +108,10 @@ export async function saveEntry(draft, { photoBlob = null, removePhoto = false, 
 
   assertCloud();
   const uid = state.user.id;
-  if (photoBlob) entry.photo = await api.uploadPhoto(photoBlob, uid);
+  if (photoBlob) {
+    const thumb = await makeThumbnail(photoBlob).catch(() => null);   // 지도 사진 모드용 512px
+    entry.photo = await api.uploadPhoto(photoBlob, uid, thumb);
+  }
   const saved = id ? await api.updateEntry(id, entry, uid) : await api.insertEntry(entry, uid);
   if (prev?.photo && prev.photo !== saved.photo) await api.deletePhoto(prev.photo);
   replaceOrAdd(saved, id);
@@ -138,6 +148,17 @@ export async function removeEntry(id) {
   await api.deleteEntry(id);
   if (target?.photo) await api.deletePhoto(target.photo);
   store.set({ entries: state.entries.filter((x) => x.id !== id) });
+}
+
+// ---------------------------------------------------------------- 거주 국가
+/** 거주 국가를 바꾼다. 이 기기에는 바로, 로그인했으면 계정에도 남긴다 (실패해도 이 기기 값은 유지). */
+export async function setHomeCountry(iso) {
+  if (!isValidHome(iso)) return;
+  writeHome(iso);
+  store.set({ home: iso });
+  if (state.mode === 'cloud') {
+    try { await api.saveHomeCountry(iso); } catch (err) { console.warn('거주 국가를 계정에 남기지 못했어요(이 기기에는 저장됨)', err); }
+  }
 }
 
 // ---------------------------------------------------------------- 비행 기록 변경
@@ -205,11 +226,24 @@ export function timelineGroups(entries, query = '', labelOf = () => '') {
   return [...groups.entries()].map(([year, items]) => ({ year, items }));
 }
 
-/** 분석 화면의 모든 숫자. 합계는 항목에서만 계산한다. */
-export function computeStats(entries, maps) {
+/**
+ * 거주 국가 기준 국내/해외 가르기. home = homeInfo(...)
+ *   KR: 국내 = 국내 지도 기록 (지금까지와 같다)   그 밖: 국내 = 세계 지도에서 그 나라 지역의 기록
+ * countryOf(e): 해외 기록이 가리키는 나라 이름 (국내 지도 기록은 '대한민국')
+ */
+export function homeSplit(maps, home) {
+  const countryOfEntry = (e) => (e.scope === 'domestic' ? '대한민국' : maps.countryOf(e.regionId) || e.regionName);
+  const isDomestic = home.kr ? (e) => e.scope === 'domestic' : (e) => e.scope === 'world' && countryOfEntry(e) === home.name;
+  return { isDomestic, countryOf: countryOfEntry };
+}
+
+/** 분석 화면의 모든 숫자. 합계는 항목에서만 계산한다. homeIso: 거주 국가 (기본: 지금 설정) */
+export function computeStats(entries, maps, homeIso = state.home) {
+  const home = homeInfo(homeIso, maps);
+  const split = homeSplit(maps, home);
   const visited = entries.filter((e) => e.status === 'visited');
-  const domestic = visited.filter((e) => e.scope === 'domestic');
-  const world = visited.filter((e) => e.scope === 'world');
+  const domestic = visited.filter(split.isDomestic);
+  const world = visited.filter((e) => !split.isDomestic(e));
 
   const costs = Object.fromEntries(COST_KEYS.map((k) => [k, 0]));
   visited.forEach((e) => COST_KEYS.forEach((k) => { costs[k] += Number(e.costs?.[k]) || 0; }));
@@ -263,12 +297,16 @@ export function computeStats(entries, maps) {
     };
   };
   const countryCounts = new Map();
-  world.forEach((e) => { const c = maps.countryOf(e.regionId) || e.regionName; countryCounts.set(c, (countryCounts.get(c) || 0) + 1); });
+  world.forEach((e) => { const c = split.countryOf(e); countryCounts.set(c, (countryCounts.get(c) || 0) + 1); });
   const countries = [...countryCounts.entries()].sort((a, b) => b[1] - a[1]);
   const recent = [...visited].sort(byDateDesc)[0] || null;
 
-  const domesticProgress = progress(entries, 'domestic', maps);
-  const worldProgress = progress(entries, 'world', maps);
+  // 한국 거주면 지도 기준 진행률 그대로. 아니면 국내 = 그 나라 지역 수, 해외 = 거주국을 뺀 나라 수
+  const homeRegions = home.kr ? 0 : maps.world.filter((r) => maps.countryOf(r.id) === home.name).length;
+  const domesticProgress = home.kr ? progress(entries, 'domestic', maps)
+    : { done: new Set(domestic.map((e) => e.regionId)).size, total: Math.max(homeRegions, 1) };
+  const worldProgress = home.kr ? progress(entries, 'world', maps)
+    : { done: countryCounts.size, total: maps.totals.world - 1 };
 
   return {
     tripCount: visited.length,
@@ -283,7 +321,8 @@ export function computeStats(entries, maps) {
     domesticProgress, worldProgress,
     byScope: { domestic: scopeStats(domestic), world: scopeStats(world) },
     countries, recent,
-    provinces: [...provinceTotals.entries()].map(([code, total]) => ({ code, total, done: provinceDone.get(code) || 0 })),
+    home,
+    provinces: !home.kr ? [] : [...provinceTotals.entries()].map(([code, total]) => ({ code, total, done: provinceDone.get(code) || 0 })),
     wishlist: entries.filter((e) => e.status === 'wishlist'),
     planned: entries.filter((e) => e.status === 'planned' && e.startDate >= todayIso()).sort((a, b) => a.startDate.localeCompare(b.startDate)),
   };
@@ -305,6 +344,19 @@ export function flightGroups(flights) {
     groups.get(y).push(f);
   });
   return [...groups.entries()].map(([year, items]) => ({ year, items, count: items.length, km: items.reduce((s, f) => s + (f.distanceKm || 0), 0) }));
+}
+
+/**
+ * 여행 기록에 딸린 비행 (기록 수정 폼에 채운다). 비행 행에는 기록 id 가 없어 날짜로 찾는다:
+ *   가는 편 = 떠난 날의 비행, 돌아오는 편 = 돌아온 날 반대 방향 비행.
+ */
+export function linkedFlights(entry, flights) {
+  if (!entry || entry.status === 'wishlist' || !entry.startDate) return null;
+  const out = flights.find((f) => f.date === entry.startDate);
+  if (!out) return null;
+  const end = entry.endDate || entry.startDate;
+  const back = flights.find((f) => f !== out && f.date === end && f.dep === out.arr && f.arr === out.dep) || null;
+  return { out, back };
 }
 
 /** 그 나라에 다녀온 기록이 지도에 있는가 (해외 지도, 나라 단위) */

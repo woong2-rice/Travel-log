@@ -32,6 +32,7 @@
   --land-line: #BDB8AD;      /* 0.5px 윤곽선 */
   --border-line: #A39E93;    /* 해외 지도의 국경선 */
   --map-focus: #22241F;      /* 선택한 지역 테두리 */
+  --photo-unvisited: #E2E1DE; /* 사진 모드의 안 가본 땅 (연한 그레이) */
 
   /* ---- 칠하는 색(테마): 화면의 유일한 색. 데이터(칠한 지역, 올해 막대)에만 ----
      기본은 세이지 그린. 설정의 테마 선택이 html 요소에 --accent-rgb 를 덮어쓴다 (js/lib/theme.js) */

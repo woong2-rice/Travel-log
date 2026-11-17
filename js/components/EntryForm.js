@@ -15,14 +15,14 @@ const STATUS_OPTIONS = [
 
 const digits = (v) => Number(String(v).replace(/[^\d]/g, '')) || 0;
 
-export function EntryForm({ scope, regionId, regionName, displayName = regionName, entry = null, suggestions = [], onSubmit, onCancel }) {
+export function EntryForm({ scope, regionId, regionName, displayName = regionName, entry = null, linkedFlights = null, suggestions = [], onSubmit, onCancel }) {
   let status = entry?.status || 'visited';
   let photoBlob = null;
   let photoUrl = entry?.photo || null;
   let removePhoto = false;
 
-  // ---- 비행 (새 기록에만): 가는 편 + 돌아오는 편을 여행 날짜에 맞춰 함께 남긴다 ----
-  const flightBox = entry ? null : TripFlightFields();
+  // ---- 비행: 가는 편 + 돌아오는 편을 여행 날짜에 맞춰 함께 남긴다. 고칠 때는 연결된 비행을 채워 둔다 ----
+  const flightBox = TripFlightFields({ linked: linkedFlights });
 
   // ---- 필수: 상태 + 날짜 ----
   const statusToggle = SegmentedToggle({
@@ -144,7 +144,8 @@ export function EntryForm({ scope, regionId, regionName, displayName = regionNam
       if (!start.value) { showError('떠난 날을 골라 주세요.'); start.focus(); return; }
       if (end.value && end.value < start.value) { showError('돌아온 날이 떠난 날보다 빨라요.'); end.focus(); return; }
     }
-    const trip = status === 'wishlist' || !flightBox ? { flights: [] } : flightBox.collect(start.value, end.value || start.value);
+    // '가고 싶어요'로 바꾸면 날짜가 없어지므로 연결된 비행은 그대로 둔다 (비행 탭에서 따로 관리)
+    const trip = status === 'wishlist' ? { flights: [], removed: [] } : flightBox.collect(start.value, end.value || start.value);
     if (trip.error) { showError(trip.error); flightBox.el.open = true; flightBox.el.scrollIntoView({ block: 'center' }); return; }
     const costs = Object.fromEntries(COST_KEYS.map((k) => [k, costInputs[k] ? digits(costInputs[k].value) : 0]));
     const draft = {
@@ -157,7 +158,7 @@ export function EntryForm({ scope, regionId, regionName, displayName = regionNam
     submit.disabled = true;
     submit.textContent = '저장하는 중…';
     try {
-      await onSubmit?.(draft, { photoBlob, removePhoto, flights: trip.flights });
+      await onSubmit?.(draft, { photoBlob, removePhoto, flights: trip.flights, removedFlights: trip.removed || [] });
     } catch (err) {
       console.error(err);
       showError(`저장하지 못했어요. ${err.message || '네트워크를 확인하고 다시 눌러 주세요.'}`);

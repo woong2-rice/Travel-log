@@ -138,6 +138,21 @@ export async function deleteFlight(id) {
   if (error) throw error;
 }
 
+// ---------- 업적 달성 기록 (supabase/user_achievements.sql 의 user_achievements 테이블) ----------
+/** 이미 달성한 (업적 id, 단계, 달성 시각) 목록 */
+export async function fetchAchievements(userId) {
+  const { data, error } = await sb.from('user_achievements').select('achievement_id, tier, unlocked_at').eq('user_id', userId);
+  if (error) throw error;
+  return (data || []).map((r) => ({ id: r.achievement_id, tier: r.tier, unlockedAt: r.unlocked_at || null }));
+}
+
+/** 새로 달성한 것을 남긴다. 다른 기기에서 먼저 남긴 행은 건너뛴다. */
+export async function insertAchievements(pairs, userId) {
+  const rows = pairs.map((p) => ({ user_id: userId, achievement_id: p.id, tier: p.tier }));
+  const { error } = await sb.from('user_achievements').upsert(rows, { onConflict: 'user_id,achievement_id,tier', ignoreDuplicates: true });
+  if (error) throw error;
+}
+
 // ---------- 마지막 접속 기록 (휴면 계정 정리용, supabase/inactive-accounts.sql) ----------
 /** 접속했다고 남긴다. 안내 메일을 받았던 계정이면 삭제 예정도 이때 풀린다. 실패해도 앱 사용에는 영향 없음. */
 export async function touchActivity() {
@@ -146,20 +161,66 @@ export async function touchActivity() {
   if (error) console.warn('접속 기록을 남기지 못했어요(무시)', error.message);
 }
 
-// ---------- 사진 (trip-photos 버킷) ----------
-export async function uploadPhoto(blob, userId) {
+// ---------- 사진 (trip-photos 버킷, 공개) ----------
+// 원본: `<user_id>/<uuid>.jpg`   썸네일(지도용, 긴 변 512px): `<user_id>/thumbs/<uuid>.webp`
+// 썸네일 경로는 원본 경로에서 정해지므로 DB에 따로 적지 않는다.
+const PUBLIC_PREFIX = `${SUPABASE_URL}/storage/v1/object/public/${PHOTO_BUCKET}/`;
+
+/** 사진 URL → 버킷 안 경로. 이 버킷 사진이 아니면 null */
+export function photoPathFromUrl(url) {
+  if (!url) return null;
+  const marker = `/${PHOTO_BUCKET}/`;
+  const i = url.indexOf(marker);
+  return i === -1 ? null : decodeURIComponent(url.slice(i + marker.length).split('?')[0]);
+}
+export const publicPhotoUrl = (path) => PUBLIC_PREFIX + path.split('/').map(encodeURIComponent).join('/');
+/** 원본 경로 → 썸네일 경로 */
+export function thumbPathFor(photoPath) {
+  const parts = photoPath.split('/');
+  const file = parts.pop().replace(/\.[^.]+$/, '');
+  return `${parts.join('/')}/thumbs/${file}.webp`;
+}
+
+export async function uploadThumb(photoPath, blob) {
+  if (!sb) throw new Error('offline');
+  const { error } = await sb.storage.from(PHOTO_BUCKET)
+    .upload(thumbPathFor(photoPath), blob, { contentType: blob.type || 'image/webp', upsert: true, cacheControl: '31536000' });
+  if (error) throw error;
+}
+
+/** thumbBlob 을 주면 썸네일도 같이 올린다 (실패해도 원본 저장은 그대로 — 처음 표시될 때 다시 만든다) */
+export async function uploadPhoto(blob, userId, thumbBlob = null) {
   const path = `${userId}/${crypto.randomUUID()}.jpg`;
   const { error } = await sb.storage.from(PHOTO_BUCKET).upload(path, blob, { contentType: 'image/jpeg', upsert: false });
   if (error) throw error;
+  if (thumbBlob) await uploadThumb(path, thumbBlob).catch((err) => console.warn('썸네일 업로드 실패(나중에 다시 만듦)', err));
   return sb.storage.from(PHOTO_BUCKET).getPublicUrl(path).data.publicUrl;
 }
 
 export async function deletePhoto(url) {
-  const marker = `/${PHOTO_BUCKET}/`;
-  const i = url.indexOf(marker);
-  if (i === -1) return;
-  const { error } = await sb.storage.from(PHOTO_BUCKET).remove([url.slice(i + marker.length).split('?')[0]]);
+  const path = photoPathFromUrl(url);
+  if (!path) return;
+  const { error } = await sb.storage.from(PHOTO_BUCKET).remove([path, thumbPathFor(path)]);
   if (error) console.warn('사진 파일 삭제 실패(무시)', error);
+}
+
+// ---------- 지역 대표 사진 (supabase/region_covers.sql) ----------
+/** Map(region_code → { photoPath, fx, fy }). 테이블이 아직 없으면 빈 Map */
+export async function fetchRegionCovers(userId) {
+  if (!sb) return new Map();
+  const { data, error } = await sb.from('region_covers').select('region_code, photo_path, focal_x, focal_y').eq('user_id', userId);
+  if (error) {
+    console.warn('대표 사진을 불러오지 못했어요. supabase/region_covers.sql 을 실행했는지 확인하세요.', error.message);
+    return new Map();
+  }
+  return new Map((data || []).map((r) => [r.region_code, { photoPath: r.photo_path, fx: r.focal_x ?? 0.5, fy: r.focal_y ?? 0.5 }]));
+}
+
+// ---------- 거주 국가 (계정의 user_metadata.home_country — 테이블 없이 계정에 붙여 둔다) ----------
+export async function saveHomeCountry(iso) {
+  if (!sb) throw new Error('offline');
+  const { error } = await sb.auth.updateUser({ data: { home_country: iso } });
+  if (error) throw error;
 }
 
 // ---------- 로그인 (이메일 8자리 코드) ----------

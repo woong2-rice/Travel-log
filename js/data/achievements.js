@@ -1,0 +1,167 @@
+// 업적 판정 엔진. 브라우저 API를 쓰지 않는 순수 함수만 둔다 (tests/achievements.test.mjs 가 node 로 돌린다).
+// 정의는 data/achievements.json · data/country_groups.json, 불러오기와 저장은 achievementSync.js 가 맡는다.
+
+/** 단일 업적(단계 없음)을 달성했을 때의 tier 값 */
+export const SINGLE_TIER = 'complete';
+
+/** 구로 나뉜 시를 하나로: '수원시팔달구' → '수원시' */
+const municipalityOf = (name) => { const m = name.match(/^(.+?시)(.+구)$/); return m ? m[1] : name; };
+
+/**
+ * 판정기를 만든다. 지도와 정의를 한 번만 색인해 두고, 돌려준 함수는 기록만 받는다.
+ *   defs: achievements.json, groups: country_groups.json
+ *   kr: kr-map.json 의 지역 배열, world: world-map.json 의 지역 배열
+ *   home: 거주 국가 { iso, name } (없거나 KR 이면 지금까지와 같다). 다른 나라면
+ *         - 국내(category: domestic) 업적은 한국 지도 기준이라 빼고
+ *         - 그 나라 지역 기록은 '국내'라 나라 수에서 빼고, 국내 지도(한국) 기록은 '대한민국' 방문으로 센다
+ */
+export function createEvaluator({ defs, groups, kr, world, home = null }) {
+  const homeKR = !home || home.iso === 'KR';
+  // 해외: 지역 id → 나라 (주/현으로 나뉜 나라도 하나로). maps.countryOf 와 같은 기준.
+  const countryById = new Map(world.map((r) => [r.id, r.kind === 'state' ? r.country : r.name]));
+  const continentByCountry = new Map();
+  for (const [id, c] of Object.entries(groups.continents)) c.members.forEach((n) => continentByCountry.set(n, id));
+
+  // 국내: 지역 id → 단위별 이름
+  const krById = new Map(kr.map((r) => [r.id, {
+    region: r.id,
+    province: r.prov,
+    metro: r.city || (r.prov === '세종' ? '세종시' : ''),
+    municipality: `${r.prov} ${municipalityOf(r.name)}`,
+    prov: r.prov,
+  }]));
+
+  const memberLists = { ...groups.groups, ...groups.continents };
+
+  /** 규칙이 가리키는 목록. 나라 수처럼 목록 없이 세는 규칙이면 null */
+  function universe(rule) {
+    if (rule.list) return rule.list;
+    if (rule.group) {
+      const g = memberLists[rule.group];
+      if (!g) throw new Error(`업적 규칙의 묶음을 찾을 수 없어요: ${rule.group}`);
+      return g.members;
+    }
+    if (rule.unit === 'continent') return Object.keys(groups.continents);
+    if (rule.unit === 'country') return null;
+    const units = [...krById.values()].filter((u) => !rule.province || u.prov === rule.province).map((u) => u[rule.unit]).filter(Boolean);
+    return [...new Set(units)];
+  }
+
+  const plans = defs.achievements.filter((a) => a.available !== false && (homeKR || a.category !== 'domestic')).map((a) => ({
+    def: a,
+    lists: a.rule.any_of ? Object.values(a.rule.any_of) : [universe(a.rule)],
+  }));
+
+  /** 다녀온 곳을 단위별 집합으로 */
+  function visitedSets(entries) {
+    const sets = { country: new Set(), continent: new Set(), region: new Set(), province: new Set(), metro: new Set(), municipality: new Set() };
+    for (const e of entries) {
+      if (e.status !== 'visited') continue;
+      if (e.scope === 'world' || (e.scope === 'domestic' && !homeKR)) {
+        const country = e.scope === 'domestic' ? '대한민국' : countryById.get(e.regionId) || e.regionName;
+        if (!country || (!homeKR && country === home.name)) continue;     // 거주국 여행은 '국내'
+        sets.country.add(country);
+        const continent = continentByCountry.get(country);
+        if (continent) sets.continent.add(continent);
+      } else if (e.scope === 'domestic') {
+        const u = krById.get(e.regionId);
+        if (!u) continue;
+        sets.region.add(u.region);
+        sets.province.add(u.province);
+        sets.municipality.add(u.municipality);
+        if (u.metro) sets.metro.add(u.metro);
+      }
+    }
+    return sets;
+  }
+
+  // 목록 항목이 배열이면 '그중 어디든 한 곳'
+  const hit = (set, item) => (Array.isArray(item) ? item.some((x) => set.has(x)) : set.has(item));
+  const countHits = (set, list) => list.reduce((n, item) => n + (hit(set, item) ? 1 : 0), 0);
+
+  /**
+   * 기록 → 업적별 결과 [{ id, tier, progress, total, tiers, next }]
+   *   tier: 지금 달성한 가장 높은 단계 (없으면 null, 단일 업적은 'complete')
+   *   progress / total: 채운 수 / 끝까지 채우는 데 필요한 수
+   *   tiers: 달성한 단계 전부 (낮은 것부터), next: 다음 단계에 필요한 수 (없으면 null)
+   */
+  /**
+   * 업적 하나의 체크리스트(도감의 '목록 보기'): { label, items: [{ key, done }] }
+   *   key 는 규칙 목록의 항목 그대로(문자열, 또는 '그중 한 곳'인 배열). 나라 수처럼 목록이 없으면 다녀온 곳만.
+   *   any_of 규칙은 가장 많이 채운 목록 하나와 그 이름(label, 예: '중구').
+   */
+  evaluate.items = (entries, id) => {
+    const plan = plans.find((p) => p.def.id === id);
+    if (!plan) return null;
+    const set = visitedSets(entries || [])[plan.def.rule.unit];
+    if (!plan.lists[0]) return { label: null, items: [...set].sort((a, b) => a.localeCompare(b, 'ko')).map((key) => ({ key, done: true })) };
+    let best = 0;
+    plan.lists.forEach((list, i) => { if (countHits(set, list) > countHits(set, plan.lists[best])) best = i; });
+    const labels = plan.def.rule.any_of ? Object.keys(plan.def.rule.any_of) : [null];
+    return { label: labels[best], items: plan.lists[best].map((key) => ({ key, done: hit(set, key) })) };
+  };
+  return evaluate;
+
+  function evaluate(entries) {
+    const sets = visitedSets(entries || []);
+    return plans.map(({ def, lists }) => {
+      const { rule } = def;
+      const set = sets[rule.unit];
+      if (!set) throw new Error(`알 수 없는 업적 단위: ${rule.unit} (${def.id})`);
+      const raw = Math.max(...lists.map((list) => (list ? countHits(set, list) : set.size)));
+
+      if (def.tiers?.length) {
+        const reached = def.tiers.filter((t) => raw >= t.at);
+        const total = def.tiers[def.tiers.length - 1].at;
+        return {
+          id: def.id, tier: reached.length ? reached[reached.length - 1].tier : null,
+          progress: Math.min(raw, total), total,
+          tiers: reached.map((t) => t.tier), next: def.tiers[reached.length]?.at ?? null,
+        };
+      }
+      const total = rule.type === 'set_n_of' ? rule.n : Math.max(...lists.map((list) => list.length));
+      const done = total > 0 && raw >= total;
+      return {
+        id: def.id, tier: done ? SINGLE_TIER : null,
+        progress: Math.min(raw, total), total,
+        tiers: done ? [SINGLE_TIER] : [], next: done ? null : total,
+      };
+    });
+  }
+}
+
+const evaluators = new WeakMap();
+/**
+ * 순수 함수: 기록 → [{ id, tier, progress, total, … }].
+ * data 는 createEvaluator 에 넘기는 것과 같은 { defs, groups, kr, world } (같은 객체면 색인을 다시 만들지 않는다).
+ */
+export function evaluateAchievements(entries, data) {
+  if (!evaluators.has(data)) evaluators.set(data, createEvaluator(data));
+  return evaluators.get(data)(entries);
+}
+
+/** 결과에서 달성한 것만 (업적 id, 단계) 쌍으로 펼친다 — user_achievements 의 행 하나가 쌍 하나 */
+export function unlockedPairs(results) {
+  return results.flatMap((r) => r.tiers.map((tier) => ({ id: r.id, tier })));
+}
+
+// ---------------------------------------------------------------- 업적 화면용 (순수 함수)
+/** 'YYYY.MM.DD 달성' (기기 시간대 기준). 시각을 모르면 null */
+export function fmtUnlocked(iso) {
+  const d = iso ? new Date(iso) : null;
+  if (!d || Number.isNaN(d.getTime())) return null;
+  const p2 = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}.${p2(d.getMonth() + 1)}.${p2(d.getDate())} 달성`;
+}
+
+/**
+ * 달성 임박순: 다음 목표(다음 단계, 없으면 끝)까지 채운 비율이 높은 순.
+ * 끝까지 달성한 업적은 더 다가갈 것이 없으므로 맨 뒤. 같은 비율이면 남은 수가 적은 순.
+ */
+export function nearFirst(a, b) {
+  const finished = (r) => Boolean(r.tier) && r.next == null;
+  if (finished(a) !== finished(b)) return finished(a) ? 1 : -1;
+  const goal = (r) => r.next ?? r.total;
+  const ratio = (r) => (goal(r) ? r.progress / goal(r) : 0);
+  return ratio(b) - ratio(a) || (goal(a) - a.progress) - (goal(b) - b.progress);
+}

@@ -1,11 +1,12 @@
 // 설정 화면. 구역마다: 왼쪽(또는 위) 제목 · 설명, 오른쪽 패널. 컨트롤은 바로 저장된다.
 import { h, icon } from '../lib/dom.js';
 import { SegmentedToggle } from '../components/controls.js';
-import { store, ensureLoggedIn, importEntries } from '../data/store.js';
+import { store, ensureLoggedIn, importEntries, setHomeCountry } from '../data/store.js';
 import { planImport } from '../data/csvImport.js';
 import { toCsv, readTextFile } from '../lib/csv.js';
 import * as api from '../data/api.js';
 import { readDefaultScope, writeDefaultScope } from './MapView.js';
+import { homeOptions, scopeLabels, isKR } from '../data/home.js';
 import { STATUS_LABEL, costTotal, COST_KEYS } from '../lib/format.js';
 import { THEMES, readTheme, saveTheme } from '../lib/theme.js';
 import { LoginForm } from '../components/LoginForm.js';
@@ -51,6 +52,27 @@ export function SettingsView({ toast, maps }) {
     options: [{ value: 'domestic', label: '국내' }, { value: 'world', label: '해외' }],
     onChange: (v) => { writeDefaultScope(v); toast.show('저장했어요.'); },
   });
+
+  // ---- 거주 국가: '국내'의 기준 (국내/해외 통계 · 업적 판정) ----
+  const homeSelect = h('select', { class: 'input set-home__select', id: 'set-home', 'aria-describedby': 'set-home-note' },
+    homeOptions(maps).map((o) => h('option', { value: o.iso }, o.name)));
+  const homeNote = h('p', { class: 'set-note', id: 'set-home-note' });
+  function syncHome(iso) {
+    homeSelect.value = iso;
+    const L = scopeLabels(iso);
+    scopeToggle.querySelectorAll('.segmented__opt').forEach((b, i) => { b.textContent = i === 0 ? L.domestic : L.world; });
+    homeNote.textContent = isKR(iso)
+      ? '국내는 시·군·구 지도, 해외는 세계 지도 기록으로 나눠요.'
+      : `국내는 세계 지도의 ${homeSelect.selectedOptions[0]?.textContent || ''} 지역, 나머지는 해외로 나눠요. 시·군·구 지도와 국내 업적은 한국 데이터라 '한국' 여행으로만 보여요.`;
+  }
+  homeSelect.addEventListener('change', async () => {
+    await setHomeCountry(homeSelect.value);
+    toast.show(store.get().mode === 'cloud' ? '거주 국가를 바꿨어요. 이 계정의 다른 기기에도 적용돼요.' : '거주 국가를 바꿨어요.');
+  });
+  let homeShown = null;
+  store.subscribe((st) => { if (st.home !== homeShown) { homeShown = st.home; syncHome(st.home); } });
+  homeShown = store.get().home;
+  syncHome(homeShown);
   // 칠하는 색: 고르면 지도 · 차트 · 아래 색 단계가 바로 바뀐다
   let themeId = readTheme();
   const themeName = h('span', { class: 'theme-name' });
@@ -149,7 +171,10 @@ export function SettingsView({ toast, maps }) {
 
   el.append(
     section('계정', '이메일로 받은 코드로 로그인해요. 비밀번호는 없어요.', accountPanel),
-    section('지도', '앱을 열 때 먼저 보일 지도, 칠하는 색과 그 농도 기준이에요.', h('div', { class: 'set-panel' },
+    section('지도', '국내의 기준이 되는 나라, 앱을 열 때 먼저 보일 지도, 칠하는 색과 그 농도 기준이에요.', h('div', { class: 'set-panel' },
+      h('div', { class: 'set-block' },
+        h('div', { class: 'set-row' }, h('label', { class: 'set-row__title', for: 'set-home' }, '거주 국가'), homeSelect),
+        homeNote),
       h('div', { class: 'set-row' }, h('p', { class: 'set-row__title' }, '처음 열 지도'), scopeToggle),
       themePicker,
       h('div', { class: 'set-block' }, h('p', { class: 'set-row__title' }, '방문 횟수별 색'), legend, marks))),

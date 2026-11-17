@@ -2,15 +2,61 @@
 // 그 외 문구는 두지 않는다 — 지도가 화면의 전부다.
 import { h, icon } from '../lib/dom.js';
 import { createMapCanvas } from '../components/MapCanvas.js';
-import { SegmentedToggle, ProgressChip } from '../components/controls.js';
+import { SegmentedToggle, ProgressChip, CloseButton } from '../components/controls.js';
 import { store, regionCounts, progress, ensureLoggedIn } from '../data/store.js';
+import { fetchRegionCovers, publicPhotoUrl } from '../data/api.js';
+import { loadThumb } from '../data/photos.js';
+import { readHome, isKR, scopeLabels } from '../data/home.js';
 
 const SCOPE_KEY = 'travel-log-v2-scope';
-export const readDefaultScope = () => { try { return localStorage.getItem(SCOPE_KEY) || 'domestic'; } catch { return 'domestic'; } };
+// 처음 열 지도: 고른 적이 없으면 한국 거주는 국내(시·군·구), 그 밖은 세계 지도
+const fallbackScope = () => (isKR(readHome()) ? 'domestic' : 'world');
+export const readDefaultScope = () => { try { return localStorage.getItem(SCOPE_KEY) || fallbackScope(); } catch { return fallbackScope(); } };
 export const writeDefaultScope = (v) => { try { localStorage.setItem(SCOPE_KEY, v); } catch { /* 저장 못 해도 동작에는 지장 없음 */ } };
+
+// 지도 표시 방식: 'color'(색칠) | 'photo'(사진). 국내·해외 지도가 같은 값을 쓴다
+const MODE_KEY = 'travel-log-v2-map-mode';
+const readMapMode = () => { try { return localStorage.getItem(MODE_KEY) === 'photo' ? 'photo' : 'color'; } catch { return 'color'; } };
+const writeMapMode = (v) => { try { localStorage.setItem(MODE_KEY, v); } catch { /* 저장 못 해도 동작에는 지장 없음 */ } };
+
+/** 국내 사진 단위(시·도)의 key. region_covers.region_code 에도 이 값을 쓴다: 'kr:서울' */
+export const provinceCoverKey = (prov) => `kr:${prov}`;
+
+/**
+ * 사진 모드의 대표 사진: Map(key → { photoUrl, fx, fy, ids, label }).
+ *   해외: 다녀온 지역마다 (key = 지역 id)       국내: 다녀온 곳이 있는 시·도마다 (key = 'kr:<시·도>')
+ *   region_covers 에 그 key 가 있으면 그 사진, 없으면 그 단위에서 가장 최근 방문 기록의 사진.
+ */
+function photoMap(scope, entries, maps, covers) {
+  const unitOfEntry = scope === 'world' ? (e) => e.regionId : (e) => {
+    const prov = maps.provinceOf(e.regionId);
+    return prov ? provinceCoverKey(prov) : null;
+  };
+  const visited = new Set();
+  const latest = new Map();
+  for (const e of entries) {
+    if (e.scope !== scope || e.status !== 'visited') continue;
+    const key = unitOfEntry(e);
+    if (!key) continue;
+    visited.add(key);
+    if (!e.photo) continue;
+    const cur = latest.get(key);
+    if (!cur || (e.startDate || '') >= (cur.startDate || '')) latest.set(key, e);
+  }
+  const provIds = (key) => maps.kr.filter((r) => provinceCoverKey(r.prov) === key).map((r) => r.id);
+  const out = new Map();
+  for (const key of visited) {
+    const cover = covers.get(key);
+    const base = scope === 'world' ? { ids: [key] } : { ids: provIds(key), label: key.slice(3) };
+    if (cover) out.set(key, { ...base, photoUrl: publicPhotoUrl(cover.photoPath), fx: cover.fx, fy: cover.fy });
+    else if (latest.has(key)) out.set(key, { ...base, photoUrl: latest.get(key).photo, fx: 0.5, fy: 0.5 });
+  }
+  return out;
+}
 
 export function MapView({ maps, regionSheet }) {
   let scope = readDefaultScope();
+  let mapMode = readMapMode();
   const canvases = {};
   const stage = h('div', { class: 'map-stage' });
 
@@ -19,6 +65,59 @@ export function MapView({ maps, regionSheet }) {
     options: [{ value: 'domestic', label: '국내' }, { value: 'world', label: '해외' }],
     onChange: (v) => setScope(v),
   });
+  // 좌측 상단: Basic(칠한 지도) | Photo(사진 지도). 가운데 범위 토글과 떨어뜨려 지도를 덜 가린다
+  const modeToggle = SegmentedToggle({
+    label: '지도 표시 방식', value: mapMode, className: 'map-mode',
+    options: [{ value: 'color', label: 'Basic' }, { value: 'photo', label: 'Photo' }],
+    onChange: (v) => { mapMode = v; writeMapMode(v); closePop(); render(store.get()); },
+  });
+
+  // ---- 대표 사진 (region_covers): 사진 모드를 처음 켤 때 사용자마다 한 번 받는다 ----
+  let covers = new Map();
+  let coversFor;                 // 받아 둔 사용자 id (undefined = 아직)
+  function ensureCovers(state) {
+    const uid = state.mode === 'cloud' ? state.user?.id || null : null;
+    if (coversFor === uid) return;
+    coversFor = uid;
+    covers = new Map();
+    if (!uid) return;
+    fetchRegionCovers(uid).then((c) => {
+      if (coversFor !== uid || !c.size) return;
+      covers = c;
+      render(store.get());
+    });
+  }
+
+  // ---- 사진 팝업: 사진을 그리기엔 화면에서 너무 작은 나라를 탭했을 때 ----
+  const popImg = h('img', { class: 'photo-pop__img', alt: '' });
+  const popTitle = h('p', { class: 'photo-pop__title' });
+  let popTarget = null;
+  const pop = h('div', { class: 'photo-pop', role: 'dialog', 'aria-label': '대표 사진', hidden: true },
+    popImg,
+    h('div', { class: 'photo-pop__bar' },
+      popTitle,
+      h('button', { type: 'button', class: 'btn btn--secondary photo-pop__open', onClick: () => {
+        const t = popTarget; closePop({ keepSelection: true });
+        if (t) { canvasFor(t.scope).select(t.id); regionSheet.openRegion(t.scope, t.id, t.name); }
+      } }, '기록 보기'),
+      CloseButton('사진 닫기', () => closePop())));
+  pop.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') closePop(); });
+  function showPop(sc, id, name, photoUrl, unitLabel) {
+    popTarget = { scope: sc, id, name };
+    popTitle.textContent = unitLabel || maps.label(sc, id, name).full;
+    popImg.alt = `${popTitle.textContent} 대표 사진`;
+    popImg.removeAttribute('src');
+    pop.hidden = false;
+    loadThumb(photoUrl, store.get().user?.id).then((t) => {
+      if (popTarget?.id === id) popImg.src = t?.url || photoUrl;
+    });
+  }
+  function closePop({ keepSelection = false } = {}) {
+    if (pop.hidden) return;
+    pop.hidden = true;
+    popTarget = null;
+    if (!keepSelection && !regionSheet.current) Object.values(canvases).forEach((c) => c.select(null));
+  }
   const chip = ProgressChip();
   const zoom = h('div', { class: 'map-zoom', role: 'group', 'aria-label': '지도 확대' },
     h('button', { type: 'button', class: 'icon-btn', 'aria-label': '확대', onClick: () => canvases[scope].zoomIn() }, icon('plus')),
@@ -76,15 +175,27 @@ export function MapView({ maps, regionSheet }) {
     h('h1', { class: 'sr-only', id: 'map-h' }, '지도'),
     samplePill,
     h('div', { class: 'map-top' }, toggle),
+    modeToggle,
     searchBtn, searchPanel,
     stage,
+    pop,
     h('div', { class: 'map-bottom' }, zoom, chip));
 
   function canvasFor(sc) {
     if (!canvases[sc]) {            // 해외 지도(1,000여 개 지역)는 처음 열 때 만든다
       canvases[sc] = createMapCanvas({
         scope: sc, maps,
-        onSelect: (s2, id, name) => { canvases[s2].select(id); regionSheet.openRegion(s2, id, name); },
+        loadPhoto: (url) => loadThumb(url, store.get().user?.id),
+        onSelect: (s2, id, name) => {
+          closePop({ keepSelection: true });
+          const info = canvases[s2].photoInfo(id);
+          if (info && !info.shown) {          // 사진 모드인데 화면에서 너무 작아 색으로 칠한 곳 → 사진 팝업
+            canvases[s2].select(id, { focus: false });
+            showPop(s2, id, name, info.photoUrl, s2 === 'domestic' ? info.key.slice(3) : null);
+            return;
+          }
+          canvases[s2].select(id); regionSheet.openRegion(s2, id, name);
+        },
       });
       stage.append(canvases[sc].el);
     }
@@ -93,6 +204,7 @@ export function MapView({ maps, regionSheet }) {
 
   function setScope(next) {
     if (regionSheet.current) regionSheet.close();
+    closePop();
     scope = next;
     toggle.set(next);
     canvasFor(next);
@@ -100,9 +212,23 @@ export function MapView({ maps, regionSheet }) {
     render(store.get());
   }
 
+  /** 범위 토글 이름: 거주 국가에 따라 국내/해외 또는 한국/세계 */
+  let labelsFor = null;
+  function relabel(home) {
+    if (labelsFor === home) return;
+    labelsFor = home;
+    const L = scopeLabels(home);
+    toggle.querySelectorAll('.segmented__opt').forEach((b, i) => { b.textContent = i === 0 ? L.domestic : L.world; });
+  }
+
   function render(state) {
     samplePill.hidden = state.mode === 'cloud';
-    canvasFor(scope).paint(regionCounts(state.entries, scope));
+    relabel(state.home);
+    const counts = regionCounts(state.entries, scope);
+    const canvas = canvasFor(scope);
+    canvas.paint(counts);
+    if (mapMode === 'photo') { ensureCovers(state); canvas.setPhotos(photoMap(scope, state.entries, maps, covers)); }
+    else canvas.setPhotos(null);
     chip.update(progress(state.entries, scope, maps), scope);
   }
 

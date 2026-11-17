@@ -1,11 +1,14 @@
 /* 여행 기록장 · 서비스워커
    - 앱 셸(HTML · styles 폴더 CSS · js 폴더 모듈 · 아이콘 · 지도 JSON)은 오프라인에서도 열리도록 캐시
    - 폰트·supabase-js CDN은 런타임 캐시(stale-while-revalidate)
-   - Supabase API(인증·데이터)는 항상 네트워크로 통과시킴 (캐시 안 함) */
+   - Supabase API(인증·데이터)는 항상 네트워크로 통과시킴 (캐시 안 함)
+   - 단, 지도용 사진 썸네일(trip-photos/<uid>/thumbs/…)은 cache-first. 사진마다 경로가 달라 바뀌지 않는다.
+     썸네일 캐시는 버전이 없어 앱을 업데이트해도 지워지지 않는다 (js/data/photos.js 와 같은 이름). */
 
-const VERSION = 'v17';   // 비행 기록 탭 (2026-11-16)
+const VERSION = 'v20';   // 기록 탭(연표 · 업적) · 지도 Basic/Photo 좌측 상단 (2026-11-17)
 const SHELL_CACHE = `travel-log-shell-${VERSION}`;
 const RUNTIME_CACHE = `travel-log-runtime-${VERSION}`;
+const THUMB_CACHE = 'travel-log-thumbs';
 
 const SHELL_ASSETS = [
   './',
@@ -21,10 +24,14 @@ const SHELL_ASSETS = [
   'js/components/RegionSheet.js',
   'js/components/TripFlights.js',
   'js/components/controls.js',
+  'js/data/achievementSync.js',
+  'js/data/achievements.js',
   'js/data/api.js',
   'js/data/csvImport.js',
   'js/data/flightData.js',
+  'js/data/home.js',
   'js/data/maps.js',
+  'js/data/photos.js',
   'js/data/sample.js',
   'js/data/store.js',
   'js/lib/csv.js',
@@ -41,6 +48,8 @@ const SHELL_ASSETS = [
   'js/views/MapView.js',
   'js/views/SettingsView.js',
   'js/views/TimelineView.js',
+  'js/views/AchievementsView.js',
+  'styles/achievements.css',
   'styles/analytics.css',
   'styles/base.css',
   'styles/flights.css',
@@ -62,7 +71,9 @@ const SHELL_ASSETS = [
   'data/world-map.json',
   'data/world-outlines.json',
   'data/airports.json',
-  'data/airlines.json'
+  'data/airlines.json',
+  'data/achievements.json',
+  'data/country_groups.json'
 ];
 
 self.addEventListener('install', (event) => {
@@ -78,7 +89,7 @@ self.addEventListener('activate', (event) => {
     caches.keys()
       .then((keys) => Promise.all(
         keys
-          .filter((k) => k !== SHELL_CACHE && k !== RUNTIME_CACHE)
+          .filter((k) => k !== SHELL_CACHE && k !== RUNTIME_CACHE && k !== THUMB_CACHE)
           .map((k) => caches.delete(k))
       ))
       .then(() => self.clients.claim())
@@ -92,6 +103,9 @@ self.addEventListener('message', (event) => {
 
 function isSupabase(url) {
   return url.hostname.endsWith('.supabase.co');
+}
+function isThumb(url) {
+  return isSupabase(url) && url.pathname.startsWith('/storage/v1/object/public/trip-photos/') && url.pathname.includes('/thumbs/');
 }
 function isFontStylesheet(url) {
   return url.hostname === 'fonts.googleapis.com';
@@ -142,6 +156,12 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET') return;
 
   const url = new URL(request.url);
+
+  // 지도용 사진 썸네일: 한 번 받으면 다시 받지 않는다
+  if (isThumb(url)) {
+    event.respondWith(cacheFirst(request, THUMB_CACHE));
+    return;
+  }
 
   // 인증·데이터는 건드리지 않는다 (오프라인이면 앱이 자체 오류 처리)
   if (isSupabase(url)) return;

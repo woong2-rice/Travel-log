@@ -72,3 +72,7 @@
 .import-preview__error { color: var(--negative); font-size: 14px; }
 .import-preview__actions { display: flex; justify-content: flex-end; gap: 8px; }
 .set-row:focus-within label.btn { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+/* 거주 국가 고르기 */
+.set-home__select { width: auto; min-width: 160px; max-width: 100%; }
+#set-home-note { font-size: var(--fs-small); color: var(--muted); }

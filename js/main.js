@@ -2,6 +2,8 @@
 import { h } from './lib/dom.js';
 import { loadMaps } from './data/maps.js';
 import { boot, setLoginPrompt } from './data/store.js';
+import { initAchievements } from './data/achievementSync.js';
+import { AchievementsView } from './views/AchievementsView.js';
 import { createAuthGate } from './components/AuthGate.js';
 import { BottomNav, createToast, TABS } from './components/controls.js';
 import { createRegionSheet } from './components/RegionSheet.js';
@@ -45,6 +47,7 @@ async function start() {
     timeline: TimelineView({ maps, onOpen: (scope, id, name, opts) => { go('map'); mapView.showRegion(scope, id, name, opts); } }),
     flights: FlightsView({ maps, toast, flightSheet }),
     analytics: AnalyticsView({ maps }),
+    achievements: AchievementsView({ maps }),     // 기록 탭 안에서 연표와 나란히 (탭 바는 기록 하나)
     settings: SettingsView({ toast, maps }),
   };
   main.replaceChildren(...Object.values(views).map((v) => v.el));
@@ -56,10 +59,10 @@ async function start() {
   setLoginPrompt((reason) => gate.open(reason));
 
   function route() {
-    const id = TABS.some((t) => `#${t.id}` === location.hash) ? location.hash.slice(1) : 'map';
+    const id = TABS.some((t) => `#${t.id}` === location.hash) || location.hash === '#achievements' ? location.hash.slice(1) : 'map';
     Object.entries(views).forEach(([k, v]) => { v.el.hidden = k !== id; });
     app.dataset.view = id;
-    nav.setActive(id);
+    nav.setActive(id === 'achievements' ? 'timeline' : id);
     if (id !== 'map' && regionSheet.current) regionSheet.close();
     if (id !== 'flights') flightSheet.close();
     if (id !== 'map') main.scrollTop = 0;
@@ -72,6 +75,7 @@ async function start() {
   window.addEventListener('popstate', route);
   route();
   gate.openIfNeeded();
+  initAchievements({ maps, toast });     // 업적: 기록이 바뀌면 판정 → 저장 → 토스트 (실패해도 앱은 그대로)
 }
 
 start();

@@ -1,0 +1,221 @@
+{
+  "_readme": [
+    "업적 정의. 판정은 js/data/achievements.js 의 evaluateAchievements 가 한다. 다녀온(visited) 기록만 센다.",
+    "rule.type — count: 다녀온 곳 수 / set_all: 목록 전부 / set_n_of: 목록 중 n곳",
+    "rule.unit — country(나라, 한글 이름) · continent(대륙 id) · region(국내 시·군·구 코드) · province(시·도 약칭) · metro(특별·광역시) · municipality(구로 나뉜 시를 하나로 본 시·군)",
+    "목록은 list(직접 적기) · group(country_groups.json 의 묶음 id) · province(그 시·도 안의 전부) 중 하나. 없으면 그 단위 전체.",
+    "list 항목이 배열이면 '그중 어디든 한 곳'. any_of 는 목록 여러 개 중 가장 많이 채운 목록으로 센다.",
+    "tiers 가 있으면 단계형: at 이상이면 그 단계 달성. 없으면 단일 업적이고 달성하면 tier 가 'complete'.",
+    "available: false 인 업적은 판정하지 않는다. reachable: false 인 단계는 지금 지도로는 닿을 수 없다."
+  ],
+  "tierOrder": ["bronze", "silver", "gold", "platinum", "diamond", "master", "legend", "complete"],
+  "achievements": [
+    {
+      "id": "world_countries", "name": "세계 여행자", "description": "다녀온 나라 수",
+      "category": "world", "family": "country_count",
+      "tiers": [
+        { "tier": "bronze", "at": 1 }, { "tier": "silver", "at": 5 }, { "tier": "gold", "at": 10 },
+        { "tier": "platinum", "at": 20 }, { "tier": "diamond", "at": 50 }, { "tier": "master", "at": 100 },
+        { "tier": "legend", "at": 193, "reachable": false }
+      ],
+      "rule": { "type": "count", "unit": "country" }
+    },
+    {
+      "id": "continents", "name": "대륙 수집가", "description": "발을 디딘 대륙 수 (아시아·유럽·아프리카·북아메리카·남아메리카·오세아니아)",
+      "category": "world", "family": "continent",
+      "tiers": [{ "tier": "bronze", "at": 2 }, { "tier": "silver", "at": 4 }, { "tier": "gold", "at": 6 }],
+      "rule": { "type": "count", "unit": "continent" }
+    },
+    {
+      "id": "continent_asia", "name": "아시아 탐방", "description": "아시아에서 다녀온 나라 수",
+      "category": "world", "family": "continent",
+      "tiers": [{ "tier": "bronze", "at": 1 }, { "tier": "silver", "at": 5 }, { "tier": "gold", "at": 10 }],
+      "rule": { "type": "count", "unit": "country", "group": "asia" }
+    },
+    {
+      "id": "continent_europe", "name": "유럽 탐방", "description": "유럽에서 다녀온 나라 수",
+      "category": "world", "family": "continent",
+      "tiers": [{ "tier": "bronze", "at": 1 }, { "tier": "silver", "at": 5 }, { "tier": "gold", "at": 10 }],
+      "rule": { "type": "count", "unit": "country", "group": "europe" }
+    },
+    {
+      "id": "continent_africa", "name": "아프리카 탐방", "description": "아프리카에서 다녀온 나라 수",
+      "category": "world", "family": "continent",
+      "tiers": [{ "tier": "bronze", "at": 1 }, { "tier": "silver", "at": 5 }, { "tier": "gold", "at": 10 }],
+      "rule": { "type": "count", "unit": "country", "group": "africa" }
+    },
+    {
+      "id": "continent_north_america", "name": "북아메리카 탐방", "description": "북아메리카에서 다녀온 나라 수",
+      "category": "world", "family": "continent",
+      "tiers": [{ "tier": "bronze", "at": 1 }, { "tier": "silver", "at": 3 }, { "tier": "gold", "at": 6 }],
+      "rule": { "type": "count", "unit": "country", "group": "north_america" }
+    },
+    {
+      "id": "continent_south_america", "name": "남아메리카 탐방", "description": "남아메리카에서 다녀온 나라 수",
+      "category": "world", "family": "continent",
+      "tiers": [{ "tier": "bronze", "at": 1 }, { "tier": "silver", "at": 3 }, { "tier": "gold", "at": 6 }],
+      "rule": { "type": "count", "unit": "country", "group": "south_america" }
+    },
+    {
+      "id": "continent_oceania", "name": "오세아니아 탐방", "description": "오세아니아에서 다녀온 나라 수",
+      "category": "world", "family": "continent",
+      "tiers": [{ "tier": "bronze", "at": 1 }, { "tier": "silver", "at": 2 }, { "tier": "gold", "at": 4 }],
+      "rule": { "type": "count", "unit": "country", "group": "oceania" }
+    },
+    {
+      "id": "ex_ussr", "name": "구소련 15개국", "description": "옛 소련을 이루던 15개 나라",
+      "category": "world", "family": "region_group",
+      "tiers": [{ "tier": "bronze", "at": 5 }, { "tier": "silver", "at": 10 }, { "tier": "gold", "at": 15 }],
+      "rule": { "type": "count", "unit": "country", "group": "ex_ussr" }
+    },
+    {
+      "id": "baltic", "name": "발트 3국", "description": "에스토니아·라트비아·리투아니아",
+      "category": "world", "family": "region_group", "tiers": null,
+      "rule": { "type": "set_all", "unit": "country", "group": "baltic" }
+    },
+    {
+      "id": "caucasus", "name": "코카서스 3국", "description": "조지아·아르메니아·아제르바이잔",
+      "category": "world", "family": "region_group", "tiers": null,
+      "rule": { "type": "set_all", "unit": "country", "group": "caucasus" }
+    },
+    {
+      "id": "central_asia_stans", "name": "중앙아시아 5스탄", "description": "카자흐스탄·우즈베키스탄·투르크메니스탄·키르기스스탄·타지키스탄",
+      "category": "world", "family": "region_group", "tiers": null,
+      "rule": { "type": "set_all", "unit": "country", "group": "central_asia_stans" }
+    },
+    {
+      "id": "silk_road", "name": "실크로드", "description": "실크로드가 지나는 8개 나라 중 5곳",
+      "category": "world", "family": "region_group", "tiers": null,
+      "rule": { "type": "set_n_of", "unit": "country", "group": "silk_road", "n": 5 }
+    },
+    {
+      "id": "benelux", "name": "베네룩스", "description": "벨기에·네덜란드·룩셈부르크",
+      "category": "world", "family": "region_group", "tiers": null,
+      "rule": { "type": "set_all", "unit": "country", "group": "benelux" }
+    },
+    {
+      "id": "nordic", "name": "노르딕 5국", "description": "덴마크·핀란드·아이슬란드·노르웨이·스웨덴",
+      "category": "world", "family": "region_group", "tiers": null,
+      "rule": { "type": "set_all", "unit": "country", "group": "nordic" }
+    },
+    {
+      "id": "iberia", "name": "이베리아", "description": "스페인·포르투갈 (안도라는 지도에 없어 빠짐)",
+      "category": "world", "family": "region_group", "tiers": null,
+      "rule": { "type": "set_all", "unit": "country", "group": "iberia" }
+    },
+    {
+      "id": "european_microstates", "name": "유럽 초소국", "description": "안도라·모나코·산마리노·바티칸·리히텐슈타인·몰타",
+      "category": "world", "family": "region_group", "tiers": null, "available": false,
+      "rule": { "type": "set_all", "unit": "country", "group": "european_microstates" }
+    },
+    {
+      "id": "ex_yugoslavia", "name": "옛 유고 6국", "description": "슬로베니아·크로아티아·보스니아 헤르체고비나·세르비아·몬테네그로·북마케도니아",
+      "category": "world", "family": "region_group", "tiers": null,
+      "rule": { "type": "set_all", "unit": "country", "group": "ex_yugoslavia" }
+    },
+    {
+      "id": "indochina", "name": "인도차이나", "description": "베트남·라오스·캄보디아",
+      "category": "world", "family": "region_group", "tiers": null,
+      "rule": { "type": "set_all", "unit": "country", "group": "indochina" }
+    },
+    {
+      "id": "asean", "name": "아세안", "description": "아세안 회원국 (싱가포르는 지도에 없어 빠짐)",
+      "category": "world", "family": "region_group",
+      "tiers": [{ "tier": "bronze", "at": 3 }, { "tier": "silver", "at": 6 }, { "tier": "gold", "at": 10 }],
+      "rule": { "type": "count", "unit": "country", "group": "asean" }
+    },
+    {
+      "id": "gcc", "name": "걸프 일주", "description": "사우디아라비아·아랍에미리트·카타르·쿠웨이트·오만 (바레인은 지도에 없어 빠짐)",
+      "category": "world", "family": "region_group", "tiers": null,
+      "rule": { "type": "set_all", "unit": "country", "group": "gcc" }
+    },
+    {
+      "id": "maghreb", "name": "마그레브", "description": "모로코·알제리·튀니지·리비아·모리타니",
+      "category": "world", "family": "region_group", "tiers": null,
+      "rule": { "type": "set_all", "unit": "country", "group": "maghreb" }
+    },
+    {
+      "id": "south_america_abc", "name": "남미 ABC", "description": "아르헨티나·브라질·칠레",
+      "category": "world", "family": "region_group", "tiers": null,
+      "rule": { "type": "set_all", "unit": "country", "group": "south_america_abc" }
+    },
+    {
+      "id": "northeast_asia", "name": "동북아 한 바퀴", "description": "일본·중국·대만·몽골",
+      "category": "world", "family": "region_group", "tiers": null,
+      "rule": { "type": "set_all", "unit": "country", "group": "northeast_asia" }
+    },
+    {
+      "id": "double_landlocked", "name": "이중 내륙국", "description": "바다까지 국경을 두 번 넘어야 하는 나라, 우즈베키스탄",
+      "category": "world", "family": "geography", "tiers": null,
+      "rule": { "type": "set_all", "unit": "country", "group": "double_landlocked" }
+    },
+    {
+      "id": "landlocked", "name": "바다 없는 나라", "description": "다녀온 내륙국 수",
+      "category": "world", "family": "geography",
+      "tiers": [{ "tier": "bronze", "at": 1 }, { "tier": "silver", "at": 5 }, { "tier": "gold", "at": 15 }],
+      "rule": { "type": "count", "unit": "country", "group": "landlocked" }
+    },
+    {
+      "id": "island_nations", "name": "섬나라 수집", "description": "다녀온 섬나라 수",
+      "category": "world", "family": "geography",
+      "tiers": [{ "tier": "bronze", "at": 3 }, { "tier": "silver", "at": 7 }, { "tier": "gold", "at": 12 }],
+      "rule": { "type": "count", "unit": "country", "group": "island_nations" }
+    },
+
+    {
+      "id": "kr_all_provinces", "name": "전국 일주", "description": "전국 모든 시·도에 한 곳 이상",
+      "category": "domestic", "family": "kr_province", "tiers": null,
+      "rule": { "type": "set_all", "unit": "province" }
+    },
+    {
+      "id": "kr_metro_cities", "name": "대도시 순례", "description": "서울·세종과 부산·대구·인천·광주·대전·울산",
+      "category": "domestic", "family": "kr_province", "tiers": null,
+      "rule": { "type": "set_all", "unit": "metro", "list": ["서울시", "세종시", "부산시", "대구시", "인천시", "광주특별시", "대전시", "울산시"] }
+    },
+    {
+      "id": "kr_seoul_all", "name": "서울 25구", "description": "서울의 모든 구",
+      "category": "domestic", "family": "kr_city", "tiers": null,
+      "rule": { "type": "set_all", "unit": "region", "province": "서울" }
+    },
+    {
+      "id": "kr_busan_all", "name": "부산 16구군", "description": "부산의 모든 구·군",
+      "category": "domestic", "family": "kr_city", "tiers": null,
+      "rule": { "type": "set_all", "unit": "region", "province": "부산" }
+    },
+    {
+      "id": "kr_gyeonggi", "name": "경기 한 바퀴", "description": "경기도에서 다녀온 시·군 수 (구로 나뉜 시는 하나로 셈)",
+      "category": "domestic", "family": "kr_city",
+      "tiers": [{ "tier": "bronze", "at": 5 }, { "tier": "silver", "at": 15 }, { "tier": "gold", "at": 31 }],
+      "rule": { "type": "count", "unit": "municipality", "province": "경기" }
+    },
+    {
+      "id": "kr_islands", "name": "섬 여행자", "description": "울릉·옹진·신안·완도·제주 중 3곳",
+      "category": "domestic", "family": "kr_fun", "tiers": null,
+      "rule": { "type": "set_n_of", "unit": "region", "n": 3, "list": ["47940", "28720", "12870", "12850", ["50110", "50130"]] }
+    },
+    {
+      "id": "kr_same_name_gu", "name": "동명이구", "description": "이름이 같은 구를 서로 다른 도시에서 3곳 (중구·동구·서구·남구·북구)",
+      "category": "domestic", "family": "kr_fun", "tiers": null,
+      "rule": {
+        "type": "set_n_of", "unit": "region", "n": 3,
+        "any_of": {
+          "중구": ["11140", "26110", "27110", "30140", "31110"],
+          "동구": ["12210", "26170", "27140", "30110", "31170"],
+          "서구": ["12240", "26140", "27170", "30170"],
+          "남구": ["12270", "26290", "27200", "31140"],
+          "북구": ["12300", "26320", "27230", "31200"]
+        }
+      }
+    },
+    {
+      "id": "kr_goseong_twins", "name": "고성 쌍둥이", "description": "강원 고성군과 경남 고성군",
+      "category": "domestic", "family": "kr_fun", "tiers": null,
+      "rule": { "type": "set_all", "unit": "region", "list": ["51820", "48820"] }
+    },
+    {
+      "id": "kr_gwangju_twins", "name": "광주 쌍둥이", "description": "경기 광주시와 광주특별시(옛 광주광역시)",
+      "category": "domestic", "family": "kr_fun", "tiers": null,
+      "rule": { "type": "set_all", "unit": "region", "list": ["41610", ["12210", "12240", "12270", "12300", "12330"]] }
+    }
+  ]
+}

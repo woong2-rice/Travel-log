@@ -35,7 +35,7 @@ export function AnalyticsView({ maps }) {
   }
 
   function render(state) {
-    const s = computeStats(state.entries, maps);
+    const s = computeStats(state.entries, maps, state.home);
     finding.textContent = findingText(s);
 
     if (!s.tripCount) {
@@ -53,7 +53,8 @@ export function AnalyticsView({ maps }) {
       kpi('총 비용', h('span', { class: 'num' }, cost.value), cost.unit,
         s.costedTrips ? `한 번에 평균 ${avg.value}${avg.unit}` : '비용을 적은 여행이 없어요'),
       kpi('대표 동행', h('span', { class: 'kpi__text' }, topName || '—'), null, topName ? `${topCount}번 함께` : '동행을 적은 여행이 없어요'),
-      kpi('가본 비율', h('span', { class: 'num' }, pct(dp.done, dp.total)), '%', `시·군·구 ${dp.total}곳 중 ${dp.done}곳`));
+      kpi('가본 비율', h('span', { class: 'num' }, pct(dp.done, dp.total)), '%',
+        s.home.kr ? `시·군·구 ${dp.total}곳 중 ${dp.done}곳` : `${s.home.name} 지역 ${dp.total}곳 중 ${dp.done}곳`));
 
     const years = panel('years', '해마다 몇 번 떠났을까', '다녀온 여행 수',
       ColumnChart({ label: '연도별 여행 수', unit: '번', data: s.yearList.map((y) => ({ label: y.year, value: y.count, current: y.year === s.thisYear })) }));
@@ -86,7 +87,7 @@ export function AnalyticsView({ maps }) {
     const money = (n, has) => (has ? (() => { const p2 = wonParts(n); return [h('span', { class: 'num' }, p2.value), h('span', { class: 'unit' }, p2.unit)]; })() : h('span', { class: 'dash' }, '—'));
     const row = (label, a, b) => h('tr', {}, h('th', { scope: 'row' }, label), h('td', {}, a), h('td', {}, b));
     const count = (n, unit) => [h('span', { class: 'num' }, fmtInt(n)), h('span', { class: 'unit' }, unit)];
-    const compare = panel('compare', '국내와 해외', s.costedTrips < s.tripCount ? '비용 없는 여행은 평균에서 뺐어요' : null,
+    const compare = panel('compare', s.home.kr ? '국내와 해외' : `국내(${s.home.name})와 해외`, s.costedTrips < s.tripCount ? '비용 없는 여행은 평균에서 뺐어요' : null,
       h('table', { class: 'cmp' },
         h('thead', {}, h('tr', {}, h('td', {}), h('th', { scope: 'col' }, '국내'), h('th', { scope: 'col' }, '해외'))),
         h('tbody', {},
@@ -103,8 +104,9 @@ export function AnalyticsView({ maps }) {
       s.recent ? h('p', { class: 'cmp__recent' }, '가장 최근 여행 ',
         h('strong', {}, maps.label(s.recent.scope, s.recent.regionId, s.recent.regionName).name), ' ', h('span', { class: 'num' }, fmtRange(s.recent))) : null);
 
-    const provinces = panel('provinces', '시·도별로 칠한 정도', `해외는 ${s.worldProgress.done}개 나라`,
-      ProgressRows({ rows: provinceRows }));
+    // 시·도 진행률은 한국 지도 데이터라 거주 국가가 대한민국일 때만
+    const provinces = s.home.kr ? panel('provinces', '시·도별로 칠한 정도', `해외는 ${s.worldProgress.done}개 나라`,
+      ProgressRows({ rows: provinceRows })) : null;
 
     const nextRows = [
       ...s.planned.slice(0, 4).map((e) => h('li', {},

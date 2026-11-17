@@ -1,7 +1,7 @@
-// 연표 화면 (다크). 연도별로 묶은 세로 타임라인.
+// 기록 탭의 연표 화면. 연도별로 묶은 세로 타임라인. 맨 위 스위치로 업적 화면과 오간다.
 // 카드 = 정사각 썸네일(사진, 없으면 그 지역의 모양) + 지역명 + 기간. 누르면 지도에서 그 기록을 연다.
 import { h, icon } from '../lib/dom.js';
-import { RegionGlyph } from '../components/controls.js';
+import { RegionGlyph, RecordsSwitch } from '../components/controls.js';
 import { store, timelineGroups } from '../data/store.js';
 import { fmtRange, fmtStay, daysOf, STATUS_LABEL } from '../lib/format.js';
 
@@ -17,7 +17,8 @@ export function TimelineView({ maps, onOpen }) {
 
   const el = h('section', { class: 'view view--timeline', id: 'view-timeline', 'aria-labelledby': 'tl-h', hidden: true },
     h('header', { class: 'view__head' },
-      h('h1', { class: 'view__title', id: 'tl-h' }, '연표'),
+      h('h1', { class: 'view__title', id: 'tl-h' }, '기록'),
+      RecordsSwitch('timeline'),
       summary),
     h('label', { class: 'tl-search', for: 'tl-search' }, h('span', { class: 'sr-only' }, '연표 검색'), icon('search'), search),
     list);

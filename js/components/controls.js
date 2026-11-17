@@ -31,11 +31,21 @@ export function ProgressChip() {
 
 export const TABS = [
   { id: 'map', label: '지도', icon: 'map' },
-  { id: 'timeline', label: '연표', icon: 'timeline' },
+  { id: 'timeline', label: '기록', icon: 'timeline' },     // 기록 탭: 연표(#timeline) · 업적(#achievements)
   { id: 'flights', label: '비행', icon: 'plane' },
   { id: 'analytics', label: '분석', icon: 'chart' },
   { id: 'settings', label: '설정', icon: 'settings' },
 ];
+
+/**
+ * 기록 탭 맨 위의 스위치: 연표와 업적을 같은 무게로 고른다.
+ * 링크라서 주소(#timeline, #achievements)가 그대로 남고 뒤로가기도 된다.
+ */
+export function RecordsSwitch(active) {
+  const opt = (id, label) => h('a', { class: 'segmented__opt', href: `#${id}`, 'aria-current': id === active ? 'page' : null }, label);
+  return h('nav', { class: 'segmented segmented--fill records-switch', 'aria-label': '기록 보기' },
+    opt('timeline', '연표'), opt('achievements', '업적'));
+}
 
 /** 하단 네비게이션: 해시(#map 등)로 화면을 바꾼다. */
 export function BottomNav() {

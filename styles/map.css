@@ -49,12 +49,50 @@
 
 .outline { fill: none; stroke: var(--border-line); stroke-width: 0.6px; vector-effect: non-scaling-stroke; pointer-events: none; }
 
-/* 위: 국내/해외 토글 하나 */
+/* 사진 모드: 사진은 지역 path 아래 레이어. 사진이 보이는 지역은 채우기만 투명하게.
+   국내는 시·도 단위라, 사진이 깔린 시·도 안에서는 안 가본 시·군·구도 사진으로 보인다. */
+.map-photos { pointer-events: none; }
+.map-svg.is-photo .region { stroke: var(--surface); stroke-width: 0.75px; stroke-dasharray: none; }
+.map-svg.is-photo .region:not([data-state="visited"]) { fill: var(--photo-unvisited) !important; }   /* 계획 빗금(인라인)도 덮는다 */
+.map-svg.is-photo .region[data-photo="on"] { fill: transparent !important; }
+.map-svg.is-photo .outline { stroke: var(--surface); stroke-width: 0.75px; }
+@media (hover: hover) {
+  .map-svg.is-photo .region:hover { stroke: var(--ink); stroke-width: 1px; }
+}
+.map-svg.is-photo .region:focus-visible { stroke: var(--ink); stroke-width: 2px; }
+.map-svg.is-photo .region.is-selected { stroke: var(--map-focus); stroke-width: 1.75px; }
+
+/* 사진 팝업: 화면에서 너무 작은 나라를 탭했을 때 */
+.photo-pop {
+  position: absolute; z-index: 8; left: var(--margin); right: var(--margin); bottom: 76px;
+  max-width: 360px; margin: 0 auto; overflow: hidden;
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-card);
+  box-shadow: var(--shadow-toast);
+}
+.photo-pop__img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; background: var(--raised); }
+.photo-pop__bar { display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 14px; }
+.photo-pop__title { flex: 1; min-width: 0; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.photo-pop__open { flex: none; }
+
+/* 위 가운데: 국내/해외 토글 */
 .map-top {
   position: absolute; z-index: 5; left: 50%; transform: translateX(-50%);
   top: calc(env(safe-area-inset-top) + 14px);
 }
 .map-scope { background: var(--raised); box-shadow: inset 0 0 0 1px var(--border); }
+
+/* 좌측 상단: Basic | Photo. 예시 표시(.sample-pill)는 그 아래 줄로 내린다.
+   좁은 폰에서는 첫 줄이 가운데 토글과 겹치므로 자리를 바꾼다(로그인 표시가 첫 줄, 토글이 둘째 줄). */
+.map-mode {
+  position: absolute; z-index: 6; left: var(--margin); top: calc(env(safe-area-inset-top) + 16px);
+  padding: 2px; background: var(--raised); box-shadow: inset 0 0 0 1px var(--border);
+}
+.map-mode .segmented__opt { min-width: 0; height: 32px; padding: 0 12px; font-size: 13px; }
+.view--map .sample-pill { top: calc(env(safe-area-inset-top) + 62px); }
+@media (max-width: 420px) {
+  .map-mode { top: calc(env(safe-area-inset-top) + 62px); }
+  .view--map .sample-pill { top: calc(env(safe-area-inset-top) + 16px); }
+}
 
 /* 아래: 왼쪽 확대 버튼, 오른쪽 진행률 칩 */
 .map-bottom {
