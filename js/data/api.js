@@ -42,7 +42,7 @@ export function onAuthChange(callback) {
 function regionsFromRows(rows) {
   if (!Array.isArray(rows) || !rows.length) return null;
   return [...rows].sort((a, b) => a.position - b.position)
-    .map((t) => ({ scope: t.scope, regionId: t.region_id, regionName: t.region_name, visitDate: t.visit_date || null }));
+    .map((t) => ({ scope: t.scope, regionId: t.region_id, regionName: t.region_name, visitDate: t.visit_date || null, photo: t.photo_url || null }));
 }
 
 export function rowToEntry(r) {
@@ -86,7 +86,7 @@ export const tripRegionsReady = () => regionsReady;
 
 export async function fetchEntries(userId) {
   const withRegions = await sb.from('entries')
-    .select('*, trip_regions(position, scope, region_id, region_name, visit_date)')
+    .select('*, trip_regions(position, scope, region_id, region_name, visit_date, photo_url)')
     .eq('user_id', userId).order('start_date', { ascending: true });
   if (!withRegions.error) {
     regionsReady = true;
@@ -106,7 +106,10 @@ export async function fetchEntries(userId) {
 export async function saveTripRegions(entryId, regions) {
   const { error } = await sb.rpc('save_trip_regions', {
     p_entry_id: entryId,
-    p_regions: regions.map((r) => ({ scope: r.scope, region_id: r.regionId, region_name: r.regionName, visit_date: r.visitDate || null })),
+    // photo_url 은 늘 보낸다 (null = 사진 없음). 키를 빼면 DB 함수가 원래 사진을 그대로 둔다(업데이트 전 앱용).
+    p_regions: regions.map((r) => ({
+      scope: r.scope, region_id: r.regionId, region_name: r.regionName, visit_date: r.visitDate || null, photo_url: r.photo || null,
+    })),
   });
   if (error) throw error;
 }
@@ -248,6 +251,40 @@ export async function deletePhoto(url) {
   if (!path) return;
   const { error } = await sb.storage.from(PHOTO_BUCKET).remove([path, thumbPathFor(path)]);
   if (error) console.warn('사진 파일 삭제 실패(무시)', error);
+}
+
+/** 내 사진 사용량: 내 폴더(원본 + thumbs/)의 파일 수와 바이트. 하위 폴더까지 따라간다 */
+export async function myPhotoUsage(userId) {
+  if (!sb) return { files: 0, bytes: 0 };
+  const bucket = sb.storage.from(PHOTO_BUCKET);
+  let files = 0; let bytes = 0;
+  async function walk(prefix) {
+    for (let offset = 0; ; offset += 1000) {
+      const { data, error } = await bucket.list(prefix, { limit: 1000, offset });
+      if (error) throw error;
+      for (const f of data || []) {
+        if (f.id === null || f.id === undefined) await walk(`${prefix}/${f.name}`);
+        else { files += 1; bytes += Number(f.metadata?.size) || 0; }
+      }
+      if (!data || data.length < 1000) break;
+    }
+  }
+  await walk(userId);
+  return { files, bytes };
+}
+
+// ---------- 회원 탈퇴 (supabase/functions/delete-account) ----------
+/** 서버 함수가 내 사진 폴더 → 백업 행 → 계정 순서로 지운다. 기록 · 비행 · 업적은 계정과 함께 지워진다 */
+export async function deleteMyAccount() {
+  if (!sb) throw new Error('서버에 연결되어 있지 않아요.');
+  const { data, error } = await sb.functions.invoke('delete-account', { body: { confirm: '탈퇴' } });
+  if (error) {
+    let detail = '';
+    try { detail = (await error.context?.json?.())?.error || ''; } catch { /* 본문 없음 */ }
+    throw new Error(detail || error.message || '탈퇴하지 못했어요.');
+  }
+  await sb.auth.signOut();
+  return data;
 }
 
 // ---------- 지역 대표 사진 (supabase/region_covers.sql) ----------

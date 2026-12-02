@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { regionsOf, hasRegion, withRegions, tripLabel } from '../js/data/regions.js';
+import { regionsOf, hasRegion, withRegions, tripLabel, tripPhoto, photoAt } from '../js/data/regions.js';
 import { regionCounts, progress, entriesForRegion, homeSplit, timelineGroups } from '../js/data/store.js';
 import { rowToEntry } from '../js/data/api.js';
 import { createEvaluator } from '../js/data/achievements.js';
@@ -110,4 +110,24 @@ test('업적: 한 여행의 여러 지역이 모두 들어가고, 같은 곳은 
   // 고성 쌍둥이: 한 여행에 강원 고성 · 경남 고성
   const goseong = trip('g', [R('domestic', '51820'), R('domestic', '48820')]);
   assert.equal(pick([goseong], 'kr_goseong_twins').tier, 'complete');
+});
+
+test('사진: 지역 사진이 있으면 그 지역에는 그 사진, 나머지 지역 · 연표 썸네일은 대표 사진 → 첫 지역 사진', () => {
+  const withBoth = { ...KANSAI, photo: 'trip.jpg', regions: KANSAI.regions.map((r, i) => (i === 1 ? { ...r, photo: 'kyoto.jpg' } : r)) };
+  assert.equal(photoAt(withBoth, 'world', 'jpn-1850'), 'kyoto.jpg');     // 교토: 지역 사진
+  assert.equal(photoAt(withBoth, 'world', 'jpn-1852'), 'trip.jpg');      // 오사카: 대표 사진
+  assert.equal(tripPhoto(withBoth), 'trip.jpg');
+  const regionOnly = { ...withBoth, photo: null };
+  assert.equal(tripPhoto(regionOnly), 'kyoto.jpg');                      // 대표 사진이 없으면 첫 지역 사진
+  assert.equal(photoAt(regionOnly, 'world', 'jpn-1852'), null);
+  assert.equal(tripPhoto(OLD), null);
+});
+
+test('사진 일기 업적: 대표 사진 없이 지역 사진만 있어도 센다', () => {
+  const evaluate = createEvaluator({
+    defs: json('achievements.json'), groups: json('country_groups.json'), kr, world, airlines: json('airlines.json'),
+  });
+  const regionOnly = { ...KANSAI, photo: null, regions: KANSAI.regions.map((r, i) => (i === 0 ? { ...r, photo: 'a.jpg' } : r)) };
+  assert.equal(evaluate([regionOnly]).find((r) => r.id === 'photo_diary').progress, 1);
+  assert.equal(evaluate([KANSAI]).find((r) => r.id === 'photo_diary').progress, 0);
 });

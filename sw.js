@@ -5,7 +5,7 @@
    - 단, 지도용 사진 썸네일(trip-photos/<uid>/thumbs/…)은 cache-first. 사진마다 경로가 달라 바뀌지 않는다.
      썸네일 캐시는 버전이 없어 앱을 업데이트해도 지워지지 않는다 (js/data/photos.js 와 같은 이름). */
 
-const VERSION = 'v27';   // CSV: 여러 지역 · 비행 가져오기/내보내기, 편명으로 지난 공항 (2026-12-02)
+const VERSION = 'v28';   // 지역마다 사진 · 내 사진 사용량 · 회원 탈퇴 (2026-12-02)
 const SHELL_CACHE = `travel-log-shell-${VERSION}`;
 const RUNTIME_CACHE = `travel-log-runtime-${VERSION}`;
 const THUMB_CACHE = 'travel-log-thumbs';

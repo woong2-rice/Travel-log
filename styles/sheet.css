@@ -140,3 +140,11 @@
 /* 기록 창: 여러 지역 여행의 경로 */
 .rs-route strong { font-weight: 600; color: var(--ink); }
 .rs-route__sep { color: var(--faint); }
+
+/* 지역마다 사진: 지역 줄 아래에 미리보기 · 고르기 · 빼기 */
+.form__region-item.has-photo { grid-template-areas: "num name tools" "num date tools" "num photo photo"; }
+.form__region-photo { grid-area: photo; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.form__region-thumb { width: 48px; height: 48px; object-fit: cover; border-radius: var(--r-control); background: var(--raised); }
+.form__region-photo .btn { gap: 4px; min-height: 32px; }
+.form__region-photo .icon { width: 16px; height: 16px; }
+.form__photo-mode { margin-bottom: 6px; }

@@ -60,7 +60,7 @@ export function travelMeasures(entries, countryOf) {
     if (people.includes('혼자')) out.solo_trips += 1;
     people.filter((p) => p !== '혼자').forEach((p) => bump(companionTrips, p));
     if (costTotal(e) > 0) out.costed_trips += 1;
-    if (e.photo) out.photo_trips += 1;
+    if (e.photo || stops.some((r) => r.photo)) out.photo_trips += 1;     // 대표 사진이나 지역 사진
   }
   out.season_year = Math.max(0, ...[...seasonsByYear.values()].map((s) => s.size));
   out.trips_in_year = maxOf(tripsByYear);

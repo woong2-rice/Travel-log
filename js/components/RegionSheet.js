@@ -117,9 +117,13 @@ export function createRegionSheet({ maps, toast, onClose, onMoved }) {
   // ------------------------------------------------------------ 화면
   function renderView() {
     const list = entriesForRegion(store.get().entries, current.scope, current.regionId);
-    const photos = list.filter((e) => e.photo).map((e) => ({
-      url: e.photo, alt: `${maps.label(current.scope, current.regionId).full} ${fmtRange(e)} 사진`, caption: fmtRange(e),
-    }));
+    // 여행마다: 이 지역에 넣은 사진 → 여행 대표 사진 (같은 사진은 한 번)
+    const photos = list.flatMap((e) => {
+      const here = regionsOf(e).find((r) => r.scope === current.scope && r.regionId === current.regionId)?.photo;
+      return [...new Set([here, e.photo].filter(Boolean))].map((url) => ({
+        url, alt: `${maps.label(current.scope, current.regionId).full} ${fmtRange(e)} 사진`, caption: fmtRange(e),
+      }));
+    });
     sheet.body.replaceChildren(...[
       header(list),
       photos.length ? PhotoSlider(photos) : null,
@@ -142,8 +146,8 @@ export function createRegionSheet({ maps, toast, onClose, onMoved }) {
       suggestions: knownCompanions(store.get().entries),
       onCancel: () => (list.length ? backToView() : sheet.close()),
       linkedFlights: editing ? linkedFlights(editing, store.get().flights) : null,
-      onSubmit: async (draft, { photoBlob, removePhoto, flights = [], removedFlights = [] }) => {
-        const saved = await saveEntry(draft, { photoBlob, removePhoto, id: editing?.id || null });
+      onSubmit: async (draft, { photoBlob, removePhoto, regionPhotoBlobs = null, flights = [], removedFlights = [] }) => {
+        const saved = await saveEntry(draft, { photoBlob, removePhoto, regionPhotoBlobs, id: editing?.id || null });
         // 함께 적은 비행: 여행 기록은 이미 저장됐으니, 비행 저장이 실패해도 기록 화면으로 돌아가 알린다
         const total = flights.length + removedFlights.length;
         let flown = 0;

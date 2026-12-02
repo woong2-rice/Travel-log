@@ -2,7 +2,7 @@
 // 카드 = 정사각 썸네일(사진, 없으면 그 지역의 모양) + 지역명 + 기간. 누르면 지도에서 그 기록을 연다.
 import { h, icon } from '../lib/dom.js';
 import { RegionGlyph, RecordsSwitch } from '../components/controls.js';
-import { tripLabel } from '../data/regions.js';
+import { tripLabel, tripPhoto } from '../data/regions.js';
 import { store, timelineGroups } from '../data/store.js';
 import { fmtRange, fmtStay, daysOf, STATUS_LABEL } from '../lib/format.js';
 
@@ -26,8 +26,9 @@ export function TimelineView({ maps, onOpen }) {
 
   function card(entry) {
     const { name, parent, all, more } = tripLabel(entry, maps.label);       // '오사카부 외 2곳'
-    const thumb = entry.photo
-      ? h('img', { class: 'tl-card__img', src: entry.photo, alt: '', loading: 'lazy', decoding: 'async' })
+    const cover = tripPhoto(entry);                    // 대표 사진, 없으면 첫 지역 사진
+    const thumb = cover
+      ? h('img', { class: 'tl-card__img', src: cover, alt: '', loading: 'lazy', decoding: 'async' })
       : RegionGlyph({ maps, scope: entry.scope, regionId: entry.regionId, size: 64, filled: entry.status === 'visited' });
     const meta = [fmtStay(entry), entry.companion].filter(Boolean).join(' · ');
     return h('li', { class: `tl-item${entry.status === 'planned' ? ' is-planned' : ''}` },

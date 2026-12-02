@@ -35,6 +35,9 @@ export function EntryForm({
   // ---- 지역: 여행 하나에 여러 곳. 지도의 '지역 찾기'와 같은 검색으로 더한다 ----
   const initialRegions = entry ? regionsOf(entry) : [{ scope, regionId, regionName, visitDate: null }];
   let regions = initialRegions.map((r) => ({ ...r }));
+  // 사진: 'trip' = 여행 대표 사진 1장, 'region' = 지역마다 사진 (지역 줄마다 고른다). 지역 사진이 하나라도 있으면 'region'으로 연다
+  let photoMode = initialRegions.some((r) => r.photo) ? 'region' : 'trip';
+  let dropRegionPhotosOk = false;                             // '대표 1장'으로 바꾸며 지역 사진을 버려도 되는지 한 번 물었나
   const sameList = (x, y) => x.length === y.length && x.every((r, i) => r.scope === y[i].scope && r.regionId === y[i].regionId);
   const fullName = (r) => (maps ? maps.label(r.scope, r.regionId, r.regionName).full : r.regionName);
   const hasWorld = () => regions.some((r) => r.scope === 'world');
@@ -59,15 +62,17 @@ export function EntryForm({
       const tool = (act, iconName, label, disabled, fn) => h('button', {
         type: 'button', class: 'icon-btn form__region-btn', 'data-act': act, 'aria-label': label, disabled, onClick: fn,
       }, icon(iconName));
-      return h('li', { class: 'form__region-item' },
+      return h('li', { class: `form__region-item${photoMode === 'region' ? ' has-photo' : ''}` },
         h('span', { class: 'form__region-num num', 'aria-hidden': 'true' }, i + 1),
         h('span', { class: 'form__region-name' }, name),
         date,
+        photoMode === 'region' ? regionPhotoControl(r, i, name) : null,
         h('span', { class: 'form__region-tools' },
           tool('up', 'up', `${name} 앞으로`, i === 0, () => move(i, -1)),
           tool('down', 'down', `${name} 뒤로`, i === regions.length - 1, () => move(i, 1)),
           tool('remove', 'close', `${name} 빼기`, regions.length === 1, () => removeAt(i))));
     }));
+    syncPhoto?.();
     if (focus) {
       // 맨 앞/뒤로 가서 그 버튼이 꺼졌으면 같은 줄의 다른 버튼으로 (키보드 위치를 잃지 않게)
       const item = regionList.children[focus.index];
@@ -78,6 +83,31 @@ export function EntryForm({
     regionNote.textContent = changed ? `저장하면 이 여행의 지역이 ${regions.map(fullName).join(' → ')}(으)로 바뀌어요. 지도 · 연표 · 통계도 함께 바뀌어요.` : '';
     dropFlightCostOk = false;
     syncFlightCost?.();
+  }
+  /** 지역 줄의 사진: 미리보기 + 고르기 + 빼기 (지역마다 사진일 때만) */
+  function regionPhotoControl(r, i, name) {
+    const id = `f-rphoto-${i}`;
+    const src = r._preview || r.photo;
+    const input = h('input', { type: 'file', accept: 'image/*', id, class: 'sr-only' });
+    input.addEventListener('change', async () => {
+      const file = input.files[0];
+      if (!file) return;
+      try {
+        const blob = await compressImage(file);
+        if (r._preview) URL.revokeObjectURL(r._preview);
+        r._blob = blob; r._preview = URL.createObjectURL(blob);
+        renderRegions();
+        regionList.children[i]?.querySelector('.form__region-photo-pick')?.focus();
+      } catch (err) { showError(err.message); }
+    });
+    return h('span', { class: 'form__region-photo' },
+      src ? h('img', { class: 'form__region-thumb', src, alt: `${name} 사진` }) : null,
+      h('label', { class: 'btn btn--text form__region-photo-pick', for: id, tabindex: '0' }, icon('photo'), src ? '바꾸기' : '사진'),
+      src ? h('button', {
+        type: 'button', class: 'btn btn--text btn--danger', 'aria-label': `${name} 사진 빼기`,
+        onClick: () => { if (r._preview) URL.revokeObjectURL(r._preview); r._blob = null; r._preview = null; r.photo = null; renderRegions(); },
+      }, '빼기') : null,
+      input);
   }
   function move(i, d) {
     const j = i + d;
@@ -122,6 +152,7 @@ export function EntryForm({
     maps ? addBtn : null, maps ? finder : null,
     regionNote);
   let syncFlightCost = null;        // 비용 칸을 만든 뒤 채운다
+  let syncPhoto = null;             // 사진 칸을 만든 뒤 채운다
 
   // ---- 필수: 상태 + 날짜 ----
   const statusToggle = SegmentedToggle({
@@ -191,14 +222,28 @@ export function EntryForm({
   const fileInput = h('input', { type: 'file', accept: 'image/*', id: 'f-photo', class: 'sr-only' });
   const preview = h('img', { class: 'form__photo', alt: '고른 사진 미리보기', hidden: !photoUrl, src: photoUrl || undefined });
   const removeBtn = h('button', { type: 'button', class: 'btn btn--text btn--danger', hidden: !photoUrl }, '사진 빼기');
+  const photoModeToggle = SegmentedToggle({
+    label: '사진 넣는 방식', value: photoMode, className: 'segmented--fill form__photo-mode',
+    options: [{ value: 'trip', label: '여행 대표 1장' }, { value: 'region', label: '지역마다' }],
+    onChange: (v) => { photoMode = v; dropRegionPhotosOk = false; renderRegions(); },
+  });
+  const photoModeNote = h('p', { class: 'form__region-note' });
   const photoBox = disclosure({ title: '사진', className: 'form__more' },
+    photoModeToggle, photoModeNote,
     h('div', { class: 'form__photo-row' },
       preview,
       h('div', { class: 'form__photo-actions' },
         h('label', { class: 'btn btn--secondary', for: 'f-photo' }, icon('photo'), photoUrl ? '다른 사진 고르기' : '사진 고르기'),
         removeBtn),
       fileInput));
-  const syncPhoto = () => photoBox.setPreview(preview.hidden ? '' : '1장');
+  syncPhoto = () => {
+    const regionCount = photoMode === 'region' ? regions.filter((r) => r._preview || r.photo).length : 0;
+    const n = (preview.hidden ? 0 : 1) + regionCount;
+    photoBox.setPreview(n ? `${n}장` : '');
+    photoModeNote.textContent = photoMode === 'region'
+      ? '위 지역 목록의 줄마다 사진을 넣어요. 아래 대표 사진은 연표 썸네일로 쓰이고, 없으면 첫 지역 사진을 써요.'
+      : '여행 전체에 사진 한 장. 지도 사진 모드에서는 이 여행의 모든 지역에 같은 사진이 깔려요.';
+  };
   fileInput.addEventListener('change', async () => {
     const file = fileInput.files[0];
     if (!file) return;
@@ -263,10 +308,22 @@ export function EntryForm({
       }
       costs.flight = 0;
     }
+    // '여행 대표 1장'이면 지역 사진은 뺀다: 있던 것이 있으면 한 번 묻고, 다시 누르면 비우고 저장
+    const regionPhotoCount = regions.filter((r) => r.photo || r._blob).length;
+    if (photoMode === 'trip' && regionPhotoCount) {
+      if (!dropRegionPhotosOk) {
+        dropRegionPhotosOk = true;
+        showError(`'여행 대표 1장'으로 저장하면 지역 사진 ${regionPhotoCount}장이 지워져요. 그래도 저장하려면 '${submitLabel}'을 한 번 더 눌러 주세요.`);
+        return;
+      }
+    }
+    const keepRegionPhotos = photoMode === 'region';
+    const regionPhotoBlobs = new Map(keepRegionPhotos
+      ? regions.filter((r) => r._blob).map((r) => [`${r.scope}:${r.regionId}`, r._blob]) : []);
     const [first] = regions;
     const draft = {
       scope: first.scope, regionId: first.regionId, regionName: first.regionName,
-      regions: regions.map((r) => ({ ...r })), status,
+      regions: regions.map(({ _blob, _preview, ...r }) => ({ ...r, photo: keepRegionPhotos ? r.photo || null : null })), status,
       startDate: status === 'wishlist' ? null : start.value,
       endDate: status === 'wishlist' ? null : (end.value || start.value),
       companion: companion.value.split(',').map((t) => t.trim()).filter(Boolean).join(', '),
@@ -275,7 +332,7 @@ export function EntryForm({
     submit.disabled = true;
     submit.textContent = '저장하는 중…';
     try {
-      await onSubmit?.(draft, { photoBlob, removePhoto, flights: trip.flights, removedFlights: trip.removed || [] });
+      await onSubmit?.(draft, { photoBlob, removePhoto, regionPhotoBlobs, flights: trip.flights, removedFlights: trip.removed || [] });
     } catch (err) {
       console.error(err);
       showError(`저장하지 못했어요. ${err.message || '네트워크를 확인하고 다시 눌러 주세요.'}`);

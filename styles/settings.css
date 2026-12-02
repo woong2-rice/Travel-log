@@ -79,3 +79,10 @@
 .set-sources { display: grid; gap: 6px; font-size: var(--fs-small); color: var(--ink); }
 .set-sources a { color: var(--muted); text-decoration: underline; text-underline-offset: 2px; }
 .set-note--sub { font-size: var(--fs-small); color: var(--muted); }
+
+/* 회원 탈퇴: 눌러야 펼쳐지고, '탈퇴'를 입력해야 버튼이 켜진다 */
+.set-delete-wrap { margin-top: 4px; justify-items: start; }
+.set-delete { display: grid; gap: 10px; width: 100%; padding: 14px; border: 1px solid var(--border); border-radius: var(--r-card); }
+.set-delete__warn { font-size: var(--fs-body); color: var(--ink); line-height: 1.5; }
+.btn--danger-fill { background: var(--negative); color: var(--on-primary); justify-self: start; }
+.btn--danger-fill:disabled { opacity: 0.4; cursor: not-allowed; }

@@ -117,22 +117,34 @@ function assertCloud() {
 }
 
 // ---------------------------------------------------------------- 기록 변경
+/** 사진 하나 올리기: 지도용 512px 썸네일을 같이 만든다 */
+async function uploadWithThumb(blob, uid) {
+  const thumb = await makeThumbnail(blob).catch(() => null);
+  return api.uploadPhoto(blob, uid, thumb);
+}
+
 /**
- * draft: 기록 필드 전체 (draft.regions: 여행의 지역 목록, 없으면 draft 의 지역 하나),
- * photoBlob: 새 사진, removePhoto: 사진 빼기, id: 수정할 기록 id
+ * draft: 기록 필드 전체 (draft.regions: 여행의 지역 목록, 없으면 draft 의 지역 하나. 지역마다 photo = 지금 사진 주소 또는 null),
+ * photoBlob: 새 대표 사진, removePhoto: 대표 사진 빼기, id: 수정할 기록 id,
+ * regionPhotoBlobs: Map('scope:regionId' → 새 지역 사진). 빠지거나 바뀐 지역 사진은 저장한 뒤 저장소에서 지운다.
  */
-export async function saveEntry(draft, { photoBlob = null, removePhoto = false, id = null } = {}) {
+export async function saveEntry(draft, { photoBlob = null, removePhoto = false, id = null, regionPhotoBlobs = null } = {}) {
   const prev = id ? state.entries.find((x) => x.id === id) : null;
   const entry = withRegions({ ...draft, photo: removePhoto ? null : (prev?.photo || null) }, draft.regions);
-  if (entry.regions.length > 1 && !api.tripRegionsReady()) {
-    throw new Error('여러 지역을 저장하려면 Supabase 에서 supabase/trip_regions.sql 을 먼저 실행해야 해요.');
+  const hasRegionPhotos = entry.regions.some((r) => r.photo) || (regionPhotoBlobs && regionPhotoBlobs.size > 0);
+  if ((entry.regions.length > 1 || hasRegionPhotos) && !api.tripRegionsReady()) {
+    throw new Error('여러 지역 · 지역 사진을 저장하려면 Supabase 에서 supabase/trip_regions.sql 을 먼저 실행해야 해요.');
   }
 
   assertCloud();
   const uid = state.user.id;
-  if (photoBlob) {
-    const thumb = await makeThumbnail(photoBlob).catch(() => null);   // 지도 사진 모드용 512px
-    entry.photo = await api.uploadPhoto(photoBlob, uid, thumb);
+  if (photoBlob) entry.photo = await uploadWithThumb(photoBlob, uid);       // 지도 사진 모드용 512px 썸네일도 함께
+  // 지역마다 사진: 새로 고른 것만 올린다
+  if (regionPhotoBlobs?.size) {
+    entry.regions = await Promise.all(entry.regions.map(async (r) => {
+      const blob = regionPhotoBlobs.get(`${r.scope}:${r.regionId}`);
+      return blob ? { ...r, photo: await uploadWithThumb(blob, uid) } : r;
+    }));
   }
   const row = id ? await api.updateEntry(id, entry, uid) : await api.insertEntry(entry, uid);
   if (prev?.photo && prev.photo !== row.photo) await api.deletePhoto(prev.photo);
@@ -148,6 +160,10 @@ export async function saveEntry(draft, { photoBlob = null, removePhoto = false, 
     }
   }
   replaceOrAdd(saved, id);
+  // 더는 쓰지 않는 지역 사진 파일 정리 (빠지거나 바뀐 것). 실패해도 기록은 저장됐다.
+  const kept = new Set(regionsOf(saved).map((r) => r.photo).filter(Boolean));
+  const dropped = regionsOf(prev).map((r) => r.photo).filter((u) => u && !kept.has(u));
+  await Promise.all(dropped.map((u) => api.deletePhoto(u)));
   return saved;
 }
 
@@ -189,6 +205,8 @@ export async function removeEntry(id) {
   const target = state.entries.find((x) => x.id === id);
   await api.deleteEntry(id);
   if (target?.photo) await api.deletePhoto(target.photo);
+  // 지역마다 넣은 사진도 함께 (지역 행은 여행과 함께 DB 에서 지워진다)
+  await Promise.all(regionsOf(target).map((r) => r.photo).filter(Boolean).map((u) => api.deletePhoto(u)));
   store.set({ entries: state.entries.filter((x) => x.id !== id) });
 }
 

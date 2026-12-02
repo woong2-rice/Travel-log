@@ -31,6 +31,49 @@ export function SettingsView({ toast, maps }) {
   const retentionNote = () => h('p', { class: 'set-retention' },
     '1년 동안 접속하지 않으면 가입한 이메일로 안내 메일을 보내요. 그 뒤 6개월 안에 한 번도 들어오지 않으면 계정과 기록, 사진이 모두 삭제돼요. 앱을 한 번 열기만 하면 삭제 예정이 풀려요.');
 
+  // ---- 내 사진 사용량: 무료 저장 공간 1 GB 는 모든 사용자가 함께 쓴다 ----
+  function photoUsageRow(userId) {
+    const value = h('p', { class: 'set-row__desc' }, '사진 사용량을 세는 중…');
+    api.myPhotoUsage(userId).then(({ files, bytes }) => {
+      const mb = bytes / 1048576;
+      value.textContent = files
+        ? `내 사진 파일 ${files}개 · 약 ${mb < 0.1 ? '0.1 미만' : mb.toFixed(1)} MB (지도용 썸네일 포함). 무료 저장 공간 1 GB 는 모든 사용자가 함께 써요.`
+        : '아직 올린 사진이 없어요. 무료 저장 공간 1 GB 는 모든 사용자가 함께 써요.';
+    }).catch(() => { value.textContent = '사진 사용량을 불러오지 못했어요.'; });
+    return h('div', { class: 'set-row' }, h('div', {}, h('p', { class: 'set-row__title' }, '사진'), value));
+  }
+
+  // ---- 회원 탈퇴: 사진 폴더 → 계정 순서로 서버 함수가 지운다. '탈퇴'를 직접 입력해야 진행 ----
+  function deleteAccountBlock() {
+    const box = h('div', { class: 'set-delete', hidden: true });
+    const open = h('button', { type: 'button', class: 'btn btn--text btn--danger', 'aria-expanded': 'false' }, '회원 탈퇴');
+    open.addEventListener('click', () => {
+      box.hidden = !box.hidden;
+      open.setAttribute('aria-expanded', String(!box.hidden));
+      if (!box.hidden) box.querySelector('input').focus();
+    });
+    const input = h('input', { class: 'input', id: 'set-delete-confirm', autocomplete: 'off', placeholder: '탈퇴' });
+    const go = h('button', { type: 'button', class: 'btn btn--danger-fill', disabled: true }, '계정과 모든 기록 지우기');
+    const err = h('p', { class: 'form__error', role: 'alert', hidden: true });
+    input.addEventListener('input', () => { go.disabled = input.value.trim() !== '탈퇴'; });
+    go.addEventListener('click', async () => {
+      if (input.value.trim() !== '탈퇴') return;
+      go.disabled = true; go.textContent = '지우는 중…'; err.hidden = true;
+      try {
+        await api.deleteMyAccount();
+        toast.show('탈퇴했어요. 그동안 고마웠어요.');
+      } catch (e) {
+        err.textContent = `탈퇴하지 못했어요. ${e.message || ''} 잠시 후 다시 시도해 주세요.`; err.hidden = false;
+        go.disabled = false; go.textContent = '계정과 모든 기록 지우기';
+      }
+    });
+    box.append(
+      h('p', { class: 'set-delete__warn' }, '탈퇴하면 여행 · 비행 기록, 업적, 사진(지도용 썸네일 포함)이 모두 지워지고 되돌릴 수 없어요. 기록을 남겨 두려면 먼저 아래 \'기록 내보내기\'에서 CSV를 받아 두세요.'),
+      h('label', { class: 'field', for: 'set-delete-confirm' }, h('span', { class: 'field__label' }, "진행하려면 '탈퇴'라고 입력해 주세요"), input),
+      err, go);
+    return h('div', { class: 'set-block set-delete-wrap' }, open, box);
+  }
+
   // ---- 계정 ----
   function renderAccount(state) {
     if (!state.backend) {
@@ -42,7 +85,9 @@ export function SettingsView({ toast, maps }) {
         h('div', { class: 'set-row' },
           h('div', {}, h('p', { class: 'set-row__title' }, state.user.email), h('p', { class: 'set-row__desc' }, '기록이 이 계정에 저장돼요.')),
           h('button', { type: 'button', class: 'btn btn--secondary', onClick: () => api.signOut() }, '로그아웃')),
-        retentionNote());
+        photoUsageRow(state.user.id),
+        retentionNote(),
+        deleteAccountBlock());
       return;
     }
     accountPanel.replaceChildren(

@@ -44,9 +44,10 @@ function photoMap(scope, entries, maps, covers) {
       const key = unitOfEntry(r);
       if (!key) continue;
       visited.add(key);
-      if (!e.photo) continue;
+      const photo = r.photo || e.photo;                 // 그 지역 사진, 없으면 여행 대표 사진
+      if (!photo) continue;
       const cur = latest.get(key);
-      if (!cur || (e.startDate || '') >= (cur.startDate || '')) latest.set(key, e);
+      if (!cur || (e.startDate || '') >= (cur.startDate || '')) latest.set(key, { startDate: e.startDate, photo });
     }
   }
   const provIds = (key) => maps.kr.filter((r) => provinceCoverKey(r.prov) === key).map((r) => r.id);

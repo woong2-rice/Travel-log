@@ -18,6 +18,15 @@ export function withRegions(entry, regions) {
   return { ...entry, regions: list, scope: first.scope, regionId: first.regionId, regionName: first.regionName };
 }
 
+/** 여행을 대표하는 사진: 대표 사진, 없으면 첫 지역 사진 (연표 썸네일) */
+export const tripPhoto = (e) => e?.photo || regionsOf(e).find((r) => r.photo)?.photo || null;
+
+/** 그 지역에서의 사진: 지역마다 넣은 사진, 없으면 여행 대표 사진 (지도 사진 모드 · 기록 창) */
+export function photoAt(e, scope, regionId) {
+  const r = regionsOf(e).find((x) => x.scope === scope && x.regionId === regionId);
+  return r?.photo || e?.photo || null;
+}
+
 /**
  * 화면용 여행 이름: '오사카부' 또는 '오사카부 외 2곳'. label(scope, id, raw) → { name, parent }
  * 돌려주는 것: { name, parent, more, all } — all 은 모든 지역의 전체 이름(검색 · 읽어주기용)
