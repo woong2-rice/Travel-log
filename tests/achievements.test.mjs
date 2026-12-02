@@ -3,8 +3,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-  createEvaluator, evaluateAchievements, unlockedPairs, SINGLE_TIER, nearFirst, fmtUnlocked,
+  createEvaluator, evaluateAchievements, unlockedPairs, SINGLE_TIER, nearFirst, fmtUnlocked, NUMERIC_UNITS,
 } from '../js/data/achievements.js';
+import { travelMeasures, flightMeasures, seasonOf } from '../js/data/achievementMeasures.js';
 
 const json = (file) => JSON.parse(readFileSync(new URL(`../data/${file}`, import.meta.url), 'utf8'));
 const data = {
@@ -28,6 +29,31 @@ const abroad = (...names) => names.map((n) => {
   return visit('world', worldId.get(n));
 });
 const result = (entries, id, flights = []) => evaluate(entries, flights).find((r) => r.id === id);
+
+// 날짜 · 지역 · 동행을 정해 다녀온 여행 하나 (여러 지역이면 regions)
+const tripOn = (startDate, endDate, over = {}) => ({
+  id: `h${seq += 1}`, scope: 'domestic', regionId: '11140', regionName: '중구', status: 'visited',
+  startDate, endDate: endDate || startDate, companion: '', place: '', note: '', costs: { food: 10000 }, photo: 'x.jpg', ...over,
+});
+const addDays = (iso, n) => new Date(Date.parse(`${iso}T00:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
+/** 여행 습관 · 모양 · 사람 · 기록 업적을 모두 채우는 기록 */
+function habitTrips() {
+  const list = [];
+  for (let m = 1; m <= 12; m += 1) list.push(tripOn(`2022-${String(m).padStart(2, '0')}-10`));        // 열두 달 · 사계절 · 한 해 12번
+  for (let y = 2010; y <= 2021; y += 1) list.push(tripOn(`${y}-05-05`));                              // 2010~2022 연속
+  for (let k = 0; k < 20; k += 1) { const sat = addDays('2023-01-07', 7 * k); list.push(tripOn(sat, addDays(sat, 1))); }   // 토 → 일
+  for (let k = 0; k < 26; k += 1) list.push(tripOn(addDays('2024-02-01', k)));                        // 당일치기 더
+  list.push(tripOn('2024-12-30', '2025-01-02'));                                                      // 새해를 여행지에서
+  // 30일 · 10곳 · 4개국 · 국내와 해외 섞기
+  const stops = [['domestic', '50110'], ['world', worldId.get('일본')], ['world', worldId.get('중국')], ['world', worldId.get('대만')],
+    ...['11110', '11140', '11170', '11200', '11215', '11230'].map((id) => ['domestic', id])];
+  list.push(tripOn('2025-03-01', '2025-03-30', {
+    regions: stops.map(([scope, regionId]) => ({ scope, regionId, regionName: regionId, visitDate: null })),
+  }));
+  list.forEach((t, i) => { t.companion = i < 10 ? '혼자' : `친구, 동행${i}`; });                       // 혼자 10 · 서로 다른 동행 · 단짝 '친구'
+  for (let k = 0; k < 20; k += 1) list.push({ ...tripOn(null), id: `w${k}`, status: 'wishlist', startDate: null, endDate: null });
+  return list;
+}
 // 비행 기록 하나 (flights 테이블 행을 앱이 바꾼 모양)
 const fly = (over = {}) => ({ id: `f${seq += 1}`, date: '2026-01-01', dep: 'ICN', arr: 'NRT', airline: '', flightNo: '', durationMin: null, distanceKm: 1000, ...over });
 const provIds = (prov) => data.kr.filter((r) => r.prov === prov).map((r) => r.id);
@@ -62,9 +88,9 @@ test('업적 정의: id 가 겹치지 않고 필드와 규칙이 올바르다', 
     assert.ok(['count', 'set_all', 'set_n_of', 'reach'].includes(a.rule.type), `${a.id}: rule.type`);
     assert.ok([
       'country', 'continent', 'region', 'province', 'metro', 'municipality',
-      'flight', 'flight_km', 'flight_min', 'airport', 'airline', 'alliance',
-    ].includes(a.rule.unit), `${a.id}: rule.unit`);
-    assert.ok(['world', 'domestic', 'flight'].includes(a.category), `${a.id}: category`);
+      'flight', 'flight_km', 'flight_min', 'airport', 'airline', 'alliance', 'month', 'country_home',
+    ].includes(a.rule.unit) || NUMERIC_UNITS.has(a.rule.unit), `${a.id}: rule.unit`);
+    assert.ok(['world', 'domestic', 'flight', 'travel'].includes(a.category), `${a.id}: category`);
     if (a.rule.type === 'reach') assert.ok(a.rule.n > 0 && !a.tiers, `${a.id}: reach 는 n 이 있는 단일 업적`);
     if (a.rule.alliance) {
       const members = data.airlines.filter((l) => l.alliance === a.rule.alliance).length;
@@ -97,11 +123,15 @@ test('동명이구 목록은 지도에서 이름이 정확히 그 구인 곳 전
 });
 
 test('모든 것을 다녀오고 모든 항공사를 타면 reachable:false 단계만 빼고 전부 달성된다', () => {
-  const everything = [...data.kr.map((r) => visit('domestic', r.id)), ...data.world.map((r) => visit('world', r.id))];
+  const everything = [...data.kr.map((r) => visit('domestic', r.id)), ...data.world.map((r) => visit('world', r.id)), ...habitTrips()];
   // 모든 항공사를 타고(260회), 공항도 비행마다 다르게, 거리 · 시간은 넉넉히
-  const allFlights = Array.from({ length: 260 }, (_, i) => fly({
-    airline: data.airlines[i % data.airlines.length].iata, dep: `D${i}`, arr: `A${i}`, distanceKm: 100000, durationMin: 2000,
-  }));
+  const allFlights = [
+    ...Array.from({ length: 260 }, (_, i) => fly({
+      airline: data.airlines[i % data.airlines.length].iata, dep: `D${i}`, arr: `A${i}`, distanceKm: 100000, durationMin: 2000,
+    })),
+    // 같은 날 인천 ↔ 나리타 왕복 6번: 단골 노선 12 · 당일치기 비행
+    ...Array.from({ length: 12 }, (_, i) => fly({ date: '2026-02-02', dep: i % 2 ? 'NRT' : 'ICN', arr: i % 2 ? 'ICN' : 'NRT' })),
+  ];
   const got = new Set(unlockedPairs(evaluate(everything, allFlights)).map((p) => `${p.id}|${p.tier}`));
   const missing = [];
   for (const a of data.defs.achievements) {
@@ -419,4 +449,101 @@ test('비행 업적은 거주 국가와 상관없이 같다', () => {
   const flights = [fly({ airline: 'KE', distanceKm: 50000 })];
   const pickFlight = (rows) => rows.filter((r) => data.defs.achievements.find((a) => a.id === r.id).category === 'flight');
   assert.deepEqual(pickFlight(jp([], flights)), pickFlight(evaluate([], flights)));
+});
+
+// ---------------------------------------------------------------- 여행 습관 · 모양 · 사람 · 기록 · 노선
+const countryOfStop = (r) => (r.scope === 'domestic' ? '대한민국' : countryOf(data.world.find((w) => w.id === r.regionId)) || r.regionName);
+
+test('계절: 3~5 봄 · 6~8 여름 · 9~11 가을 · 12~2 겨울', () => {
+  assert.deepEqual(['2025-03-01', '2025-05-31', '2025-06-01', '2025-11-30', '2025-12-01', '2025-02-28'].map(seasonOf),
+    ['spring', 'spring', 'summer', 'autumn', 'winter', 'winter']);
+});
+
+test('사계절 여행자: 같은 해 네 계절 (다른 해에 나뉘면 안 된다)', () => {
+  const split = [tripOn('2024-04-01'), tripOn('2024-07-01'), tripOn('2024-10-01'), tripOn('2025-01-05')];
+  assert.equal(result(split, 'four_seasons').tier, null);                  // 2024년은 세 계절
+  assert.equal(result([...split, tripOn('2024-12-20')], 'four_seasons').tier, SINGLE_TIER);
+});
+
+test('연속 햇수 · 한 해 최다 · 열두 달', () => {
+  const m = travelMeasures([tripOn('2020-01-01'), tripOn('2021-02-01'), tripOn('2023-03-01'), tripOn('2023-04-01'), tripOn('2023-05-01')], countryOfStop);
+  assert.equal(m.streak_years, 2);           // 2020 · 2021 (2022 쉼) · 2023
+  assert.equal(m.trips_in_year, 3);
+  assert.deepEqual([...m.month].sort((a, b) => a - b), ['1', '2', '3', '4', '5']);
+  const items = evaluate.items([tripOn('2020-01-01'), tripOn('2020-12-01')], 'twelve_months');
+  assert.equal(items.items.filter((i) => i.done).length, 2);
+});
+
+test('긴 여행 · 당일치기 · 주말 · 새해', () => {
+  const m = travelMeasures([
+    tripOn('2025-01-04', '2025-01-05'),      // 토 → 일: 주말
+    tripOn('2025-01-08'),                    // 당일치기
+    tripOn('2025-02-01', '2025-02-14'),      // 14일
+    tripOn('2025-12-31', '2026-01-02'),      // 새해
+  ], countryOfStop);
+  assert.equal(m.weekend_trips, 1);
+  assert.equal(m.day_trips, 1);
+  assert.equal(m.trip_days_max, 14);
+  assert.equal(m.new_year_trips, 1);
+});
+
+test('한 여행의 지역 수 · 나라 수 · 국내와 해외 섞기 · 단골', () => {
+  const kansai = tripOn('2025-04-03', '2025-04-07', { regions: [
+    { scope: 'world', regionId: 'jpn-1852', regionName: '오사카부' }, { scope: 'world', regionId: 'jpn-1850', regionName: '교토부' },
+  ] });
+  const jejuOsaka = tripOn('2025-08-01', '2025-08-03', { regions: [
+    { scope: 'domestic', regionId: '50110', regionName: '제주시' }, { scope: 'world', regionId: 'jpn-1852', regionName: '오사카부' },
+  ] });
+  const m = travelMeasures([kansai, jejuOsaka, tripOn('2025-09-01', null, { regionId: '50110' })], countryOfStop);
+  assert.equal(m.trip_regions_max, 2);
+  assert.equal(m.trip_countries_max, 2);    // 제주(대한민국) + 일본
+  assert.equal(m.mixed_trips, 1);
+  assert.equal(m.region_repeat_max, 2);     // 오사카 2번, 제주시 2번
+});
+
+test('동행: 서로 다른 사람 · 단짝 · 혼자', () => {
+  const m = travelMeasures([
+    tripOn('2025-01-01', null, { companion: '민수, 지윤' }), tripOn('2025-02-01', null, { companion: '민수' }),
+    tripOn('2025-03-01', null, { companion: '혼자' }),
+  ], countryOfStop);
+  assert.equal(m.companions_distinct, 2);    // '혼자'는 사람으로 세지 않는다
+  assert.equal(m.companion_max, 2);
+  assert.equal(m.solo_trips, 1);
+});
+
+test('기록: 비용 · 사진 · 가고 싶어요 (계획 중은 세지 않는다)', () => {
+  const m = travelMeasures([
+    tripOn('2025-01-01'), tripOn('2025-02-01', null, { costs: {}, photo: null }),
+    { ...tripOn(null), status: 'wishlist' }, { ...tripOn('2026-05-01'), status: 'planned' },
+  ], countryOfStop);
+  assert.equal(m.costed_trips, 1);
+  assert.equal(m.photo_trips, 1);
+  assert.equal(m.wishlist_count, 1);
+});
+
+test('동북아 3국: 한국 기록(국내) + 중국 + 일본', () => {
+  assert.equal(result(abroad('중국', '일본'), 'northeast_three').progress, 2);
+  assert.equal(result([...abroad('중국', '일본'), ...kr('11140')], 'northeast_three').tier, SINGLE_TIER);
+});
+
+test('비행 노선: 장거리 · 하루 두 번 · 단골 노선(왕복은 같은 노선) · 당일 왕복 · 한 해 거리 · 한 달 시간', () => {
+  const m = flightMeasures([
+    fly({ date: '2025-01-01', dep: 'ICN', arr: 'NRT', distanceKm: 1200, durationMin: 140 }),
+    fly({ date: '2025-01-01', dep: 'NRT', arr: 'ICN', distanceKm: 1200, durationMin: 150 }),
+    fly({ date: '2025-03-01', dep: 'ICN', arr: 'JFK', distanceKm: 11000, durationMin: 840 }),
+    fly({ date: '2026-01-01', dep: 'ICN', arr: 'NRT', distanceKm: 1200, durationMin: null }),
+  ]);
+  assert.equal(m.long_flight_max, 11000);
+  assert.equal(m.same_day_flights_max, 2);
+  assert.equal(m.route_repeat_max, 3);       // ICN-NRT 가는 편 2 + 오는 편 1
+  assert.equal(m.day_return_flights, 1);
+  assert.equal(m.flight_km_year_max, 13400);
+  assert.equal(m.flight_min_month_max, 840);
+});
+
+test('기장처럼 한 달: 한 달 비행시간으로 25 · 50 · 75시간 단계', () => {
+  const month = (min) => [fly({ date: '2025-05-01', durationMin: min }), fly({ date: '2025-06-01', durationMin: 60 })];
+  assert.equal(result([], 'pilot_month', month(1499)).tier, null);
+  assert.equal(result([], 'pilot_month', month(3000)).tier, 'silver');
+  assert.equal(result([], 'pilot_month', month(4500)).tier, 'gold');
 });

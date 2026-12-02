@@ -8,7 +8,9 @@
     "tiers 가 있으면 단계형: at 이상이면 그 단계 달성. 없으면 단일 업적이고 달성하면 tier 가 'complete'.",
     "available: false 인 업적은 판정하지 않는다. reachable: false 인 단계는 지금 지도로는 닿을 수 없다.",
     "비행 업적(category: flight)은 flights 기록으로 센다. unit — flight(횟수) · flight_km(거리) · flight_min(분, 안 적은 시간은 거리로 추정) · airport · airline(alliance 를 주면 그 동맹 항공사만) · alliance(동맹 이름)",
-    "rule.type reach — 숫자 단위가 n 이상이면 달성하는 단일 업적. 비교 기준 수치와 출처는 js/data/flightFacts.js"
+    "rule.type reach — 숫자 단위가 n 이상이면 달성하는 단일 업적. 비교 기준 수치와 출처는 js/data/flightFacts.js",
+    "여행 습관 · 모양 · 사람 · 기록(category: travel)과 비행 노선 단위는 js/data/achievementMeasures.js 에 있다 (season_year, streak_years, trips_in_year, trip_days_max, day_trips, weekend_trips, new_year_trips, trip_regions_max, trip_countries_max, mixed_trips, region_repeat_max, companions_distinct, companion_max, solo_trips, costed_trips, photo_trips, wishlist_count, long_flight_max, same_day_flights_max, route_repeat_max, day_return_flights, flight_km_year_max, flight_min_month_max) · 집합 단위 month(떠난 달 1~12) · country_home(거주국까지 넣은 나라)",
+    "새 업적을 직접 더하는 법은 docs/업적-추가하는-법.md"
   ],
   "tierOrder": ["bronze", "silver", "gold", "platinum", "diamond", "master", "legend", "complete"],
   "achievements": [
@@ -313,6 +315,131 @@
       "id": "all_alliances", "name": "3대 항공 동맹", "description": "스카이팀 · 스타얼라이언스 · 원월드 항공사를 모두 타 보기",
       "category": "flight", "family": "airlines", "tiers": null,
       "rule": { "type": "set_all", "unit": "alliance", "list": ["SkyTeam", "Star Alliance", "oneworld"] }
+    },
+    {
+      "id": "four_seasons", "name": "사계절 여행자", "description": "같은 해에 봄 · 여름 · 가을 · 겨울 모두 떠나기 (떠난 날 기준)",
+      "category": "travel", "family": "travel_time", "tiers": null,
+      "rule": { "type": "reach", "unit": "season_year", "n": 4 }
+    },
+    {
+      "id": "every_year", "name": "해마다 떠나는 사람", "description": "여행을 거르지 않은 연속 햇수",
+      "category": "travel", "family": "travel_time", "tiers": [{ "tier": "bronze", "at": 3 }, { "tier": "silver", "at": 5 }, { "tier": "gold", "at": 10 }],
+      "rule": { "type": "count", "unit": "streak_years" }
+    },
+    {
+      "id": "busy_year", "name": "바쁜 한 해", "description": "한 해에 떠난 여행 수 (가장 많이 떠난 해)",
+      "category": "travel", "family": "travel_time", "tiers": [{ "tier": "bronze", "at": 4 }, { "tier": "silver", "at": 8 }, { "tier": "gold", "at": 12 }],
+      "rule": { "type": "count", "unit": "trips_in_year" }
+    },
+    {
+      "id": "twelve_months", "name": "열두 달 여행자", "description": "1월부터 12월까지 모든 달에 한 번씩 떠나 보기 (연도는 상관없어요)",
+      "category": "travel", "family": "travel_time", "tiers": null,
+      "rule": { "type": "set_all", "unit": "month", "list": ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"] }
+    },
+    {
+      "id": "long_trip", "name": "긴 여행", "description": "한 번에 머문 날 수",
+      "category": "travel", "family": "travel_time", "tiers": [{ "tier": "bronze", "at": 7 }, { "tier": "silver", "at": 14 }, { "tier": "gold", "at": 30 }],
+      "rule": { "type": "count", "unit": "trip_days_max" }
+    },
+    {
+      "id": "day_tripper", "name": "당일치기 달인", "description": "당일치기로 다녀온 여행 수",
+      "category": "travel", "family": "travel_time", "tiers": [{ "tier": "bronze", "at": 5 }, { "tier": "silver", "at": 20 }, { "tier": "gold", "at": 50 }],
+      "rule": { "type": "count", "unit": "day_trips" }
+    },
+    {
+      "id": "weekender", "name": "주말 여행자", "description": "토요일에 떠나 일요일까지 돌아온 여행 수",
+      "category": "travel", "family": "travel_time", "tiers": [{ "tier": "bronze", "at": 5 }, { "tier": "silver", "at": 20 }],
+      "rule": { "type": "count", "unit": "weekend_trips" }
+    },
+    {
+      "id": "new_year", "name": "새해를 여행지에서", "description": "여행 중에 1월 1일을 맞기",
+      "category": "travel", "family": "travel_time", "tiers": null,
+      "rule": { "type": "reach", "unit": "new_year_trips", "n": 1 }
+    },
+    {
+      "id": "multi_stop", "name": "한 번에 여러 곳", "description": "한 여행에서 들른 지역 수",
+      "category": "travel", "family": "trip_shape", "tiers": [{ "tier": "bronze", "at": 3 }, { "tier": "silver", "at": 5 }, { "tier": "gold", "at": 10 }],
+      "rule": { "type": "count", "unit": "trip_regions_max" }
+    },
+    {
+      "id": "border_hopper", "name": "국경을 넘는 여행", "description": "한 여행에서 들른 나라 수 (국내 지역은 대한민국)",
+      "category": "travel", "family": "trip_shape", "tiers": [{ "tier": "bronze", "at": 2 }, { "tier": "silver", "at": 3 }, { "tier": "gold", "at": 4 }],
+      "rule": { "type": "count", "unit": "trip_countries_max" }
+    },
+    {
+      "id": "mixed_trip", "name": "국내에서 해외로", "description": "국내 지역과 해외 지역을 한 여행에 함께 넣기",
+      "category": "travel", "family": "trip_shape", "tiers": null,
+      "rule": { "type": "reach", "unit": "mixed_trips", "n": 1 }
+    },
+    {
+      "id": "regular", "name": "단골", "description": "같은 지역을 다시 찾은 횟수 (가장 많이 간 곳)",
+      "category": "travel", "family": "trip_shape", "tiers": [{ "tier": "bronze", "at": 3 }, { "tier": "silver", "at": 5 }, { "tier": "gold", "at": 10 }],
+      "rule": { "type": "count", "unit": "region_repeat_max" }
+    },
+    {
+      "id": "northeast_three", "name": "동북아 3국", "description": "한국 · 중국 · 일본 (거주국을 다녀온 기록도 셉니다)",
+      "category": "world", "family": "region_group", "tiers": null,
+      "rule": { "type": "set_all", "unit": "country_home", "list": ["대한민국", "중국", "일본"] }
+    },
+    {
+      "id": "many_companions", "name": "함께한 사람들", "description": "함께 여행한 서로 다른 사람 수 (동행 칸 기준)",
+      "category": "travel", "family": "people", "tiers": [{ "tier": "bronze", "at": 5 }, { "tier": "silver", "at": 10 }, { "tier": "gold", "at": 20 }],
+      "rule": { "type": "count", "unit": "companions_distinct" }
+    },
+    {
+      "id": "best_mate", "name": "단짝", "description": "같은 사람과 함께 떠난 여행 수 (가장 많이 함께한 사람)",
+      "category": "travel", "family": "people", "tiers": [{ "tier": "bronze", "at": 5 }, { "tier": "silver", "at": 10 }, { "tier": "gold", "at": 20 }],
+      "rule": { "type": "count", "unit": "companion_max" }
+    },
+    {
+      "id": "solo", "name": "혼자만의 시간", "description": "동행 칸에 '혼자'라고 적은 여행 수",
+      "category": "travel", "family": "people", "tiers": [{ "tier": "bronze", "at": 3 }, { "tier": "silver", "at": 10 }],
+      "rule": { "type": "count", "unit": "solo_trips" }
+    },
+    {
+      "id": "bookkeeper", "name": "꼼꼼한 가계부", "description": "비용을 적어 둔 여행 수",
+      "category": "travel", "family": "records", "tiers": [{ "tier": "bronze", "at": 10 }, { "tier": "silver", "at": 30 }, { "tier": "gold", "at": 50 }],
+      "rule": { "type": "count", "unit": "costed_trips" }
+    },
+    {
+      "id": "photo_diary", "name": "사진 일기", "description": "사진을 남긴 여행 수",
+      "category": "travel", "family": "records", "tiers": [{ "tier": "bronze", "at": 5 }, { "tier": "silver", "at": 20 }, { "tier": "gold", "at": 50 }],
+      "rule": { "type": "count", "unit": "photo_trips" }
+    },
+    {
+      "id": "dream_list", "name": "꿈의 목록", "description": "'가고 싶어요'에 담아 둔 곳 수",
+      "category": "travel", "family": "records", "tiers": [{ "tier": "bronze", "at": 5 }, { "tier": "silver", "at": 10 }, { "tier": "gold", "at": 20 }],
+      "rule": { "type": "count", "unit": "wishlist_count" }
+    },
+    {
+      "id": "long_haul", "name": "장거리 비행", "description": "한 번에 날아간 거리",
+      "category": "flight", "family": "flight_routes", "tiers": [{ "tier": "bronze", "at": 5000 }, { "tier": "silver", "at": 10000 }],
+      "rule": { "type": "count", "unit": "long_flight_max" }
+    },
+    {
+      "id": "two_takeoffs", "name": "하루 두 번 이륙", "description": "같은 날 두 번 이상 비행하기 (환승 포함)",
+      "category": "flight", "family": "flight_routes", "tiers": null,
+      "rule": { "type": "reach", "unit": "same_day_flights_max", "n": 2 }
+    },
+    {
+      "id": "regular_route", "name": "단골 노선", "description": "같은 노선을 탄 횟수 (가는 편 · 오는 편 함께)",
+      "category": "flight", "family": "flight_routes", "tiers": [{ "tier": "bronze", "at": 3 }, { "tier": "silver", "at": 5 }, { "tier": "gold", "at": 10 }],
+      "rule": { "type": "count", "unit": "route_repeat_max" }
+    },
+    {
+      "id": "day_return_flight", "name": "당일치기 비행", "description": "같은 날 날아갔다가 돌아오기",
+      "category": "flight", "family": "flight_routes", "tiers": null,
+      "rule": { "type": "reach", "unit": "day_return_flights", "n": 1 }
+    },
+    {
+      "id": "year_lap", "name": "한 해에 지구 한 바퀴", "description": "한 해에 날아간 거리 (지구 적도 둘레 40,075km)",
+      "category": "flight", "family": "flight_routes", "tiers": null,
+      "rule": { "type": "reach", "unit": "flight_km_year_max", "n": 40075 }
+    },
+    {
+      "id": "pilot_month", "name": "기장처럼 한 달", "description": "한 달 동안 탄 비행시간. 기준은 업계에서 흔히 말하는 기장 월평균 약 75시간 (Flying Magazine 추정, 공식 통계 아님)",
+      "category": "flight", "family": "challenge", "tiers": [{ "tier": "bronze", "at": 1500 }, { "tier": "silver", "at": 3000 }, { "tier": "gold", "at": 4500 }],
+      "rule": { "type": "count", "unit": "flight_min_month_max" }
     }
   ]
 }

@@ -1,11 +1,13 @@
 // 업적 판정 엔진. 브라우저 API를 쓰지 않는 순수 함수만 둔다 (tests/achievements.test.mjs 가 node 로 돌린다).
 // 정의는 data/achievements.json · data/country_groups.json, 불러오기와 저장은 achievementSync.js 가 맡는다.
 // 비행 업적(category: flight)은 flights 테이블 기록으로 센다: 횟수 · 거리(km) · 시간(분) · 공항 · 항공사 · 항공 동맹.
+// 여행 습관 · 모양 · 사람 · 기록(category: travel)과 비행 노선 수치는 achievementMeasures.js 가 계산한다.
 import { estimateMin } from './flightData.js';
 import { regionsOf } from './regions.js';
+import { TRAVEL_NUMERIC_UNITS, travelMeasures, flightMeasures } from './achievementMeasures.js';
 
-/** 숫자로 세는 비행 단위 (목록이 없다) */
-export const NUMERIC_UNITS = new Set(['flight', 'flight_km', 'flight_min']);
+/** 숫자로 세는 단위 (목록이 없다): 비행 횟수 · 거리 · 시간 + 여행 습관 · 노선 수치 */
+export const NUMERIC_UNITS = new Set(['flight', 'flight_km', 'flight_min', ...TRAVEL_NUMERIC_UNITS]);
 
 /** 단일 업적(단계 없음)을 달성했을 때의 tier 값 */
 export const SINGLE_TIER = 'complete';
@@ -51,7 +53,7 @@ export function createEvaluator({ defs, groups, kr, world, home = null, airlines
     }
     if (rule.alliance) return airlines.filter((a) => a.alliance === rule.alliance).map((a) => a.iata);
     if (rule.unit === 'continent') return Object.keys(groups.continents);
-    if (rule.unit === 'country' || rule.unit === 'airport' || rule.unit === 'airline' || NUMERIC_UNITS.has(rule.unit)) return null;
+    if (['country', 'country_home', 'airport', 'airline', 'month'].includes(rule.unit) || NUMERIC_UNITS.has(rule.unit)) return null;
     const units = [...krById.values()].filter((u) => !rule.province || u.prov === rule.province).map((u) => u[rule.unit]).filter(Boolean);
     return [...new Set(units)];
   }
@@ -99,6 +101,13 @@ export function createEvaluator({ defs, groups, kr, world, home = null, airlines
         }
       }
     }
+    // 여행 습관 · 모양 · 사람 · 기록 · 비행 노선 (숫자), 떠난 달(집합)
+    const countryOfStop = (r) => (r.scope === 'domestic' ? '대한민국' : countryById.get(r.regionId) || r.regionName);
+    Object.assign(sets, travelMeasures(entries, countryOfStop), flightMeasures(flights));
+    // 거주국까지 넣은 나라 집합 (한·중·일처럼 '우리나라'가 들어가는 묶음용): 거주국을 다녀온 기록이 있으면 더한다
+    sets.country_home = new Set(sets.country);
+    const homeName = homeKR ? '대한민국' : home.name;
+    if (entries.some((e) => e.status === 'visited' && regionsOf(e).some((r) => countryOfStop(r) === homeName))) sets.country_home.add(homeName);
     return sets;
   }
 
