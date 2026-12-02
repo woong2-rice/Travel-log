@@ -115,7 +115,7 @@
 .fl-flag__name { max-width: 68px; font-size: var(--fs-small); color: var(--muted); text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .fl-al { display: flex; align-items: center; gap: 12px; padding: 10px 0; }
-.fl-al + .fl-al { border-top: 1px solid var(--rule); }
+.fl-als > li + li { border-top: 1px solid var(--rule); }     /* 줄마다 버튼이라 li 사이에 선 */
 .fl-al__main { flex: 1; min-width: 0; }
 .fl-al__line { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
 .fl-al__name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -190,3 +190,18 @@
 }
 .fl-dex__alliances .num { color: var(--ink); }
 .fl-dex__notice { margin-top: 10px; font-size: var(--fs-small); color: var(--faint); }
+
+/* ---- 항공사 하나만 보기: 통계의 항공사 줄 · 모아보기 타일이 버튼 ---- */
+button.fl-al { width: 100%; padding-left: 6px; padding-right: 6px; text-align: left; border-radius: var(--r-control); cursor: pointer; }
+button.fl-al:hover { background: var(--raised); }
+button.fl-dex__item { width: 100%; height: 100%; text-align: left; cursor: pointer; }
+button.fl-dex__item:hover { background: var(--raised); }
+.fl-filter {
+  display: flex; align-items: center; gap: 10px; margin-top: 12px; padding: 8px 4px 8px 12px;
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-card);
+}
+.fl-filter .fl-badge { flex: none; width: 32px; height: 32px; font-size: 11px; }
+.fl-filter__text { flex: 1; min-width: 0; font-size: var(--fs-body); color: var(--muted); }
+.fl-filter__text strong { color: var(--ink); font-weight: 600; }
+.fl-filter__clear { flex: none; gap: 2px; }
+.fl-filter__clear .icon { width: 16px; height: 16px; }

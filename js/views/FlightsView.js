@@ -43,6 +43,8 @@ export function FlightsView({ maps, toast, flightSheet }) {
   const routesPane = h('div', { class: 'fl-routes', hidden: true });
   let pane = 'log';                 // 'log' 기록 | 'routes' 경로 지도 | 'stats' 통계
   let showAllAirlines = false;
+  let airlineFilter = null;         // 통계에서 항공사를 누르면 기록 탭에 그 항공사 비행만 (코드)
+  const filterBar = h('div', { class: 'fl-filter', role: 'status', hidden: true });
   // 코멘트: 통계 탭을 열 때마다 새로 고른다 (같은 화면에서 다시 그릴 때는 그대로)
   const picked = new Map();
   const pick = (key, list) => {
@@ -56,19 +58,29 @@ export function FlightsView({ maps, toast, flightSheet }) {
   const tabs = SegmentedToggle({
     label: '비행 보기', value: pane, className: 'segmented--fill fl-tabs',
     options: [{ value: 'log', label: '기록' }, { value: 'routes', label: '경로' }, { value: 'stats', label: '통계' }],
-    onChange: (v) => {
-      pane = v; list.hidden = v !== 'log'; routesPane.hidden = v !== 'routes'; stats.hidden = v !== 'stats';
-      if (v === 'routes') renderRoutes(store.get());
-      if (v === 'stats') { picked.clear(); renderStats(store.get()); }
-    },
+    onChange: (v) => setPane(v),
   });
+  function setPane(v) {
+    pane = v; tabs.set(v);
+    list.hidden = v !== 'log'; routesPane.hidden = v !== 'routes'; stats.hidden = v !== 'stats';
+    filterBar.hidden = v !== 'log' || !airlineFilter;
+    if (v === 'routes') renderRoutes(store.get());
+    if (v === 'stats') { picked.clear(); renderStats(store.get()); }
+  }
+  /** 항공사 하나만 보기 (null 이면 전체). 통계의 항공사 줄 · 모아보기 타일에서 부른다 */
+  function showAirline(code) {
+    airlineFilter = code;
+    setPane('log');
+    render(store.get());
+    if (code) { el.scrollIntoView({ block: 'start' }); filterBar.querySelector('button')?.focus({ preventScroll: true }); }
+  }
   const addBtn = h('button', { type: 'button', class: 'btn btn--primary fl-add', onClick: () => add() }, icon('plus'), '비행 추가');
 
   const el = h('section', { class: 'view view--flights', id: 'view-flights', 'aria-labelledby': 'fl-h', hidden: true },
     h('header', { class: 'view__head fl-view-head' },
       h('div', {}, h('h1', { class: 'view__title', id: 'fl-h' }, '비행'), summary),
       addBtn),
-    tabs, list, routesPane, stats);
+    tabs, filterBar, list, routesPane, stats);
 
   function add() {
     if (!ensureLoggedIn('비행 기록을 남기려면 로그인이 필요해요.')) return;
@@ -250,16 +262,19 @@ export function FlightsView({ maps, toast, flightSheet }) {
     const shown = showAllAirlines ? s.airlines : s.airlines.slice(0, TOP_AIRLINES);
     const airlineRow = (a) => {
       const info = data?.airline(a.code);
-      return h('li', { class: 'fl-al' },
+      return h('li', {}, h('button', {
+        type: 'button', class: 'fl-al', 'aria-label': `${info?.name_ko || a.code} ${fmtInt(a.count)}회, 이 항공사 비행만 보기`,
+        onClick: () => showAirline(a.code),
+      },
         AirlineBadge(a.code),
         h('div', { class: 'fl-al__main' },
           h('div', { class: 'fl-al__line' },
             h('span', { class: 'fl-al__name' }, info?.name_ko || a.code, info?.alliance ? h('span', { class: 'fl-al__sub' }, info.alliance) : null),
             h('span', { class: 'fl-al__val' }, h('span', { class: 'num' }, fmtInt(a.count)), h('span', { class: 'unit' }, '회'), ' · ', h('span', { class: 'num' }, fmtInt(a.km)), h('span', { class: 'unit' }, 'km'))),
           h('span', { class: 'fl-al__track', role: 'img', 'aria-label': `전체의 ${pct(a.count, withAirline, 0)}%` },
-            h('span', { class: 'fl-al__fill', style: { width: `${(a.count / withAirline) * 100}%` } }))));
+            h('span', { class: 'fl-al__fill', style: { width: `${(a.count / withAirline) * 100}%` } })))));
     };
-    const airlines = panel('airlines', '항공사', s.count > withAirline ? `항공사를 적은 ${withAirline}회 기준` : '횟수 비중',
+    const airlines = panel('airlines', '항공사', s.count > withAirline ? `항공사를 적은 ${withAirline}회 기준 · 누르면 그 비행만` : '횟수 비중 · 누르면 그 비행만',
       s.airlines.length
         ? h('ol', { class: 'fl-als' }, shown.map(airlineRow))
         : h('p', { class: 'empty-line' }, '항공사를 적은 비행이 아직 없어요.'),
@@ -279,10 +294,13 @@ export function FlightsView({ maps, toast, flightSheet }) {
     const collection = s.airlines.length ? panel('collection', '탄 항공사 모아보기', `${s.airlines.length}곳`,
       h('ul', { class: 'fl-dex' }, s.airlines.map((a) => {
         const info = data?.airline(a.code);
-        return h('li', { class: 'fl-dex__item' },
+        return h('li', {}, h('button', {
+          type: 'button', class: 'fl-dex__item', onClick: () => showAirline(a.code),
+          'aria-label': `${info?.name_ko || a.code} ${fmtInt(a.count)}회, 이 항공사 비행만 보기`,
+        },
           AirlineMark(a.code, info?.name_ko || a.code),
           h('span', { class: 'fl-dex__name' }, info?.name_ko || info?.name_en || a.code),
-          h('span', { class: 'fl-dex__meta' }, [a.code, info?.alliance ? ALLIANCES.find(([id]) => id === info.alliance)?.[1] : null, `${fmtInt(a.count)}회`].filter(Boolean).join(' · ')));
+          h('span', { class: 'fl-dex__meta' }, [a.code, info?.alliance ? ALLIANCES.find(([id]) => id === info.alliance)?.[1] : null, `${fmtInt(a.count)}회`].filter(Boolean).join(' · '))));
       })),
       allianceRows.length ? h('ul', { class: 'fl-dex__alliances', 'aria-label': '항공 동맹' }, allianceRows.map((x) => h('li', {},
         h('span', {}, x.ko), h('span', { class: 'num' }, `${x.done} / ${x.total}`)))) : null,
@@ -305,7 +323,21 @@ export function FlightsView({ maps, toast, flightSheet }) {
     }
     const total = groups.reduce((s, g) => s + g.km, 0);
     summary.textContent = `${groups[groups.length - 1].year}년부터 ${state.flights.length}번의 비행, ${fmtKm(total)}`;
-    list.replaceChildren(...groups.map((g) => h('section', { class: 'tl-year', 'aria-labelledby': `fy-${g.year}` },
+
+    // 항공사 하나만 보는 중이면 그 비행만 (그 항공사 비행이 다 지워졌으면 전체로)
+    const only = airlineFilter ? state.flights.filter((f) => f.airline === airlineFilter) : null;
+    if (only && !only.length) airlineFilter = null;
+    const shownGroups = airlineFilter ? flightGroups(only) : groups;
+    if (airlineFilter) {
+      const name = flightData()?.airline(airlineFilter)?.name_ko || airlineFilter;
+      const km = only.reduce((s, f) => s + (f.distanceKm || 0), 0);
+      filterBar.replaceChildren(
+        AirlineBadge(airlineFilter),
+        h('span', { class: 'fl-filter__text' }, h('strong', {}, name), ` 비행만 보는 중 · ${fmtInt(only.length)}회 · ${fmtKm(km)}`),
+        h('button', { type: 'button', class: 'btn btn--text fl-filter__clear', onClick: () => showAirline(null) }, icon('close'), '전체 보기'));
+    }
+    filterBar.hidden = pane !== 'log' || !airlineFilter;
+    list.replaceChildren(...shownGroups.map((g) => h('section', { class: 'tl-year', 'aria-labelledby': `fy-${g.year}` },
       h('h2', { class: 'tl-year__h', id: `fy-${g.year}` },
         h('span', { class: 'num tl-year__num' }, g.year),
         h('span', { class: 'tl-year__count' }, `${g.count}회 · `, h('span', { class: 'num' }, fmtInt(g.km)), 'km')),
