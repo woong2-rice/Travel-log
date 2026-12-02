@@ -37,10 +37,23 @@ export function onAuthChange(callback) {
   return () => data.subscription.unsubscribe();
 }
 
-// ---------- 행 ↔ 기록 변환 (schema.sql 의 entries 테이블) ----------
+// ---------- 행 ↔ 기록 변환 (schema.sql 의 entries 테이블 + trip_regions.sql 의 여행 지역) ----------
+/** trip_regions 행들 → 지역 목록 (순서대로). 없으면 null (entries 의 첫 지역 하나로 본다) */
+function regionsFromRows(rows) {
+  if (!Array.isArray(rows) || !rows.length) return null;
+  return [...rows].sort((a, b) => a.position - b.position)
+    .map((t) => ({ scope: t.scope, regionId: t.region_id, regionName: t.region_name, visitDate: t.visit_date || null }));
+}
+
 export function rowToEntry(r) {
+  const regions = regionsFromRows(r.trip_regions);
+  const first = regions?.[0];
   return {
-    id: r.id, scope: r.scope, regionId: r.region_id, regionName: r.region_name, status: r.status,
+    id: r.id,
+    // 첫 지역: 여행 지역 목록이 있으면 그것, 없으면 entries 칸 (업데이트 전 앱이 바꾼 값이 맞으면 같다)
+    scope: first?.scope || r.scope, regionId: first?.regionId || r.region_id, regionName: first?.regionName || r.region_name,
+    ...(regions ? { regions } : {}),
+    status: r.status,
     startDate: r.start_date, endDate: r.end_date || r.start_date,
     companion: r.companion || '', place: r.place || '', note: r.note || '',
     costs: {
@@ -66,10 +79,36 @@ function entryToRow(entry, userId) {
 }
 
 // ---------- 기록 CRUD ----------
+// trip_regions 표(supabase/trip_regions.sql)가 있으면 여행마다 지역 목록을 함께 받는다. 없으면 첫 지역만으로 동작.
+let regionsReady = false;
+/** 여러 지역 여행을 저장할 수 있는가 (trip_regions 표와 save_trip_regions 함수가 있다) */
+export const tripRegionsReady = () => regionsReady;
+
 export async function fetchEntries(userId) {
+  const withRegions = await sb.from('entries')
+    .select('*, trip_regions(position, scope, region_id, region_name, visit_date)')
+    .eq('user_id', userId).order('start_date', { ascending: true });
+  if (!withRegions.error) {
+    regionsReady = true;
+    return (withRegions.data || []).map(rowToEntry);
+  }
+  // 표가 아직 없으면(관계를 못 찾음) 예전처럼 — 다른 오류는 그대로 알린다
+  const missing = /trip_regions|relationship|PGRST200|42P01/i.test(`${withRegions.error.code} ${withRegions.error.message}`);
+  if (!missing) throw withRegions.error;
+  console.warn('여러 지역 여행 표가 아직 없어요 — supabase/trip_regions.sql 을 실행하면 켜져요.');
+  regionsReady = false;
   const { data, error } = await sb.from('entries').select('*').eq('user_id', userId).order('start_date', { ascending: true });
   if (error) throw error;
   return (data || []).map(rowToEntry);
+}
+
+/** 여행의 지역 목록을 한 번에 저장 (DB 함수: 지우고 다시 넣기를 한 묶음으로). regions: [{ scope, regionId, regionName, visitDate }] */
+export async function saveTripRegions(entryId, regions) {
+  const { error } = await sb.rpc('save_trip_regions', {
+    p_entry_id: entryId,
+    p_regions: regions.map((r) => ({ scope: r.scope, region_id: r.regionId, region_name: r.regionName, visit_date: r.visitDate || null })),
+  });
+  if (error) throw error;
 }
 
 export async function insertEntry(entry, userId) {

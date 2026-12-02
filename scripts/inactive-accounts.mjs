@@ -2,6 +2,7 @@
 //
 //   1) 마지막 접속이 1년 넘게 지난 계정 → 안내 메일을 보내고 warned_at 기록
 //   2) 안내 메일을 보낸 날부터 6개월이 지났는데 그 뒤로 접속이 없으면 → 사진 · 기록 · 계정 삭제
+//      사진은 그 사용자 폴더 전체(원본 + thumbs/ 썸네일)를 먼저 지우고, 폴더가 비었는지 확인한 뒤에만 계정을 지운다.
 //   3) 안내 메일을 받은 뒤 다시 접속했으면 → 삭제 예정 해제 (앱이 touch_activity 로 직접 풀기도 한다)
 //
 // '마지막 접속' = max(앱을 연 때 user_activity.last_seen_at, 마지막 로그인 auth.last_sign_in_at, 가입일)
@@ -18,6 +19,37 @@ import nodemailer from 'nodemailer';
 export const WARN_AFTER_MONTHS = 12;
 export const DELETE_AFTER_WARN_MONTHS = 6;
 const BUCKET = 'trip-photos';
+
+/**
+ * 그 사용자 폴더 안의 모든 파일 경로. 하위 폴더(thumbs/ 등)까지 따라 들어간다.
+ * Storage 의 list 는 한 단계만 보여주고, 폴더는 id 가 null 인 항목으로 나온다.
+ */
+export async function listAllFiles(storage, prefix) {
+  const out = [];
+  for (let offset = 0; ; offset += 1000) {
+    const { data, error } = await storage.list(prefix, { limit: 1000, offset });
+    if (error) throw error;
+    for (const f of data || []) {
+      const path = `${prefix}/${f.name}`;
+      if (f.id === null || f.id === undefined) out.push(...await listAllFiles(storage, path));
+      else out.push(path);
+    }
+    if (!data || data.length < 1000) break;
+  }
+  return out;
+}
+
+/** 사용자 폴더를 통째로 비운다. 다 지워졌는지 다시 확인하고, 남았으면 오류(계정 삭제로 넘어가지 않게). */
+export async function removeUserFolder(storage, userId) {
+  const paths = await listAllFiles(storage, userId);
+  for (let i = 0; i < paths.length; i += 1000) {
+    const { error } = await storage.remove(paths.slice(i, i + 1000));
+    if (error) throw error;
+  }
+  const left = await listAllFiles(storage, userId);
+  if (left.length) throw new Error(`사진 파일 ${left.length}개가 지워지지 않아 계정 삭제를 미룹니다`);
+  return paths.length;
+}
 
 export function addMonths(date, months) {
   const d = new Date(date);
@@ -132,15 +164,9 @@ async function main() {
       } else if (plan.action === 'delete') {
         console.log(`계정 삭제: ${who}`);
         if (!dryRun) {
-          // 사진 파일 → 계정 (기록 entries · user_activity 는 계정과 함께 지워진다: on delete cascade)
-          for (;;) {
-            const { data: files, error } = await sb.storage.from(BUCKET).list(u.id, { limit: 1000 });
-            if (error) throw error;
-            if (!files.length) break;
-            const { error: rmErr } = await sb.storage.from(BUCKET).remove(files.map((f) => `${u.id}/${f.name}`));
-            if (rmErr) throw rmErr;
-            if (files.length < 1000) break;
-          }
+          // 사진 폴더 전체(원본 + 썸네일) → 계정. 기록 · 비행 · 업적 · 대표 사진 행은 계정과 함께 지워진다 (on delete cascade)
+          const removed = await removeUserFolder(sb.storage.from(BUCKET), u.id);
+          console.log(`  사진 파일 ${removed}개 삭제`);
           const { error } = await sb.auth.admin.deleteUser(u.id);
           if (error) throw error;
         }

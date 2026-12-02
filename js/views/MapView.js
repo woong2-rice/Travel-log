@@ -6,6 +6,8 @@ import { SegmentedToggle, ProgressChip, CloseButton } from '../components/contro
 import { store, regionCounts, progress, ensureLoggedIn } from '../data/store.js';
 import { fetchRegionCovers, publicPhotoUrl } from '../data/api.js';
 import { loadThumb } from '../data/photos.js';
+import { searchRegions } from '../data/regionSearch.js';
+import { regionsOf } from '../data/regions.js';
 import { readHome, isKR, scopeLabels } from '../data/home.js';
 
 const SCOPE_KEY = 'travel-log-v2-scope';
@@ -34,14 +36,18 @@ function photoMap(scope, entries, maps, covers) {
   };
   const visited = new Set();
   const latest = new Map();
+  // 여행 하나에 지역이 여럿이면 그 여행 사진은 모든 지역의 대표 사진 후보다
   for (const e of entries) {
-    if (e.scope !== scope || e.status !== 'visited') continue;
-    const key = unitOfEntry(e);
-    if (!key) continue;
-    visited.add(key);
-    if (!e.photo) continue;
-    const cur = latest.get(key);
-    if (!cur || (e.startDate || '') >= (cur.startDate || '')) latest.set(key, e);
+    if (e.status !== 'visited') continue;
+    for (const r of regionsOf(e)) {
+      if (r.scope !== scope) continue;
+      const key = unitOfEntry(r);
+      if (!key) continue;
+      visited.add(key);
+      if (!e.photo) continue;
+      const cur = latest.get(key);
+      if (!cur || (e.startDate || '') >= (cur.startDate || '')) latest.set(key, e);
+    }
   }
   const provIds = (key) => maps.kr.filter((r) => provinceCoverKey(r.prov) === key).map((r) => r.id);
   const out = new Map();
@@ -125,16 +131,6 @@ export function MapView({ maps, regionSheet }) {
     h('button', { type: 'button', class: 'icon-btn', 'aria-label': '전체 보기', onClick: () => canvases[scope].reset() }, icon('reset')));
 
   // ---- 지역 찾기: 이름으로 국내·해외 지역을 바로 연다 (작은 섬나라·도시도 손가락으로 누르기 쉽게) ----
-  const index = [
-    ...maps.kr.map((r) => {
-      const l = maps.label('domestic', r.id);
-      // 검색어는 원래 이름·화면 이름·시도 모두에 맞춘다 ('수영구', '부산 수영', '팔달구')
-      const prov = r.prov || '';
-      const city = r.city ? `${r.city.replace(/(특별)?시$/, '')} ` : '';   // '광주 동구'도 찾게
-      return { scope: 'domestic', id: r.id, raw: r.name, find: `${r.name} | ${l.full} | ${prov} ${r.name} | ${prov} ${l.name} | ${city}${r.name}`, name: l.name, parent: l.parent };
-    }),
-    ...maps.world.map((r) => { const l = maps.label('world', r.id); return { scope: 'world', id: r.id, raw: r.name, find: r.name, name: l.name, parent: l.parent || '해외' }; }),
-  ];
   const searchInput = h('input', { class: 'input', type: 'search', placeholder: '지역이나 나라 이름', 'aria-label': '지역 찾기', autocomplete: 'off', enterkeyhint: 'search' });
   const results = h('ul', { class: 'map-search__results' });
   const searchPanel = h('div', { class: 'map-search', hidden: true }, searchInput, results);
@@ -144,14 +140,7 @@ export function MapView({ maps, regionSheet }) {
     searchBtn.setAttribute('aria-expanded', String(open));
     if (open) { searchInput.value = ''; results.replaceChildren(); searchInput.focus(); } else searchBtn.focus({ preventScroll: true });
   }
-  function matches(q) {
-    const t = q.trim().toLowerCase();
-    if (!t) return [];
-    return index
-      .filter((r) => r.find.toLowerCase().includes(t) || r.find.replace(/\s+/g, '').toLowerCase().includes(t.replace(/\s+/g, '')))
-      .sort((a, b) => Number(!a.raw.startsWith(t)) - Number(!b.raw.startsWith(t)) || a.name.length - b.name.length)
-      .slice(0, 8);
-  }
+  const matches = (q) => searchRegions(maps, q);
   function pick(r) { toggleSearch(false); showRegion(r.scope, r.id, r.raw); }
   searchInput.addEventListener('input', () => {
     const list = matches(searchInput.value);
@@ -202,8 +191,8 @@ export function MapView({ maps, regionSheet }) {
     return canvases[sc];
   }
 
-  function setScope(next) {
-    if (regionSheet.current) regionSheet.close();
+  function setScope(next, { keepSheet = false } = {}) {
+    if (regionSheet.current && !keepSheet) regionSheet.close();
     closePop();
     scope = next;
     toggle.set(next);
@@ -241,5 +230,12 @@ export function MapView({ maps, regionSheet }) {
 
   setScope(scope);
   store.subscribe(render);
-  return { el, showRegion, clearSelection: () => Object.values(canvases).forEach((c) => c.select(null)) };
+  /** 열린 기록 시트는 그대로 두고, 지도만 그 지역으로 (기록을 다른 지역으로 옮겼을 때) */
+  function selectRegion(sc, id) {
+    if (sc !== scope) setScope(sc, { keepSheet: true });
+    Object.values(canvases).forEach((c) => c.select(null, { focus: false }));
+    canvasFor(sc).select(id);
+  }
+
+  return { el, showRegion, selectRegion, clearSelection: () => Object.values(canvases).forEach((c) => c.select(null)) };
 }

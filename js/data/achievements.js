@@ -2,6 +2,7 @@
 // 정의는 data/achievements.json · data/country_groups.json, 불러오기와 저장은 achievementSync.js 가 맡는다.
 // 비행 업적(category: flight)은 flights 테이블 기록으로 센다: 횟수 · 거리(km) · 시간(분) · 공항 · 항공사 · 항공 동맹.
 import { estimateMin } from './flightData.js';
+import { regionsOf } from './regions.js';
 
 /** 숫자로 세는 비행 단위 (목록이 없다) */
 export const NUMERIC_UNITS = new Set(['flight', 'flight_km', 'flight_min']);
@@ -78,21 +79,24 @@ export function createEvaluator({ defs, groups, kr, world, home = null, airlines
         if (allianceOf.has(f.airline)) sets.alliance.add(allianceOf.get(f.airline));
       }
     }
+    // 여행 하나에 지역이 여럿이면(오사카 → 교토 → 나라) 지역마다 센다. 집합이라 같은 곳은 한 번만.
     for (const e of entries) {
       if (e.status !== 'visited') continue;
-      if (e.scope === 'world' || (e.scope === 'domestic' && !homeKR)) {
-        const country = e.scope === 'domestic' ? '대한민국' : countryById.get(e.regionId) || e.regionName;
-        if (!country || (!homeKR && country === home.name)) continue;     // 거주국 여행은 '국내'
-        sets.country.add(country);
-        const continent = continentByCountry.get(country);
-        if (continent) sets.continent.add(continent);
-      } else if (e.scope === 'domestic') {
-        const u = krById.get(e.regionId);
-        if (!u) continue;
-        sets.region.add(u.region);
-        sets.province.add(u.province);
-        sets.municipality.add(u.municipality);
-        if (u.metro) sets.metro.add(u.metro);
+      for (const r of regionsOf(e)) {
+        if (r.scope === 'world' || (r.scope === 'domestic' && !homeKR)) {
+          const country = r.scope === 'domestic' ? '대한민국' : countryById.get(r.regionId) || r.regionName;
+          if (!country || (!homeKR && country === home.name)) continue;     // 거주국 여행은 '국내'
+          sets.country.add(country);
+          const continent = continentByCountry.get(country);
+          if (continent) sets.continent.add(continent);
+        } else if (r.scope === 'domestic') {
+          const u = krById.get(r.regionId);
+          if (!u) continue;
+          sets.region.add(u.region);
+          sets.province.add(u.province);
+          sets.municipality.add(u.municipality);
+          if (u.metro) sets.metro.add(u.metro);
+        }
       }
     }
     return sets;

@@ -116,3 +116,27 @@
 @media (min-width: 900px) {
   .sheet { left: auto; right: 24px; margin: 0; width: 440px; }
 }
+
+/* ---- 여행의 지역 목록: 순서 번호 · 이름 · 간 날(선택) · ▲▼✕ (지도 '지역 찾기'와 같은 검색으로 더한다) ---- */
+.form__regions { display: grid; gap: 6px; }
+.form__region-item {
+  display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; grid-template-areas: "num name tools" "num date tools";
+  align-items: center; gap: 4px 8px; padding: 8px 4px 8px 10px;
+  background: var(--surface); border: 1px solid var(--control); border-radius: var(--r-control);
+}
+.form__region-num { grid-area: num; align-self: start; padding-top: 2px; font-size: 15px; color: var(--muted); }
+.form__region-name { grid-area: name; min-width: 0; font-weight: 600; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.form__region-date { grid-area: date; height: 32px; max-width: 168px; font-size: 13px; }
+.form__region-tools { grid-area: tools; display: flex; }
+.form__region-btn { width: 36px; height: 36px; }
+.form__region-btn .icon { width: 18px; height: 18px; }
+.form__region-btn:disabled { opacity: 0.3; cursor: default; }
+.form__region-add { justify-self: start; gap: 4px; }
+.form__region-add .icon { width: 18px; height: 18px; }
+.form__region-find { display: grid; gap: 6px; }
+.form__region-results { max-height: 240px; overflow-y: auto; }
+.form__region-note { margin-top: 2px; font-size: var(--fs-small); color: var(--muted); }
+
+/* 기록 창: 여러 지역 여행의 경로 */
+.rs-route strong { font-weight: 600; color: var(--ink); }
+.rs-route__sep { color: var(--faint); }

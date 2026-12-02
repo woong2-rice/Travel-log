@@ -2,11 +2,12 @@
 // 카드 = 정사각 썸네일(사진, 없으면 그 지역의 모양) + 지역명 + 기간. 누르면 지도에서 그 기록을 연다.
 import { h, icon } from '../lib/dom.js';
 import { RegionGlyph, RecordsSwitch } from '../components/controls.js';
+import { tripLabel } from '../data/regions.js';
 import { store, timelineGroups } from '../data/store.js';
 import { fmtRange, fmtStay, daysOf, STATUS_LABEL } from '../lib/format.js';
 
 export function TimelineView({ maps, onOpen }) {
-  const labelOf = (e) => maps.label(e.scope, e.regionId, e.regionName).full;   // 검색: '부산 수영구'로도 찾게
+  const labelOf = (e) => tripLabel(e, maps.label).all;   // 검색: '부산 수영구'로도, 여행의 어느 지역으로도 찾게
   let query = '';
   const summary = h('p', { class: 'view__sub' });
   const list = h('div', { class: 'tl' });
@@ -24,14 +25,14 @@ export function TimelineView({ maps, onOpen }) {
     list);
 
   function card(entry) {
-    const { name, parent } = maps.label(entry.scope, entry.regionId, entry.regionName);
+    const { name, parent, all, more } = tripLabel(entry, maps.label);       // '오사카부 외 2곳'
     const thumb = entry.photo
       ? h('img', { class: 'tl-card__img', src: entry.photo, alt: '', loading: 'lazy', decoding: 'async' })
       : RegionGlyph({ maps, scope: entry.scope, regionId: entry.regionId, size: 64, filled: entry.status === 'visited' });
     const meta = [fmtStay(entry), entry.companion].filter(Boolean).join(' · ');
     return h('li', { class: `tl-item${entry.status === 'planned' ? ' is-planned' : ''}` },
       h('button', {
-        type: 'button', class: 'tl-card',
+        type: 'button', class: 'tl-card', title: more ? all : null, 'aria-label': more ? `${all}, ${fmtRange(entry)}` : null,
         onClick: () => onOpen(entry.scope, entry.regionId, entry.regionName, { expandId: entry.id }),
       },
       h('span', { class: 'tl-card__thumb' }, thumb),
@@ -62,7 +63,7 @@ export function TimelineView({ maps, onOpen }) {
           h('span', { class: 'tl-wish__title' }, '언젠가 가고 싶은 곳'),
           h('span', { class: 'tl-year__count' }, `${wishes.length}곳`)),
         h('ul', { class: 'tl-wish__list' }, wishes.map((e) => {
-          const { name, parent } = maps.label(e.scope, e.regionId, e.regionName);
+          const { name, parent } = tripLabel(e, maps.label);
           return h('li', {}, h('button', {
             type: 'button', class: 'tl-wish__item',
             onClick: () => onOpen(e.scope, e.regionId, e.regionName, { expandId: e.id }),

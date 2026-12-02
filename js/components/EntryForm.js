@@ -1,11 +1,15 @@
 // 기록 추가 · 수정 폼.
 // 필수(상태, 날짜)는 처음부터 보이고, 동행 · 비용 · 사진 · 메모는 접어 둔다.
 // 접힌 제목 옆에는 지금 입력된 값이 짧게 보여서 펼치지 않아도 내용을 안다.
+// 맨 위 '지역'은 여행 하나의 지역 목록이다 (오사카 → 교토 → 나라): 추가 · 빼기 · ▲▼ 순서, 지역마다 간 날(선택).
+// 국내와 해외를 섞을 수 있고, 항공료 칸은 목록에 해외 지역이 있을 때만 보인다.
 import { h, icon, disclosure } from '../lib/dom.js';
 import { SegmentedToggle } from './controls.js';
 import { compressImage } from '../lib/image.js';
 import { TripFlightFields } from './TripFlights.js';
 import { COST_KEYS, COST_LABEL, fmtInt, fmtWon, todayIso } from '../lib/format.js';
+import { searchRegions } from '../data/regionSearch.js';
+import { regionsOf } from '../data/regions.js';
 
 const STATUS_OPTIONS = [
   { value: 'visited', label: '다녀왔어요' },
@@ -15,14 +19,109 @@ const STATUS_OPTIONS = [
 
 const digits = (v) => Number(String(v).replace(/[^\d]/g, '')) || 0;
 
-export function EntryForm({ scope, regionId, regionName, displayName = regionName, entry = null, linkedFlights = null, suggestions = [], onSubmit, onCancel }) {
+export function EntryForm({
+  scope, regionId, regionName, displayName = regionName, entry = null, linkedFlights = null, suggestions = [],
+  maps = null, onSubmit, onCancel,
+}) {
   let status = entry?.status || 'visited';
+  let dropFlightCostOk = false;                               // 해외 지역을 모두 빼며 항공료를 버려도 되는지 한 번 물었나
   let photoBlob = null;
   let photoUrl = entry?.photo || null;
   let removePhoto = false;
 
   // ---- 비행: 가는 편 + 돌아오는 편을 여행 날짜에 맞춰 함께 남긴다. 고칠 때는 연결된 비행을 채워 둔다 ----
   const flightBox = TripFlightFields({ linked: linkedFlights });
+
+  // ---- 지역: 여행 하나에 여러 곳. 지도의 '지역 찾기'와 같은 검색으로 더한다 ----
+  const initialRegions = entry ? regionsOf(entry) : [{ scope, regionId, regionName, visitDate: null }];
+  let regions = initialRegions.map((r) => ({ ...r }));
+  const sameList = (x, y) => x.length === y.length && x.every((r, i) => r.scope === y[i].scope && r.regionId === y[i].regionId);
+  const fullName = (r) => (maps ? maps.label(r.scope, r.regionId, r.regionName).full : r.regionName);
+  const hasWorld = () => regions.some((r) => r.scope === 'world');
+
+  const regionList = h('ol', { class: 'form__regions', 'aria-label': '이 여행의 지역 (순서대로)' });
+  const regionNote = h('p', { class: 'form__region-note', role: 'status', hidden: true });
+  const addBtn = h('button', { type: 'button', class: 'btn btn--text form__region-add', 'aria-expanded': 'false', 'aria-controls': 'f-region-find' }, icon('plus'), '지역 추가');
+  const finderInput = h('input', {
+    class: 'input', type: 'search', id: 'f-region', placeholder: '더할 지역이나 나라 이름', autocomplete: 'off', enterkeyhint: 'search',
+    'aria-label': '더할 지역 찾기',
+  });
+  const finderList = h('ul', { class: 'map-search__results form__region-results' });
+  const finder = h('div', { class: 'form__region-find', id: 'f-region-find', hidden: true }, finderInput, finderList);
+
+  function renderRegions(focus = null) {
+    regionList.replaceChildren(...regions.map((r, i) => {
+      const name = fullName(r);
+      const date = h('input', {
+        class: 'input form__region-date', type: 'date', value: r.visitDate || '', 'aria-label': `${name}에 간 날 (선택)`,
+      });
+      date.addEventListener('change', () => { regions[i].visitDate = date.value || null; });
+      const tool = (act, iconName, label, disabled, fn) => h('button', {
+        type: 'button', class: 'icon-btn form__region-btn', 'data-act': act, 'aria-label': label, disabled, onClick: fn,
+      }, icon(iconName));
+      return h('li', { class: 'form__region-item' },
+        h('span', { class: 'form__region-num num', 'aria-hidden': 'true' }, i + 1),
+        h('span', { class: 'form__region-name' }, name),
+        date,
+        h('span', { class: 'form__region-tools' },
+          tool('up', 'up', `${name} 앞으로`, i === 0, () => move(i, -1)),
+          tool('down', 'down', `${name} 뒤로`, i === regions.length - 1, () => move(i, 1)),
+          tool('remove', 'close', `${name} 빼기`, regions.length === 1, () => removeAt(i))));
+    }));
+    if (focus) {
+      // 맨 앞/뒤로 가서 그 버튼이 꺼졌으면 같은 줄의 다른 버튼으로 (키보드 위치를 잃지 않게)
+      const item = regionList.children[focus.index];
+      (item?.querySelector(`[data-act="${focus.act}"]:not([disabled])`) || item?.querySelector('button:not([disabled])'))?.focus();
+    }
+    const changed = entry && !sameList(regions, initialRegions);
+    regionNote.hidden = !changed;
+    regionNote.textContent = changed ? `저장하면 이 여행의 지역이 ${regions.map(fullName).join(' → ')}(으)로 바뀌어요. 지도 · 연표 · 통계도 함께 바뀌어요.` : '';
+    dropFlightCostOk = false;
+    syncFlightCost?.();
+  }
+  function move(i, d) {
+    const j = i + d;
+    [regions[i], regions[j]] = [regions[j], regions[i]];
+    renderRegions({ index: j, act: d < 0 ? 'up' : 'down' });
+  }
+  function removeAt(i) {
+    regions.splice(i, 1);
+    renderRegions({ index: Math.min(i, regions.length - 1), act: 'remove' });
+    if (!regionList.contains(document.activeElement)) addBtn.focus();
+  }
+  const openFinder = (open) => {
+    finder.hidden = !open;
+    addBtn.setAttribute('aria-expanded', String(open));
+    if (open) { finderInput.value = ''; finderList.replaceChildren(); finderInput.focus(); }
+  };
+  addBtn.addEventListener('click', () => openFinder(finder.hidden));
+  const choose = (r) => {
+    if (regions.some((x) => x.scope === r.scope && x.regionId === r.id)) {
+      finderList.replaceChildren(h('li', { class: 'map-search__none' }, `${r.full}은(는) 이미 들어 있어요.`));
+      return;
+    }
+    regions.push({ scope: r.scope, regionId: r.id, regionName: r.raw, visitDate: null });
+    openFinder(false);
+    renderRegions();
+    addBtn.focus();
+  };
+  finderInput.addEventListener('input', () => {
+    const found = maps ? searchRegions(maps, finderInput.value) : [];
+    finderList.replaceChildren(...(found.length || !finderInput.value.trim()
+      ? found.map((r) => h('li', {}, h('button', { type: 'button', class: 'map-search__item', onClick: () => choose(r) },
+        h('span', {}, r.name), h('span', { class: 'map-search__parent' }, r.parent))))
+      : [h('li', { class: 'map-search__none' }, '맞는 지역이 없어요.')]));
+  });
+  finderInput.addEventListener('keydown', (ev) => {
+    if (ev.key === 'Enter') { ev.preventDefault(); const first = maps && searchRegions(maps, finderInput.value)[0]; if (first) choose(first); }
+    if (ev.key === 'Escape') { ev.stopPropagation(); openFinder(false); addBtn.focus(); }
+  });
+  const regionBox = h('div', { class: 'field form__region' },
+    h('span', { class: 'field__label', id: 'f-regions-label' }, '지역'),
+    regionList,
+    maps ? addBtn : null, maps ? finder : null,
+    regionNote);
+  let syncFlightCost = null;        // 비용 칸을 만든 뒤 채운다
 
   // ---- 필수: 상태 + 날짜 ----
   const statusToggle = SegmentedToggle({
@@ -61,19 +160,25 @@ export function EntryForm({ scope, regionId, regionName, displayName = regionNam
   companion.addEventListener('input', syncCompanion);
 
   // ---- 비용 ----
-  const costKeys = scope === 'world' ? COST_KEYS : COST_KEYS.filter((k) => k !== 'flight');   // 항공료는 해외만
+  const costKeys = COST_KEYS;                                     // 항공료 칸은 해외 지역이 있을 때만 보인다
+  const shownCostKeys = () => (hasWorld() ? COST_KEYS : COST_KEYS.filter((k) => k !== 'flight'));
   const costInputs = Object.fromEntries(costKeys.map((k) => [k, h('input', {
     class: 'input num', id: `f-cost-${k}`, inputmode: 'numeric', autocomplete: 'off', placeholder: '0',
     value: entry?.costs?.[k] ? fmtInt(entry.costs[k]) : '',
   })]));
   const costTotalEl = h('span', { class: 'num' });
   const costBox = disclosure({ title: '비용', className: 'form__more' },
-    h('div', { class: 'form__costs' }, costKeys.map((k) => h('label', { class: 'field field--cost', for: `f-cost-${k}` },
+    h('div', { class: 'form__costs' }, costKeys.map((k) => h('label', { class: 'field field--cost', for: `f-cost-${k}`, 'data-cost': k },
       h('span', { class: 'field__label' }, COST_LABEL[k]),
       h('span', { class: 'input-unit' }, costInputs[k], h('span', { class: 'input-unit__suffix', 'aria-hidden': 'true' }, '원'))))),
     h('p', { class: 'form__total' }, '합계 ', costTotalEl));
+  syncFlightCost = () => {
+    const flightField = costBox.querySelector('[data-cost="flight"]');
+    if (flightField) flightField.hidden = !hasWorld();
+    syncCost();
+  };
   function syncCost() {
-    const total = costKeys.reduce((s2, k) => s2 + digits(costInputs[k].value), 0);
+    const total = shownCostKeys().reduce((s2, k) => s2 + digits(costInputs[k].value), 0);
     costTotalEl.textContent = fmtWon(total);
     costBox.setPreview(total ? fmtWon(total) : '');
   }
@@ -129,6 +234,7 @@ export function EntryForm({ scope, regionId, regionName, displayName = regionNam
 
   const form = h('form', { class: 'entry-form', novalidate: true, 'aria-label': `${displayName} 기록 ${entry ? '수정' : '추가'}` },
     h('div', { class: 'form__essentials' },
+      regionBox,
       h('div', { class: 'field' }, h('span', { class: 'field__label', id: 'f-status-label' }, '상태'), statusToggle),
       dates),
     h('div', { class: 'form__group' }, scope === 'world' ? flightBox?.el : null, companionBox, costBox, photoBox, memoBox, scope === 'world' ? null : flightBox?.el),
@@ -148,8 +254,19 @@ export function EntryForm({ scope, regionId, regionName, displayName = regionNam
     const trip = status === 'wishlist' ? { flights: [], removed: [] } : flightBox.collect(start.value, end.value || start.value);
     if (trip.error) { showError(trip.error); flightBox.el.open = true; flightBox.el.scrollIntoView({ block: 'center' }); return; }
     const costs = Object.fromEntries(COST_KEYS.map((k) => [k, costInputs[k] ? digits(costInputs[k].value) : 0]));
+    // 해외 지역을 모두 빼면 항공료 칸이 없어진다: 적어 둔 금액이 있으면 한 번 묻고, 다시 누르면 비우고 저장
+    if (!hasWorld() && costs.flight) {
+      if (!dropFlightCostOk) {
+        dropFlightCostOk = true;
+        showError(`해외 지역이 없으면 항공료 칸이 없어서 적어 둔 항공료 ${fmtWon(costs.flight)}은 지워져요. 그래도 저장하려면 '${submitLabel}'을 한 번 더 눌러 주세요.`);
+        return;
+      }
+      costs.flight = 0;
+    }
+    const [first] = regions;
     const draft = {
-      scope, regionId, regionName, status,
+      scope: first.scope, regionId: first.regionId, regionName: first.regionName,
+      regions: regions.map((r) => ({ ...r })), status,
       startDate: status === 'wishlist' ? null : start.value,
       endDate: status === 'wishlist' ? null : (end.value || start.value),
       companion: companion.value.split(',').map((t) => t.trim()).filter(Boolean).join(', '),
@@ -167,7 +284,7 @@ export function EntryForm({ scope, regionId, regionName, displayName = regionNam
     }
   });
 
-  syncCompanion(); syncCost(); syncPhoto(); syncMemo();
+  renderRegions(); syncCompanion(); syncPhoto(); syncMemo();
   form.focusFirst = () => start.focus({ preventScroll: true });
   return form;
 }

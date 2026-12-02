@@ -39,6 +39,16 @@ export const SAMPLE_ENTRIES = [
   e(27, 'world', 'thailand-northern', '북부 · 태국', 'planned', '2027-02-10', '2027-02-14', '민수', {}, { place: '치앙마이' }),
   e(28, 'world', 'france-ledefrance', '일드프랑스 · 프랑스', 'wishlist', null, null, ''),
   e(29, 'domestic', '47940', '울릉군', 'wishlist', null, null, ''),
+  // 여러 지역 여행 예시: 오사카 → 교토 → 나라 (첫 지역이 여행의 대표, 지역마다 간 날은 선택)
+  {
+    ...e(30, 'world', 'jpn-1852', '오사카부 · 일본', 'visited', '2025-04-03', '2025-04-07', '가족',
+      { flight: 520000, lodging: 610000, transport: 98000, food: 340000 }, { note: '벚꽃이 한창일 때' }),
+    regions: [
+      { scope: 'world', regionId: 'jpn-1852', regionName: '오사카부 · 일본', visitDate: '2025-04-03' },
+      { scope: 'world', regionId: 'jpn-1850', regionName: '교토부 · 일본', visitDate: '2025-04-05' },
+      { scope: 'world', regionId: 'jpn-1851', regionName: '나라현 · 일본', visitDate: '2025-04-06' },
+    ],
+  },
 ];
 
 // 예시 비행 기록 — 위 해외 여행(후쿠오카 · 다낭 · 사가)과 날짜를 맞췄다. 거리는 하버사인 값.

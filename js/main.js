@@ -39,7 +39,11 @@ async function start() {
   }
 
   let mapView = null;
-  const regionSheet = createRegionSheet({ maps, toast, onClose: () => mapView?.clearSelection() });
+  const regionSheet = createRegionSheet({
+    maps, toast,
+    onClose: () => mapView?.clearSelection(),
+    onMoved: (scope, id) => mapView?.selectRegion(scope, id),     // 기록을 다른 지역으로 옮기면 지도도 그 지역으로
+  });
   mapView = MapView({ maps, regionSheet });
   const flightSheet = createFlightSheet({ maps, toast });
   const views = {

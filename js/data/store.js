@@ -7,6 +7,7 @@ import { loadMaps } from './maps.js';
 import { estimateMin } from './flightData.js';
 import { makeThumbnail } from '../lib/image.js';
 import { readHome, writeHome, isValidHome, homeInfo } from './home.js';
+import { regionsOf, hasRegion, withRegions } from './regions.js';
 import { costTotal, daysOf, companionsOf, COST_KEYS, todayIso } from '../lib/format.js';
 
 const state = {
@@ -67,9 +68,24 @@ async function migrateRegions(entries, userId) {
   let maps;
   try { maps = await loadMaps(); } catch { return entries; }
   const moved = [];
-  const out = entries.map((e) => { const m = maps.migrate(e); if (m) moved.push(m); return m || e; });
+  const out = entries.map((e) => {
+    let changed = false;
+    const regions = regionsOf(e).map((r) => {
+      const m = maps.migrate({ ...e, scope: r.scope, regionId: r.regionId, regionName: r.regionName });
+      if (!m) return r;
+      changed = true;
+      return { ...r, regionId: m.regionId, regionName: m.regionName };
+    });
+    if (!changed) return e;
+    const next = withRegions(e, regions);
+    moved.push(next);
+    return next;
+  });
   if (moved.length) {
-    Promise.allSettled(moved.map((e) => api.updateEntry(e.id, e, userId)))
+    Promise.allSettled(moved.map(async (e) => {
+      await api.updateEntry(e.id, e, userId);
+      if (e.regions.length > 1) await api.saveTripRegions(e.id, e.regions);
+    }))
       .then((rs) => console.info(`[여행 기록장] 행정구역 개편 반영: 기록 ${rs.filter((r) => r.status === 'fulfilled').length}/${moved.length}건 새 지역으로 옮김`));
   }
   return out;
@@ -101,10 +117,16 @@ function assertCloud() {
 }
 
 // ---------------------------------------------------------------- 기록 변경
-/** draft: 기록 필드 전체, photoBlob: 새 사진, removePhoto: 사진 빼기, id: 수정할 기록 id */
+/**
+ * draft: 기록 필드 전체 (draft.regions: 여행의 지역 목록, 없으면 draft 의 지역 하나),
+ * photoBlob: 새 사진, removePhoto: 사진 빼기, id: 수정할 기록 id
+ */
 export async function saveEntry(draft, { photoBlob = null, removePhoto = false, id = null } = {}) {
   const prev = id ? state.entries.find((x) => x.id === id) : null;
-  const entry = { ...draft, photo: removePhoto ? null : (prev?.photo || null) };
+  const entry = withRegions({ ...draft, photo: removePhoto ? null : (prev?.photo || null) }, draft.regions);
+  if (entry.regions.length > 1 && !api.tripRegionsReady()) {
+    throw new Error('여러 지역을 저장하려면 Supabase 에서 supabase/trip_regions.sql 을 먼저 실행해야 해요.');
+  }
 
   assertCloud();
   const uid = state.user.id;
@@ -112,8 +134,19 @@ export async function saveEntry(draft, { photoBlob = null, removePhoto = false, 
     const thumb = await makeThumbnail(photoBlob).catch(() => null);   // 지도 사진 모드용 512px
     entry.photo = await api.uploadPhoto(photoBlob, uid, thumb);
   }
-  const saved = id ? await api.updateEntry(id, entry, uid) : await api.insertEntry(entry, uid);
-  if (prev?.photo && prev.photo !== saved.photo) await api.deletePhoto(prev.photo);
+  const row = id ? await api.updateEntry(id, entry, uid) : await api.insertEntry(entry, uid);
+  if (prev?.photo && prev.photo !== row.photo) await api.deletePhoto(prev.photo);
+  // 지역 목록: 여행 행을 저장한 뒤 한 번에 (DB 함수 save_trip_regions — 반만 저장되는 일이 없다)
+  let saved = withRegions(row, entry.regions);
+  if (api.tripRegionsReady()) {
+    try {
+      await api.saveTripRegions(row.id, entry.regions);
+    } catch (err) {
+      saved = withRegions(row, [regionsOf(row)[0]]);     // 첫 지역은 여행 행에 저장됐다
+      replaceOrAdd(saved, id);
+      throw new Error(`여행은 저장했지만 지역 목록을 저장하지 못했어요. 다시 저장해 주세요. (${err.message || err})`);
+    }
+  }
   replaceOrAdd(saved, id);
   return saved;
 }
@@ -178,29 +211,32 @@ export async function removeFlight(id) {
 // ---------------------------------------------------------------- selector
 const byDateDesc = (a, b) => (b.startDate || '').localeCompare(a.startDate || '');
 
-/** 지역별 상태 개수: Map(regionId → { visited, planned, wishlist }) */
+/** 그 범위(국내/해외)의 지역들: [{ e, r }] — 여행마다 들른 지역을 하나씩 (한 여행에 같은 지역은 한 번뿐) */
+const stopsIn = (entries, scope) => entries.flatMap((e) => regionsOf(e).filter((r) => r.scope === scope).map((r) => ({ e, r })));
+
+/** 지역별 상태 개수: Map(regionId → { visited, planned, wishlist }). 여러 지역 여행은 지역마다 센다 */
 export function regionCounts(entries, scope) {
   const map = new Map();
-  for (const e of entries) {
-    if (e.scope !== scope) continue;
-    const c = map.get(e.regionId) || { visited: 0, planned: 0, wishlist: 0 };
+  for (const { e, r } of stopsIn(entries, scope)) {
+    const c = map.get(r.regionId) || { visited: 0, planned: 0, wishlist: 0 };
     c[e.status] = (c[e.status] || 0) + 1;
-    map.set(e.regionId, c);
+    map.set(r.regionId, c);
   }
   return map;
 }
 
-/** 진행률: 국내는 시/군/구, 해외는 나라 단위 */
+/** 진행률: 국내는 시/군/구, 해외는 나라 단위 (중복 없이) */
 export function progress(entries, scope, maps) {
-  const visited = entries.filter((e) => e.scope === scope && e.status === 'visited');
+  const stops = stopsIn(entries.filter((e) => e.status === 'visited'), scope);
   const done = scope === 'world'
-    ? new Set(visited.map((e) => maps.countryOf(e.regionId) || e.regionName)).size
-    : new Set(visited.map((e) => e.regionId)).size;
+    ? new Set(stops.map(({ r }) => maps.countryOf(r.regionId) || r.regionName)).size
+    : new Set(stops.map(({ r }) => r.regionId)).size;
   return { done, total: maps.totals[scope] };
 }
 
+/** 그 지역을 지난 여행들 (최신순) */
 export function entriesForRegion(entries, scope, regionId) {
-  return entries.filter((e) => e.scope === scope && e.regionId === regionId).sort(byDateDesc);
+  return entries.filter((e) => hasRegion(e, scope, regionId)).sort(byDateDesc);
 }
 
 /** 이전에 쓴 동행 이름 (자주 쓴 순) — 입력 칩 추천용 */
@@ -215,7 +251,7 @@ export function timelineGroups(entries, query = '', labelOf = () => '') {
   const q = query.trim().toLowerCase();
   const list = entries
     .filter((e) => e.status !== 'wishlist' && e.startDate)
-    .filter((e) => !q || `${e.regionName} ${labelOf(e)} ${e.companion} ${e.place}`.toLowerCase().includes(q))
+    .filter((e) => !q || `${regionsOf(e).map((r) => r.regionName).join(' ')} ${labelOf(e)} ${e.companion} ${e.place}`.toLowerCase().includes(q))
     .sort(byDateDesc);
   const groups = new Map();
   for (const e of list) {
@@ -228,13 +264,14 @@ export function timelineGroups(entries, query = '', labelOf = () => '') {
 
 /**
  * 거주 국가 기준 국내/해외 가르기. home = homeInfo(...)
- *   KR: 국내 = 국내 지도 기록 (지금까지와 같다)   그 밖: 국내 = 세계 지도에서 그 나라 지역의 기록
- * countryOf(e): 해외 기록이 가리키는 나라 이름 (국내 지도 기록은 '대한민국')
+ *   KR: 국내 = 국내 지도 지역 (지금까지와 같다)   그 밖: 국내 = 세계 지도에서 그 나라 지역
+ *   isDomesticStop(r): 지역 하나가 국내인가 · isDomestic(e): 여행이 국내인가 — 여행은 첫 지역으로 가른다(국내 · 해외를 섞은 여행)
+ *   countryOf(r): 지역이 가리키는 나라 이름 (국내 지도 지역은 '대한민국')
  */
 export function homeSplit(maps, home) {
-  const countryOfEntry = (e) => (e.scope === 'domestic' ? '대한민국' : maps.countryOf(e.regionId) || e.regionName);
-  const isDomestic = home.kr ? (e) => e.scope === 'domestic' : (e) => e.scope === 'world' && countryOfEntry(e) === home.name;
-  return { isDomestic, countryOf: countryOfEntry };
+  const countryOf = (r) => (r.scope === 'domestic' ? '대한민국' : maps.countryOf(r.regionId) || r.regionName);
+  const isDomesticStop = home.kr ? (r) => r.scope === 'domestic' : (r) => r.scope === 'world' && countryOf(r) === home.name;
+  return { isDomesticStop, isDomestic: (e) => isDomesticStop(regionsOf(e)[0]), countryOf };
 }
 
 /** 분석 화면의 모든 숫자. 합계는 항목에서만 계산한다. homeIso: 거주 국가 (기본: 지금 설정) */
@@ -254,14 +291,18 @@ export function computeStats(entries, maps, homeIso = state.home) {
   visited.forEach((e) => companionsOf(e).forEach((n) => companionCounts.set(n, (companionCounts.get(n) || 0) + 1)));
   const companions = [...companionCounts.entries()].sort((a, b) => b[1] - a[1]);
 
+  // 지역별 방문 수: 여러 지역 여행은 지역마다 한 번씩
   const regionVisits = new Map();
-  visited.forEach((e) => {
-    const key = `${e.scope}:${e.regionId}`;
-    const cur = regionVisits.get(key) || { scope: e.scope, regionId: e.regionId, regionName: e.regionName, count: 0, last: '' };
+  visited.forEach((e) => regionsOf(e).forEach((r) => {
+    const key = `${r.scope}:${r.regionId}`;
+    const cur = regionVisits.get(key) || { scope: r.scope, regionId: r.regionId, regionName: r.regionName, count: 0, last: '' };
     cur.count += 1;
     if ((e.startDate || '') > cur.last) cur.last = e.startDate;
     regionVisits.set(key, cur);
-  });
+  }));
+  // 국내로 들른 지역 (여행이 해외여도, 섞인 여행의 국내 지역은 여기에) — 중복 없이
+  const allStops = visited.flatMap((e) => regionsOf(e).map((r) => ({ e, r })));
+  const domesticStops = allStops.filter(({ r }) => split.isDomesticStop(r));
   const topRegions = [...regionVisits.values()].sort((a, b) => b.count - a.count || b.last.localeCompare(a.last));
 
   const years = new Map();
@@ -275,7 +316,7 @@ export function computeStats(entries, maps, homeIso = state.home) {
 
   // 시·도별 진행률 (국내)
   const provinceDone = new Map();
-  new Set(domestic.map((e) => e.regionId)).forEach((id) => {
+  new Set(domesticStops.filter(({ r }) => r.scope === 'domestic').map(({ r }) => r.regionId)).forEach((id) => {
     const p = maps.provinceOf(id);
     if (!p) return;
     provinceDone.set(p, (provinceDone.get(p) || 0) + 1);
@@ -296,15 +337,19 @@ export function computeStats(entries, maps, homeIso = state.home) {
       perDay: costedDays ? spent / costedDays : 0,
     };
   };
+  // 많이 간 나라: 여행마다 그 여행에서 들른 해외 나라를 한 번씩 (한 여행에 같은 나라 여러 지역이어도 1)
   const countryCounts = new Map();
-  world.forEach((e) => { const c = split.countryOf(e); countryCounts.set(c, (countryCounts.get(c) || 0) + 1); });
+  visited.forEach((e) => {
+    new Set(regionsOf(e).filter((r) => !split.isDomesticStop(r)).map(split.countryOf))
+      .forEach((c) => countryCounts.set(c, (countryCounts.get(c) || 0) + 1));
+  });
   const countries = [...countryCounts.entries()].sort((a, b) => b[1] - a[1]);
   const recent = [...visited].sort(byDateDesc)[0] || null;
 
   // 한국 거주면 지도 기준 진행률 그대로. 아니면 국내 = 그 나라 지역 수, 해외 = 거주국을 뺀 나라 수
   const homeRegions = home.kr ? 0 : maps.world.filter((r) => maps.countryOf(r.id) === home.name).length;
   const domesticProgress = home.kr ? progress(entries, 'domestic', maps)
-    : { done: new Set(domestic.map((e) => e.regionId)).size, total: Math.max(homeRegions, 1) };
+    : { done: new Set(domesticStops.map(({ r }) => r.regionId)).size, total: Math.max(homeRegions, 1) };
   const worldProgress = home.kr ? progress(entries, 'world', maps)
     : { done: countryCounts.size, total: maps.totals.world - 1 };
 
@@ -361,7 +406,8 @@ export function linkedFlights(entry, flights) {
 
 /** 그 나라에 다녀온 기록이 지도에 있는가 (해외 지도, 나라 단위) */
 export function countryVisited(entries, country, maps) {
-  return entries.some((e) => e.scope === 'world' && e.status === 'visited' && (maps.countryOf(e.regionId) || e.regionName) === country);
+  return entries.some((e) => e.status === 'visited'
+    && regionsOf(e).some((r) => r.scope === 'world' && (maps.countryOf(r.regionId) || r.regionName) === country));
 }
 
 /**

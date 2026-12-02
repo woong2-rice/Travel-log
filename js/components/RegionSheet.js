@@ -5,12 +5,14 @@ import { createBottomSheet } from './BottomSheet.js';
 import { PhotoSlider } from './PhotoSlider.js';
 import { EntryForm } from './EntryForm.js';
 import { RegionGlyph, CloseButton } from './controls.js';
+import { regionsOf, hasRegion } from '../data/regions.js';
 import { store, entriesForRegion, knownCompanions, saveEntry, saveFlight, removeFlight, removeEntry, markVisited, ensureLoggedIn, linkedFlights } from '../data/store.js';
 import {
   fmtRange, fmtStay, fmtDate, fmtWon, costTotal, STATUS_LABEL, COST_KEYS, COST_LABEL,
 } from '../lib/format.js';
 
-export function createRegionSheet({ maps, toast, onClose }) {
+// onMoved(scope, regionId): 기록을 다른 지역으로 옮겨 저장했을 때 — 지도가 새 지역을 선택해 보여준다
+export function createRegionSheet({ maps, toast, onClose, onMoved }) {
   const sheet = createBottomSheet({ label: '지역 기록', onClose: () => onClose?.() });
   let current = null;          // { scope, regionId, regionName }
   let mode = 'view';           // 'view' | 'form'
@@ -53,6 +55,15 @@ export function createRegionSheet({ maps, toast, onClose }) {
   function recordItem(entry) {
     const total = costTotal(entry);
     const rows = [];
+    // 여러 지역 여행: 들른 순서대로 (간 날을 적었으면 함께), 지금 보고 있는 지역은 굵게
+    const stops = regionsOf(entry);
+    if (stops.length > 1) {
+      rows.push(['경로', h('span', { class: 'rs-route' }, stops.map((r, i) => [
+        i ? h('span', { class: 'rs-route__sep', 'aria-hidden': 'true' }, ' → ') : null,
+        h(r.scope === current.scope && r.regionId === current.regionId ? 'strong' : 'span', {},
+          maps.label(r.scope, r.regionId, r.regionName).full, r.visitDate ? h('span', { class: 'rs-sub' }, ` ${fmtDate(r.visitDate)}`) : null),
+      ]))]);
+    }
     if (entry.companion) rows.push(['동행', entry.companion]);
     if (entry.place) rows.push(['세부 장소', entry.place]);
     if (total) {
@@ -127,6 +138,7 @@ export function createRegionSheet({ maps, toast, onClose }) {
     const form = EntryForm({
       scope: current.scope, regionId: current.regionId, regionName: current.regionName,
       displayName: maps.label(current.scope, current.regionId).full, entry: editing,
+      maps,                                             // 지역 목록: 더하기 · 빼기 · 순서 (새 기록은 고른 지역 하나로 시작)
       suggestions: knownCompanions(store.get().entries),
       onCancel: () => (list.length ? backToView() : sheet.close()),
       linkedFlights: editing ? linkedFlights(editing, store.get().flights) : null,
@@ -143,7 +155,14 @@ export function createRegionSheet({ maps, toast, onClose }) {
         else if (editing) toast.show(total ? `수정했어요. 비행 ${total}건도 함께 고쳤어요.` : '수정했어요.');
         else toast.show(flown ? `여행과 비행 ${flown}건을 저장했어요.` : '저장했어요.');
         expanded = new Set([saved.id]);
+        // 보고 있던 지역이 여행에서 빠졌으면 시트를 여행의 첫 지역으로 (지도 · 연표 · 통계는 store 가 바뀌어 저절로 다시 계산된다)
+        const moved = !hasRegion(saved, current.scope, current.regionId);
+        if (moved) {
+          current = { scope: saved.scope, regionId: saved.regionId, regionName: saved.regionName };
+          toast.show(`${maps.label(saved.scope, saved.regionId, saved.regionName).full}(으)로 옮겼어요.`);
+        }
         backToView();
+        if (moved) onMoved?.(saved.scope, saved.regionId);
       },
     });
     sheet.body.replaceChildren(header(list),

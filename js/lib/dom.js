@@ -52,6 +52,8 @@ const ICONS = {
   settings: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4',
   close: 'M6 6l12 12M18 6 6 18',
   check: 'm5.5 12.5 4 4 9-9.5',
+  up: 'm6 14.5 6-6 6 6',
+  down: 'm6 9.5 6 6 6-6',
   plus: 'M12 5v14M5 12h14',
   minus: 'M5 12h14',
   chevron: 'm9 6 6 6-6 6',

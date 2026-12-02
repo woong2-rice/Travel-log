@@ -3,6 +3,7 @@
 import { h } from '../lib/dom.js';
 import { ColumnChart, ShareBar, BarList, ProgressRows } from '../charts/charts.js';
 import { RegionGlyph } from '../components/controls.js';
+import { tripLabel } from '../data/regions.js';
 import { store, computeStats } from '../data/store.js';
 import { wonParts, fmtInt, pct, fmtDate, COST_KEYS, COST_LABEL, fmtRange } from '../lib/format.js';
 
@@ -30,7 +31,7 @@ export function AnalyticsView({ maps }) {
     let text = `올해 ${thisY}번 떠났어요`;
     if (lastY !== undefined) text += thisY === lastY ? ', 작년과 같아요.' : `, 작년보다 ${Math.abs(thisY - lastY)}번 ${thisY > lastY ? '많아요' : '적어요'}.`;
     else text += '.';
-    if (next) text += ` 다음은 ${fmtDate(next.startDate)} ${maps.label(next.scope, next.regionId, next.regionName).name}.`;
+    if (next) text += ` 다음은 ${fmtDate(next.startDate)} ${tripLabel(next, maps.label).name}.`;
     return text;
   }
 
@@ -102,7 +103,7 @@ export function AnalyticsView({ maps }) {
           BarList({ unit: '번', rows: s.countries.slice(0, 5).map(([name, n]) => ({ label: name, value: n })) }))
         : null,
       s.recent ? h('p', { class: 'cmp__recent' }, '가장 최근 여행 ',
-        h('strong', {}, maps.label(s.recent.scope, s.recent.regionId, s.recent.regionName).name), ' ', h('span', { class: 'num' }, fmtRange(s.recent))) : null);
+        h('strong', {}, tripLabel(s.recent, maps.label).name), ' ', h('span', { class: 'num' }, fmtRange(s.recent))) : null);
 
     // 시·도 진행률은 한국 지도 데이터라 거주 국가가 대한민국일 때만
     const provinces = s.home.kr ? panel('provinces', '시·도별로 칠한 정도', `해외는 ${s.worldProgress.done}개 나라`,
@@ -110,10 +111,10 @@ export function AnalyticsView({ maps }) {
 
     const nextRows = [
       ...s.planned.slice(0, 4).map((e) => h('li', {},
-        h('span', { class: 'next-list__name' }, maps.label(e.scope, e.regionId, e.regionName).name),
+        h('span', { class: 'next-list__name' }, tripLabel(e, maps.label).name),
         h('span', { class: 'num next-list__date' }, fmtRange(e)))),
       ...s.wishlist.slice(0, 5 - Math.min(4, s.planned.length)).map((e) => h('li', {},
-        h('span', { class: 'next-list__name' }, maps.label(e.scope, e.regionId, e.regionName).name),
+        h('span', { class: 'next-list__name' }, tripLabel(e, maps.label).name),
         h('span', { class: 'tag tag--wishlist' }, '가고 싶어요'))),
     ];
     const next = nextRows.length
