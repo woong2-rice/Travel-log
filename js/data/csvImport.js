@@ -1,5 +1,6 @@
 // CSV → 기록. 'CSV 내려받기'로 받은 파일을 그대로 다시 올릴 수 있고,
 // 같은 열 이름을 쓴 엑셀 파일이나 예전 버전에서 받은 CSV(지역ID 열 없음)도 받는다.
+// 여러 지역 여행: '경로ID' 열(domestic:11140|world:jpn-1852)이 있으면 그대로, 없으면 '지역' 열의 'A > B > C'를 이름으로 찾는다.
 //
 // 결과는 바로 저장하지 않고 '계획'으로 돌려준다 → 화면에서 미리 보여주고 확인을 받은 뒤 저장.
 //   { ready: [기록…], duplicates: n, skipped: [{ line, reason }] }
@@ -14,6 +15,7 @@ const COLUMNS = {
   status: ['상태'],
   region: ['지역', '지역명'],
   regionId: ['지역ID', '지역id', '지역 ID'],
+  routeIds: ['경로ID', '경로 ID', '지역ID목록'],
   companion: ['동행'],
   place: ['세부장소', '세부 장소'],
   note: ['메모'],
@@ -69,7 +71,11 @@ function buildResolver(maps) {
   });
 
   return function resolve(scope, name, id, extra = {}) {
-    if (id && maps.region(scope, id)) return { id };
+    if (id && scope && maps.region(scope, id)) return { id };
+    if (id && !scope) {                                  // 국내/해외를 모르면 양쪽에서 (섞인 여행의 경로ID)
+      const sc = ['domestic', 'world'].find((s2) => maps.region(s2, id));
+      if (sc) return { scope: sc, id };
+    }
     // 예전에 받은 CSV 의 옛 지역ID (행정구역 개편 전) → 새 id
     if (id && scope !== 'world') {
       const moved = maps.migrate({ scope: 'domestic', regionId: id, place: extra.place, note: extra.note });
@@ -118,10 +124,34 @@ export function planImport(text, maps, existing) {
     const status = statusText ? Object.keys(STATUS).find((k) => STATUS[k].includes(statusText)) : 'visited';
     if (!status) { skipped.push({ line, reason: `상태 '${statusText}'를 알 수 없어요.` }); return; }
 
-    const where = resolve(scope, get(r, 'region'), get(r, 'regionId'), { place: get(r, 'place'), note: get(r, 'note') });
-    if (where.error) { skipped.push({ line, reason: where.error }); return; }
-    const sc = where.scope || scope;
-    const region = maps.region(sc, where.id);
+    // 지역 목록: 경로ID → 'A > B > C' 이름 → 지역 하나 순서로 찾는다
+    const extra = { place: get(r, 'place'), note: get(r, 'note') };
+    const routeText = get(r, 'routeIds');
+    const names = get(r, 'region').split(/\s*>\s*/).filter(Boolean);
+    let stops;
+    if (routeText) {
+      stops = routeText.split('|').map((t) => t.trim()).filter(Boolean).map((t) => {
+        const [sc0, id] = t.includes(':') ? t.split(':') : [scope, t];
+        const want = sc0 === 'world' || sc0 === 'domestic' ? sc0 : scope;
+        const w = resolve(want, '', id, extra);
+        return w.error ? w : { ...w, scope: w.scope || want };      // 맞는 id 면 resolve 는 범위를 안 돌려준다
+      });
+    } else if (names.length > 1 && !get(r, 'regionId')) {
+      stops = names.map((n, i) => resolve(i === 0 ? scope : null, n, '', extra));    // 섞인 여행: 둘째부터는 국내 · 해외 모두에서
+    } else {
+      stops = [resolve(scope, names.length > 1 ? names[0] : get(r, 'region'), get(r, 'regionId'), extra)];
+    }
+    const bad = stops.find((w) => w.error || !w.id);
+    if (bad) { skipped.push({ line, reason: bad.error || '경로ID 를 읽지 못했어요.' }); return; }
+    const regions = [];
+    stops.forEach((w) => {
+      const sc0 = w.scope || scope || 'domestic';
+      const reg = maps.region(sc0, w.id);
+      if (reg && !regions.some((x) => x.scope === sc0 && x.regionId === reg.id)) regions.push({ scope: sc0, regionId: reg.id, regionName: reg.name, visitDate: null });
+    });
+    if (!regions.length) { skipped.push({ line, reason: '지역을 지도에서 찾지 못했어요.' }); return; }
+    const [first] = regions;
+    const sc = first.scope;
 
     let startDate = normalizeDate(get(r, 'startDate'));
     let endDate = normalizeDate(get(r, 'endDate'));
@@ -131,10 +161,11 @@ export function planImport(text, maps, existing) {
     if (endDate && startDate && endDate < startDate) { skipped.push({ line, reason: '종료일이 시작일보다 빨라요.' }); return; }
 
     const costs = Object.fromEntries(COST_KEYS.map((k) => [k, digits(get(r, k))]));
-    if (sc === 'domestic') costs.flight = 0;              // 항공료는 해외 기록에만
+    if (!regions.some((x) => x.scope === 'world')) costs.flight = 0;     // 항공료는 해외 지역이 있는 여행에만
 
     const entry = {
-      scope: sc, regionId: region.id, regionName: region.name, status,
+      scope: sc, regionId: first.regionId, regionName: first.regionName, status,
+      ...(regions.length > 1 ? { regions } : {}),
       startDate, endDate: endDate || startDate,
       companion: get(r, 'companion'), place: get(r, 'place'), note: get(r, 'note'), costs,
     };

@@ -166,6 +166,13 @@ export async function insertFlight(flight, userId) {
   return rowToFlight(data);
 }
 
+/** 여러 비행을 한 번에 (CSV 가져오기) */
+export async function insertFlights(flights, userId) {
+  const { data, error } = await sb.from('flights').insert(flights.map((f) => flightToRow(f, userId))).select();
+  if (error) throw error;
+  return (data || []).map(rowToFlight);
+}
+
 export async function updateFlight(id, flight, userId) {
   const { data, error } = await sb.from('flights').update(flightToRow(flight, userId)).eq('id', id).select().single();
   if (error) throw error;

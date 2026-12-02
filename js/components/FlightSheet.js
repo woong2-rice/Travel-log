@@ -4,7 +4,7 @@
 import { h, icon, disclosure } from '../lib/dom.js';
 import { createBottomSheet } from './BottomSheet.js';
 import { CloseButton } from './controls.js';
-import { store, saveFlight, removeFlight, saveEntry, countryVisited } from '../data/store.js';
+import { store, saveFlight, removeFlight, saveEntry, countryVisited, routeForFlightNo } from '../data/store.js';
 import {
   loadFlightData, searchAirports, searchAirlines, airportLabel, haversineKm, estimateMin, regionForAirport,
 } from '../data/flightData.js';
@@ -115,10 +115,19 @@ export function createFlightSheet({ maps, toast }) {
     const airline = Picker({ id: 'fl-airline', label: '항공사 (선택)', placeholder: '예: KE, 대한항공', search: searchAirlines, describe: airlineDesc, freeText: freeAirline });
     if (flight?.airline) airline.set(data.airline(flight.airline) || freeAirline(flight.airline));
     const flightNo = h('input', { class: 'input', id: 'fl-no', value: flight?.flightNo || '', placeholder: '예: KE703', autocomplete: 'off', autocapitalize: 'characters', maxlength: 8 });
+    const noHint = h('p', { class: 'fl-no-hint', role: 'status', hidden: true });
     flightNo.addEventListener('blur', () => {
       flightNo.value = flightNo.value.replace(/\s+/g, '').toUpperCase();
       const code = flightNo.value.match(/^([A-Z0-9]{2})\d{1,4}[A-Z]?$/)?.[1];      // 편명 앞 두 글자로 항공사를 채운다
       if (code && !airline.value) airline.set(data.airline(code) || freeAirline(code));
+      // 전에 탄 같은 편명이면 그때 공항으로 (도착 공항이 비어 있을 때만 — 고른 공항은 덮지 않는다)
+      const past = !arr.value && routeForFlightNo(store.get().flights, flightNo.value, flight?.id);
+      if (past) {
+        dep.set(known(past.dep)); arr.set(known(past.arr));
+        noHint.textContent = `지난 비행(${past.date.replaceAll('-', '.')})에서 ${past.dep} → ${past.arr} 공항을 채웠어요.`;
+        noHint.hidden = false;
+        syncCalc();
+      }
     });
 
     // ---- 비행시간 (선택) ----
@@ -187,7 +196,7 @@ export function createFlightSheet({ maps, toast }) {
       calc,
       h('div', { class: 'fl-pair' },
         airline.el,
-        h('label', { class: 'field', for: 'fl-no' }, h('span', { class: 'field__label' }, '편명 (선택)'), flightNo)),
+        h('label', { class: 'field', for: 'fl-no' }, h('span', { class: 'field__label' }, '편명 (선택)'), flightNo, noHint)),
       h('div', { class: 'field' },
         h('span', { class: 'field__label', id: 'fl-dur-label' }, '비행시간 (선택)'),
         h('div', { class: 'fl-dur', role: 'group', 'aria-labelledby': 'fl-dur-label' },

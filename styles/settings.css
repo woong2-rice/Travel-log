@@ -78,3 +78,4 @@
 #set-home-note { font-size: var(--fs-small); color: var(--muted); }
 .set-sources { display: grid; gap: 6px; font-size: var(--fs-small); color: var(--ink); }
 .set-sources a { color: var(--muted); text-decoration: underline; text-underline-offset: 2px; }
+.set-note--sub { font-size: var(--fs-small); color: var(--muted); }

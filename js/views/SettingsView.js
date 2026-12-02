@@ -1,7 +1,9 @@
 // 설정 화면. 구역마다: 왼쪽(또는 위) 제목 · 설명, 오른쪽 패널. 컨트롤은 바로 저장된다.
 import { h, icon } from '../lib/dom.js';
 import { SegmentedToggle } from '../components/controls.js';
-import { store, ensureLoggedIn, importEntries, setHomeCountry } from '../data/store.js';
+import { store, ensureLoggedIn, importEntries, importFlights, setHomeCountry } from '../data/store.js';
+import { planFlightImport, FLIGHT_CSV_HEAD, flightCsvRow } from '../data/flightCsv.js';
+import { loadFlightData } from '../data/flightData.js';
 import { planImport } from '../data/csvImport.js';
 import { toCsv, readTextFile } from '../lib/csv.js';
 import * as api from '../data/api.js';
@@ -17,6 +19,7 @@ import '../lib/feedback-widget.js';   // 피드백 창(런치패드 공용) — 
 export function SettingsView({ toast, maps }) {
   const accountPanel = h('div', { class: 'set-panel' });
   const exportCount = h('span', { class: 'num' });
+  const flightExportCount = h('span', { class: 'num' });
   const el = h('section', { class: 'view view--settings', id: 'view-settings', 'aria-labelledby': 'set-h', hidden: true },
     h('header', { class: 'view__head' }, h('h1', { class: 'view__title', id: 'set-h' }, '설정')));
 
@@ -112,13 +115,24 @@ export function SettingsView({ toast, maps }) {
     if (!entries.length) { toast.show('내보낼 기록이 없어요.', { error: true }); return; }
     // 마지막 '지역ID' 열 덕분에 다시 올릴 때 '중구'처럼 이름이 같은 지역도 정확히 찾는다 (여러 지역 여행은 첫 지역)
     // '지역' 열에는 여행의 모든 지역을 순서대로: '일본 오사카부 > 일본 교토부 > 일본 나라현'
-    const head = ['시작일', '종료일', '구분', '상태', '지역', '동행', '세부장소', '메모', '항공료', '숙박비', '교통비', '식비', '기타비용', '합계', '지역ID'];
+    // '경로ID': 여러 지역 여행을 다시 올릴 때 모든 지역을 정확히 되살린다 (domestic:11140|world:jpn-1852)
+    const head = ['시작일', '종료일', '구분', '상태', '지역', '동행', '세부장소', '메모', '항공료', '숙박비', '교통비', '식비', '기타비용', '합계', '지역ID', '경로ID'];
     const rows = entries.map((e) => [e.startDate, e.endDate, e.scope === 'domestic' ? '국내' : '해외', STATUS_LABEL[e.status],
-      regionsOf(e).map((r) => maps.label(r.scope, r.regionId, r.regionName).full).join(' > '), e.companion, e.place, e.note, ...COST_KEYS.map((k) => e.costs[k] || 0), costTotal(e), e.regionId]);
-    const url = URL.createObjectURL(new Blob([`\ufeff${toCsv([head, ...rows])}`], { type: 'text/csv;charset=utf-8' }));
-    const a = h('a', { href: url, download: `여행기록_${new Date().toISOString().slice(0, 10)}.csv` });
+      regionsOf(e).map((r) => maps.label(r.scope, r.regionId, r.regionName).full).join(' > '), e.companion, e.place, e.note, ...COST_KEYS.map((k) => e.costs[k] || 0), costTotal(e), e.regionId,
+      regionsOf(e).map((r) => `${r.scope}:${r.regionId}`).join('|')]);
+    downloadCsv([head, ...rows], '여행기록');
+  }
+  function downloadCsv(table, name) {
+    const url = URL.createObjectURL(new Blob([`\ufeff${toCsv(table)}`], { type: 'text/csv;charset=utf-8' }));
+    const a = h('a', { href: url, download: `${name}_${new Date().toISOString().slice(0, 10)}.csv` });
     document.body.append(a); a.click(); a.remove(); URL.revokeObjectURL(url);
     toast.show('CSV 파일을 내려받았어요.');
+  }
+  function exportFlightsCsv() {
+    const { flights } = store.get();
+    if (!flights.length) { toast.show('내보낼 비행 기록이 없어요.', { error: true }); return; }
+    const sorted = [...flights].sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+    downloadCsv([FLIGHT_CSV_HEAD, ...sorted.map(flightCsvRow)], '비행기록');
   }
 
   // ---- 가져오기: 파일 고르기 → 미리보기(추가 · 이미 있음 · 확인 필요) → 확인하면 저장 ----
@@ -135,10 +149,28 @@ export function SettingsView({ toast, maps }) {
     let plan;
     try { plan = planImport(await readTextFile(file), maps, store.get().entries); }
     catch (err) { plan = { error: `파일을 읽지 못했어요. ${err.message || ''}` }; }
-    showPlan(file.name, plan);
+    showPlan(importPreview, file.name, plan, importEntries);
   });
 
-  function showPlan(name, plan) {
+  // ---- 비행 기록 가져오기: 같은 미리보기 (공항 코드는 공항 목록에서 확인) ----
+  const flightFileInput = h('input', { type: 'file', accept: '.csv,text/csv', id: 'import-flight-file', class: 'sr-only' });
+  const flightPreview = h('div', { class: 'import-preview', hidden: true, 'aria-live': 'polite' });
+  const flightPickLabel = h('label', { class: 'btn btn--secondary', for: 'import-flight-file' }, icon('upload'), 'CSV 파일 고르기');
+  flightPickLabel.addEventListener('click', (ev) => {
+    if (!ensureLoggedIn('비행 기록을 가져오려면 로그인이 필요해요.')) ev.preventDefault();
+  });
+  flightFileInput.addEventListener('change', async () => {
+    const file = flightFileInput.files[0];
+    flightFileInput.value = '';
+    if (!file) return;
+    let plan;
+    try { plan = planFlightImport(await readTextFile(file), await loadFlightData(), store.get().flights); }
+    catch (err) { plan = { error: `파일을 읽지 못했어요. ${err.message || ''}` }; }
+    showPlan(flightPreview, file.name, plan, importFlights);
+  });
+
+  /** 미리보기: 새로 추가 · 이미 있음 · 확인 필요 → '가져오기'를 누르면 importer(ready) 로 저장 */
+  function showPlan(importPreview, name, plan, importer) {
     importPreview.hidden = false;
     if (plan.error) {
       importPreview.replaceChildren(h('p', { class: 'import-preview__error' }, plan.error));
@@ -150,7 +182,7 @@ export function SettingsView({ toast, maps }) {
       if (!ensureLoggedIn('기록을 가져오려면 로그인이 필요해요.')) return;
       confirmBtn.disabled = true; confirmBtn.textContent = '가져오는 중…';
       try {
-        const n = await importEntries(ready);
+        const n = await importer(ready);
         importPreview.hidden = true;
         toast.show(`${n}건을 가져왔어요.`);
       } catch (err) {
@@ -183,11 +215,17 @@ export function SettingsView({ toast, maps }) {
       h('div', { class: 'set-block' }, h('p', { class: 'set-row__title' }, '방문 횟수별 색'), legend, marks))),
     section('기록 가져오기', "CSV 파일을 올리면 기록에 더해져요. 'CSV 내려받기'로 받은 파일이나 같은 열 이름으로 만든 엑셀 CSV를 쓸 수 있어요. 이미 있는 기록은 건너뛰어요.", h('div', { class: 'set-panel' },
       h('div', { class: 'set-row' }, h('p', { class: 'set-row__title' }, 'CSV에서 기록 추가'), pickLabel, fileInput),
-      importPreview)),
-    section('기록 내보내기', '엑셀에서 열 수 있는 CSV 파일로 모든 기록을 받아요.', h('div', { class: 'set-panel' },
+      importPreview,
+      h('div', { class: 'set-row' }, h('p', { class: 'set-row__title' }, 'CSV에서 비행 추가'), flightPickLabel, flightFileInput),
+      h('p', { class: 'set-note set-note--sub' }, "비행 CSV 열: 날짜 · 출발 · 도착(ICN 같은 공항 코드) · 항공사 · 편명 · 비행시간(분) · 거리(km) · 좌석 · 메모. 거리를 비워 두면 계산해요. 날짜 · 출발 · 도착 · 편명이 같은 비행은 건너뛰어요."),
+      flightPreview)),
+    section('기록 내보내기', '엑셀에서 열 수 있는 CSV 파일로 모든 여행 · 비행 기록을 받아요.', h('div', { class: 'set-panel' },
       h('div', { class: 'set-row' },
         h('p', { class: 'set-row__title' }, '기록 ', exportCount, '건'),
-        h('button', { type: 'button', class: 'btn btn--secondary', onClick: exportCsv }, icon('download'), 'CSV 내려받기')))),
+        h('button', { type: 'button', class: 'btn btn--secondary', onClick: exportCsv }, icon('download'), 'CSV 내려받기')),
+      h('div', { class: 'set-row' },
+        h('p', { class: 'set-row__title' }, '비행 ', flightExportCount, '건'),
+        h('button', { type: 'button', class: 'btn btn--secondary', onClick: exportFlightsCsv }, icon('download'), '비행 CSV 내려받기')))),
     section('피드백', '불편했던 점이나 있었으면 하는 기능을 알려 주세요. 보낸 내용만 전해지고, 기록은 함께 가지 않아요.', h('div', { class: 'set-panel' },
       h('div', { class: 'set-row' },
         h('p', { class: 'set-row__title' }, '의견 보내기'),
@@ -209,12 +247,14 @@ export function SettingsView({ toast, maps }) {
   function render(state) {
     renderAccount(state);
     exportCount.textContent = state.entries.length;
+    flightExportCount.textContent = state.flights.length;
   }
   let lastKey = '';
   store.subscribe((state) => {
     const key = `${state.mode}|${state.backend}|${state.user?.id}`;
     if (key !== lastKey) { lastKey = key; renderAccount(state); }     // 입력 중인 폼을 지우지 않게
     exportCount.textContent = state.entries.length;
+    flightExportCount.textContent = state.flights.length;
   });
   render(store.get());
   lastKey = `${store.get().mode}|${store.get().backend}|${store.get().user?.id}`;

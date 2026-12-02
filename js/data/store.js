@@ -164,12 +164,21 @@ export async function markVisited(id) {
   return saveEntry({ ...draft, status: 'visited' }, { id });
 }
 
-/** CSV 가져오기: 200건씩 나눠 저장한다 */
+/** CSV 가져오기: 200건씩 나눠 저장한다. 여러 지역 여행은 저장한 뒤 지역 목록을 한 번에 넣는다 */
 export async function importEntries(list) {
   assertCloud();
+  if (list.some((e) => e.regions?.length > 1) && !api.tripRegionsReady()) {
+    throw new Error('여러 지역 여행을 가져오려면 Supabase 에서 supabase/trip_regions.sql 을 먼저 실행해야 해요.');
+  }
   const added = [];
   for (let i = 0; i < list.length; i += 200) {
-    added.push(...await api.insertEntries(list.slice(i, i + 200), state.user.id));
+    const chunk = list.slice(i, i + 200);
+    const rows = await api.insertEntries(chunk, state.user.id);      // 넣은 순서대로 돌아온다
+    for (let k = 0; k < rows.length; k += 1) {
+      const regions = chunk[k]?.regions;
+      if (regions?.length > 1) await api.saveTripRegions(rows[k].id, regions);
+      added.push(regions?.length > 1 ? withRegions(rows[k], regions) : rows[k]);
+    }
   }
   store.set({ entries: [...state.entries, ...added] });
   return added.length;
@@ -200,6 +209,15 @@ export async function saveFlight(draft, id = null) {
   const saved = id ? await api.updateFlight(id, draft, state.user.id) : await api.insertFlight(draft, state.user.id);
   store.set({ flights: id ? state.flights.map((x) => (x.id === id ? saved : x)) : [...state.flights, saved] });
   return saved;
+}
+
+/** 비행 CSV 가져오기: 200건씩 나눠 저장한다 */
+export async function importFlights(list) {
+  assertCloud();
+  const added = [];
+  for (let i = 0; i < list.length; i += 200) added.push(...await api.insertFlights(list.slice(i, i + 200), state.user.id));
+  store.set({ flights: [...state.flights, ...added] });
+  return added.length;
 }
 
 export async function removeFlight(id) {
@@ -402,6 +420,22 @@ export function linkedFlights(entry, flights) {
   const end = entry.endDate || entry.startDate;
   const back = flights.find((f) => f !== out && f.date === end && f.dep === out.arr && f.arr === out.dep) || null;
   return { out, back };
+}
+
+/** 편명 정리: 'ke 703' → 'KE703' */
+export const normalizeFlightNo = (no) => String(no || '').replace(/\s+/g, '').toUpperCase();
+
+/**
+ * 편명 → 내가 전에 탄 같은 편명의 노선 (가장 최근). 외부 API 없이 내 기록으로만 채운다.
+ * exceptId: 지금 고치고 있는 비행은 빼고. 없으면 null → { dep, arr, airline, date }
+ */
+export function routeForFlightNo(flights, flightNo, exceptId = null) {
+  const no = normalizeFlightNo(flightNo);
+  if (!/^[A-Z0-9]{2}\d{1,4}[A-Z]?$/.test(no)) return null;
+  const hit = (flights || [])
+    .filter((f) => f.id !== exceptId && normalizeFlightNo(f.flightNo) === no && f.dep && f.arr)
+    .sort((a, b) => (b.date || '').localeCompare(a.date || ''))[0];
+  return hit ? { dep: hit.dep, arr: hit.arr, airline: hit.airline || '', date: hit.date } : null;
 }
 
 /** 그 나라에 다녀온 기록이 지도에 있는가 (해외 지도, 나라 단위) */

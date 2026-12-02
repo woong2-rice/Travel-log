@@ -4,7 +4,7 @@
 // 기록을 고칠 때는 linked({ out, back }: 그 여행 날짜에 맞는 기존 비행)를 채워 두고, 저장하면 그 행을 고친다.
 import { h, icon, disclosure } from '../lib/dom.js';
 import { Picker } from './FlightSheet.js';
-import { store, flightStats } from '../data/store.js';
+import { store, flightStats, routeForFlightNo } from '../data/store.js';
 import { loadFlightData, searchAirports, searchAirlines, airportLabel, haversineKm, estimateMin } from '../data/flightData.js';
 import { fmtKm, fmtDuration } from '../lib/format.js';
 
@@ -32,9 +32,18 @@ export function TripFlightFields({ linked = null } = {}) {
     const airline = Picker({ id: 'tf-airline', label: '항공사 (선택)', placeholder: '예: KE, 대한항공', search: searchAirlines, describe: airlineDesc, freeText: freeAirline });
     const flightNo = h('input', { class: 'input', id: 'tf-no', placeholder: '예: KE703', autocomplete: 'off', autocapitalize: 'characters', maxlength: 8 });
     const tidy = (input) => { input.value = input.value.replace(/\s+/g, '').toUpperCase(); return input.value; };
+    const noHint = h('p', { class: 'fl-no-hint', role: 'status', hidden: true });
     flightNo.addEventListener('blur', () => {
       const code = tidy(flightNo).match(/^([A-Z0-9]{2})\d{1,4}[A-Z]?$/)?.[1];
       if (code && !airline.value) airline.set(data.airline(code) || freeAirline(code));
+      // 전에 탄 같은 편명이면 그때 공항으로 (도착 공항이 비어 있을 때만)
+      const past = !arr.value && routeForFlightNo(store.get().flights, flightNo.value);
+      if (past) {
+        dep.set(data.airport(past.dep)); arr.set(data.airport(past.arr));
+        noHint.textContent = `지난 비행(${past.date.replaceAll('-', '.')})에서 ${past.dep} → ${past.arr} 공항을 채웠어요.`;
+        noHint.hidden = false;
+        sync();
+      }
     });
 
     if (out0?.airline) airline.set(data.airline(out0.airline) || freeAirline(out0.airline));
@@ -68,7 +77,7 @@ export function TripFlightFields({ linked = null } = {}) {
       h('div', { class: 'fl-route' }, dep.el, swap, arr.el),
       calc,
       h('div', { class: 'fl-pair' }, airline.el,
-        h('label', { class: 'field', for: 'tf-no' }, h('span', { class: 'field__label' }, '편명 (선택)'), flightNo)),
+        h('label', { class: 'field', for: 'tf-no' }, h('span', { class: 'field__label' }, '편명 (선택)'), flightNo, noHint)),
       h('label', { class: 'tf__check', for: 'tf-round' }, round, h('span', {}, '돌아오는 편도 함께 남기기 ', h('span', { class: 'tf__hint' }, '(돌아온 날, 반대 방향)'))),
       backField);
     fields = { dep, arr, airline, flightNo, backNo, round, tidy };

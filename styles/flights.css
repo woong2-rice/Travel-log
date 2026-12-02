@@ -205,3 +205,6 @@ button.fl-dex__item:hover { background: var(--raised); }
 .fl-filter__text strong { color: var(--ink); font-weight: 600; }
 .fl-filter__clear { flex: none; gap: 2px; }
 .fl-filter__clear .icon { width: 16px; height: 16px; }
+
+/* 편명으로 지난 비행의 공항을 채웠을 때 한 줄 */
+.fl-no-hint { margin-top: 4px; font-size: var(--fs-small); color: var(--muted); }
