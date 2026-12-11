@@ -5,7 +5,7 @@
    - 단, 지도용 사진 썸네일(trip-photos/<uid>/thumbs/…)은 cache-first. 사진마다 경로가 달라 바뀌지 않는다.
      썸네일 캐시는 버전이 없어 앱을 업데이트해도 지워지지 않는다 (js/data/photos.js 와 같은 이름). */
 
-const VERSION = 'v28';   // 지역마다 사진 · 내 사진 사용량 · 회원 탈퇴 (2026-12-02)
+const VERSION = 'v29';   // 디자인 v3 · 시·도 굵은 경계 · 여행지 테마 · 수첩(환율·꿀팁·사진으로 찾기) · SNS 로그인 (2026-12-11)
 const SHELL_CACHE = `travel-log-shell-${VERSION}`;
 const RUNTIME_CACHE = `travel-log-runtime-${VERSION}`;
 const THUMB_CACHE = 'travel-log-thumbs';
@@ -55,6 +55,12 @@ const SHELL_ASSETS = [
   'js/views/SettingsView.js',
   'js/views/TimelineView.js',
   'js/views/AchievementsView.js',
+  'js/views/NotebookView.js',
+  'js/components/PhotoImport.js',
+  'js/data/fx.js',
+  'js/data/photoLocate.js',
+  'js/data/travelTips.js',
+  'js/lib/exif.js',
   'styles/achievements.css',
   'styles/analytics.css',
   'styles/base.css',
@@ -65,6 +71,7 @@ const SHELL_ASSETS = [
   'styles/shell.css',
   'styles/timeline.css',
   'styles/tokens.css',
+  'styles/notebook.css',
   'manifest.json',
   'favicon.svg',
   'icon/favicon-32.png',
@@ -76,6 +83,8 @@ const SHELL_ASSETS = [
   'data/kr-legacy-ids.json',
   'data/world-map.json',
   'data/world-outlines.json',
+  'data/kr-sido.json',
+  'data/world-borders.json',
   'data/airports.json',
   'data/airlines.json',
   'data/airline-logos.json',

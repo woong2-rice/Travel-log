@@ -4,12 +4,11 @@
 
 .sheet {
   position: fixed; z-index: 40; left: 0; right: 0;
-  bottom: calc(var(--nav-h) + env(safe-area-inset-bottom));
-  height: calc(100dvh - var(--nav-h) - env(safe-area-inset-bottom) - env(safe-area-inset-top) - 48px);
+  bottom: 0;                       /* v3: 떠 있는 탭 바 뒤까지 내려가고, 내용은 아래 여백으로 탭 바를 피한다 */
+  height: calc(100dvh - env(safe-area-inset-top) - 48px);
   max-width: 600px; margin: 0 auto;
   display: flex; flex-direction: column;
   background: var(--surface);
-  border: 1px solid var(--border); border-bottom: 0;
   border-radius: var(--r-sheet) var(--r-sheet) 0 0;
   box-shadow: var(--shadow-float);
   transform: translateY(110%);
@@ -24,7 +23,7 @@
 .sheet__grip { width: 40px; height: 4px; border-radius: 4px; background: var(--control); }
 .sheet__body {
   flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
-  padding: 0 var(--pad) 32px;
+  padding: 0 var(--pad) calc(var(--nav-space) + 24px);
 }
 
 /* ---- 머리: 실루엣 · 지역명 · 요약 · 닫기 ---- */

@@ -3,24 +3,24 @@
    ========================================================================== */
 
 .view--map {
-  position: fixed; inset: 0 0 calc(var(--nav-h) + env(safe-area-inset-bottom)) 0;
+  position: fixed; inset: 0;        /* v3: 지도는 떠 있는 탭 바 뒤까지 */
   overflow: hidden;
 }
 .map-stage { position: absolute; inset: 0; }
 .map-svg {
   width: 100%; height: 100%;
-  padding: calc(env(safe-area-inset-top) + 64px) 12px 72px;   /* 위 토글, 아래 칩 자리 */
+  padding: calc(env(safe-area-inset-top) + 64px) 12px calc(var(--nav-space) + 84px);   /* 위 토글, 아래 칩 · 탭 바 자리 */
   touch-action: none; user-select: none; -webkit-user-select: none;
   cursor: grab;
   overflow: visible;      /* 확대하면 지도가 화면 끝까지 */
 }
 .map-svg:active { cursor: grabbing; }
 
-/* 지역: 0.5px 윤곽선은 확대해도 0.5px */
+/* 지역: 가는 흰 경계(시·군·구 · 주·현). 확대해도 같은 굵기 */
 .region {
   fill: var(--land);
   stroke: var(--land-line);
-  stroke-width: 0.5px;
+  stroke-width: var(--line-thin);
   vector-effect: non-scaling-stroke;
   stroke-linejoin: round;
   transition: fill 260ms var(--ease-out);
@@ -46,8 +46,10 @@
 }
 .region:focus-visible { stroke: var(--ink); stroke-width: 2px; }
 .region.is-selected { stroke: var(--map-focus); stroke-width: 1.75px; }
+.region-sel { fill: none; stroke: var(--map-focus); stroke-width: 1.75px; stroke-linejoin: round; vector-effect: non-scaling-stroke; pointer-events: none; }
 
-.outline { fill: none; stroke: var(--border-line); stroke-width: 0.6px; vector-effect: non-scaling-stroke; pointer-events: none; }
+/* 시·도 경계 · 국경: 굵은 흰 선 — 그 안의 시·군·구(주·현)와 한눈에 구분된다 */
+.outline { fill: none; stroke: var(--border-line); stroke-width: var(--line-thick); stroke-linejoin: round; vector-effect: non-scaling-stroke; pointer-events: none; }
 
 /* 사진 모드: 사진은 지역 path 아래 레이어. 사진이 보이는 지역은 채우기만 투명하게.
    국내는 시·도 단위라, 사진이 깔린 시·도 안에서는 안 가본 시·군·구도 사진으로 보인다. */
@@ -55,7 +57,7 @@
 .map-svg.is-photo .region { stroke: var(--surface); stroke-width: 0.75px; stroke-dasharray: none; }
 .map-svg.is-photo .region:not([data-state="visited"]) { fill: var(--photo-unvisited) !important; }   /* 계획 빗금(인라인)도 덮는다 */
 .map-svg.is-photo .region[data-photo="on"] { fill: transparent !important; }
-.map-svg.is-photo .outline { stroke: var(--surface); stroke-width: 0.75px; }
+.map-svg.is-photo .outline { stroke: var(--surface); stroke-width: var(--line-thick); }
 @media (hover: hover) {
   .map-svg.is-photo .region:hover { stroke: var(--ink); stroke-width: 1px; }
 }
@@ -79,13 +81,13 @@
   position: absolute; z-index: 5; left: 50%; transform: translateX(-50%);
   top: calc(env(safe-area-inset-top) + 14px);
 }
-.map-scope { background: var(--raised); box-shadow: inset 0 0 0 1px var(--border); }
+.map-scope { background: var(--raised); }
 
 /* 좌측 상단: Basic | Photo. 예시 표시(.sample-pill)는 그 아래 줄로 내린다.
    좁은 폰에서는 첫 줄이 가운데 토글과 겹치므로 자리를 바꾼다(로그인 표시가 첫 줄, 토글이 둘째 줄). */
 .map-mode {
   position: absolute; z-index: 6; left: var(--margin); top: calc(env(safe-area-inset-top) + 16px);
-  padding: 2px; background: var(--raised); box-shadow: inset 0 0 0 1px var(--border);
+  padding: 3px; background: var(--raised);
 }
 .map-mode .segmented__opt { min-width: 0; height: 32px; padding: 0 12px; font-size: 13px; }
 .view--map .sample-pill { top: calc(env(safe-area-inset-top) + 62px); }
@@ -96,33 +98,33 @@
 
 /* 아래: 왼쪽 확대 버튼, 오른쪽 진행률 칩 */
 .map-bottom {
-  position: absolute; z-index: 5; left: var(--margin); right: var(--margin); bottom: 16px;
+  position: absolute; z-index: 5; left: var(--margin); right: var(--margin); bottom: calc(var(--nav-space) + 14px);
   display: flex; align-items: flex-end; justify-content: space-between;
   pointer-events: none;
 }
 .map-bottom > * { pointer-events: auto; }
 .map-zoom {
   display: flex; flex-direction: column;
-  background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-control);
+  background: var(--surface); border-radius: var(--r-pill); overflow: hidden; box-shadow: var(--shadow-float-btn);
 }
-.map-zoom .icon-btn { width: 40px; height: 40px; border-radius: 0; }
+.map-zoom .icon-btn { width: 42px; height: 42px; border-radius: 0; }
 .map-zoom .icon-btn + .icon-btn { border-top: 1px solid var(--rule); }
 
 .progress-chip {
   display: inline-flex; align-items: baseline; gap: 6px;
-  height: 44px; padding: 0 16px; align-items: center;
-  background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-pill);
+  padding: 10px 20px; align-items: center;
+  background: var(--surface); border-radius: 22px; box-shadow: var(--shadow-float-btn);
   white-space: nowrap;
 }
 .chip__unit { margin-right: 4px; font-size: var(--fs-small); color: var(--muted); }
-.chip__done { font-size: 22px; font-weight: 500; color: var(--ink); line-height: 1; }
+.chip__done { font-size: 34px; font-weight: 500; color: var(--hero-num); line-height: 1; }
 .chip__slash { color: var(--faint); font-size: 16px; }
 .chip__total { font-size: 16px; color: var(--muted); line-height: 1; }
 
 /* 지역 찾기 */
 .map-search-btn {
   position: absolute; z-index: 6; right: var(--margin); top: calc(env(safe-area-inset-top) + 14px);
-  background: var(--surface); border: 1px solid var(--border);
+  background: var(--surface); border-radius: 50%; box-shadow: var(--shadow-float-btn);
 }
 .map-search {
   position: absolute; z-index: 7; left: var(--margin); right: var(--margin);

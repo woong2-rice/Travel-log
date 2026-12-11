@@ -1,0 +1,98 @@
+/* ==========================================================================
+   notebook — 수첩 탭: 계정 · 사진으로 다녀온 곳 찾기 · 환율 · 여행 꿀팁
+   ========================================================================== */
+
+.view--notebook { max-width: 640px !important; }
+
+/* 계정 */
+.nb-account, .nb-account__btn {
+  display: flex; align-items: center; gap: 14px; width: 100%; text-align: left;
+}
+.nb-account { padding: 16px 18px; background: var(--surface); border-radius: var(--r-card); box-shadow: var(--shadow-card); }
+.nb-account:has(.nb-account__btn) { padding: 0; }
+.nb-account__btn { padding: 16px 18px; border-radius: var(--r-card); }
+.nb-account__btn:hover { background: var(--active); }
+.nb-account b { display: block; font-size: 16px; }
+.nb-account span:not(.nb-ava) { font-size: 13px; color: var(--muted); }
+.nb-ava {
+  flex: none; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%;
+  background: var(--raised); color: var(--muted); font-weight: 700;
+}
+
+/* 사진으로 찾기: 수첩에서 가장 중요한 버튼 → 강조색 규칙을 따른다 */
+.nb-photo {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%;
+  margin-top: 14px; padding: 20px 22px; border-radius: var(--r-card); text-align: left;
+  background: var(--cta); color: var(--cta-ink);
+  transition: transform 120ms var(--ease-out);
+}
+.nb-photo:active { transform: scale(0.99); }
+.nb-photo b { display: block; font-size: 19px; font-weight: 800; letter-spacing: -0.01em; }
+.nb-photo span span { font-size: 14px; opacity: 0.86; }
+.nb-photo .icon { flex: none; width: 26px; height: 26px; stroke-width: 1.8; }
+.nb-photo[aria-expanded="true"] .icon { transform: rotate(90deg); }
+.nb-photo-panel { margin-top: 10px; padding: 18px; background: var(--surface); border-radius: var(--r-card); box-shadow: var(--shadow-card); }
+
+.nb-sec { margin: 30px 2px 12px; font-size: var(--fs-section); font-weight: 800; letter-spacing: -0.01em; }
+.nb-note { margin: 10px 2px 0; font-size: 12px; color: var(--faint); line-height: 1.5; }
+.nb-note a { color: inherit; }
+
+/* 환율 */
+.nb-fx-panel { padding: 6px 18px 8px; }
+.nb-fx__row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; min-height: 58px; }
+.nb-fx__row + .nb-fx__row { border-top: 1px solid var(--rule); }
+.nb-fx__code {
+  display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%;
+  background: var(--raised); color: var(--muted); font-size: 11px; font-weight: 700; letter-spacing: 0.02em;
+}
+.nb-fx__cur b { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 15px; }
+.nb-fx__cur small { display: block; font-size: 12px; color: var(--muted); }
+.nb-fx__val { white-space: nowrap; }
+.nb-fx__val .num { font-size: 22px; }
+.nb-fx__val small { margin-left: 2px; font-size: 13px; color: var(--muted); }
+.nb-next { height: 20px; font-size: 11px; }
+.nb-more { display: block; margin: 2px auto 4px; color: var(--muted); }
+.nb-calc { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; margin-top: 10px; padding: 14px 16px; }
+.nb-calc__in, .nb-calc__cur { background: var(--raised); border-color: transparent; }
+.nb-calc__cur { width: auto; padding-right: 8px; }
+.nb-calc__out { grid-column: 1 / -1; font-size: 22px; text-align: right; min-height: 1.4em; color: var(--hero-num); }
+
+/* 여행 꿀팁 */
+.nb-tip-switch { margin-bottom: 12px; max-width: 100%; overflow-x: auto; }
+.nb-tip-switch .segmented__opt { min-width: 0; flex: none; }
+.nb-tips { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.nb-tip { padding: 16px; border-radius: var(--r-card); background: var(--surface); box-shadow: var(--shadow-card); }
+.nb-tip--wide { grid-column: 1 / -1; }
+.nb-tip b { display: block; margin-bottom: 4px; font-size: 13px; font-weight: 600; color: var(--muted); }
+.nb-tip__num { display: inline-block; font-size: 30px; line-height: 1.15; color: var(--ink); text-decoration: none; }
+.nb-tip--wide .nb-tip__num { font-size: 24px; }
+.nb-tip__text { color: var(--ink) !important; font-size: 15px !important; }
+.nb-tip p { margin-top: 4px; font-size: 12px; color: var(--muted); line-height: 1.45; }
+.nb-tips__src { grid-column: 1 / -1; }
+
+/* 사진으로 찾기 패널 (components/PhotoImport.js) */
+.pi-safe { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; }
+.pi-safe .icon { width: 16px; height: 16px; color: var(--accent); stroke-width: 2; }
+.pi-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.pi-actions .btn { flex: 1 1 160px; }
+.pi-hint { margin-top: 10px; font-size: 12px; color: var(--muted); line-height: 1.5; }
+.pi-body:not(:empty) { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--rule); }
+.pi-progress { color: var(--muted); }
+.pi-counts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.pi-counts div { padding: 10px; border-radius: 14px; background: var(--raised); text-align: center; }
+.pi-counts dt { font-size: 12px; color: var(--muted); }
+.pi-counts dd { font-size: 24px; }
+.pi-counts dd.is-warn { color: var(--negative); }
+.pi-warn { margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: color-mix(in srgb, var(--negative) 9%, var(--surface)); color: var(--negative); font-size: 13px; }
+.pi-note { margin-top: 8px; font-size: 12px; color: var(--muted); line-height: 1.5; }
+.pi-done { font-weight: 600; }
+.pi-result { margin-top: 14px; }
+.pi-result__title { font-weight: 700; }
+.pi-list { margin-top: 8px; max-height: 340px; overflow-y: auto; }
+.pi-list li + li { border-top: 1px solid var(--rule); }
+.pi-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; min-height: 54px; cursor: pointer; }
+.pi-row input { width: 20px; height: 20px; accent-color: var(--accent); }
+.pi-row__name { display: block; font-weight: 600; }
+.pi-row__name small { font-weight: 400; color: var(--muted); }
+.pi-row__meta { display: block; font-size: 13px; color: var(--muted); }
+.pi-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }

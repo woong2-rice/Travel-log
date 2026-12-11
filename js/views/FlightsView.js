@@ -74,7 +74,7 @@ export function FlightsView({ maps, toast, flightSheet }) {
     render(store.get());
     if (code) { el.scrollIntoView({ block: 'start' }); filterBar.querySelector('button')?.focus({ preventScroll: true }); }
   }
-  const addBtn = h('button', { type: 'button', class: 'btn btn--primary fl-add', onClick: () => add() }, icon('plus'), '비행 추가');
+  const addBtn = h('button', { type: 'button', class: 'btn btn--primary btn--cta fl-add', onClick: () => add() }, icon('plus'), '비행 추가');
 
   const el = h('section', { class: 'view view--flights', id: 'view-flights', 'aria-labelledby': 'fl-h', hidden: true },
     h('header', { class: 'view__head fl-view-head' },

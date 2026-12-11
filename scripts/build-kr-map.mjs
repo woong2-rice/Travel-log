@@ -175,6 +175,8 @@ fs.writeFileSync(legacyPath, `${JSON.stringify(legacy, null, 1)}\n`);
 fs.writeFileSync(path.join(OUT, 'kr-map.meta.json'), `${JSON.stringify({
   version: VERSION,
   viewBox: `0 0 ${VIEW_W} ${VIEW_H}`,
+  // 위도·경도 → 지도 좌표 변환값 (사진 위치로 지역 찾기 · js/data/photoLocate.js). 북쪽 끝은 메르카토르 y 를 위도로 되돌린 값
+  projection: { west: +minX.toFixed(6), east: +maxX.toFixed(6), north: +((2 * Math.atan(Math.exp(maxY * R)) - Math.PI / 2) / R).toFixed(6), margin: MARGIN, width: WIDTH },
   count: regions.length,
   source: 'vuski/admdongkor (통계청 SGIS 행정동 경계)',
   attribution: '본 데이터는 통계청 통계지리정보서비스(SGIS, https://sgis.kostat.go.kr)에서 공공누리 제1유형으로 개방한 행정동 경계를 가공한 것이며(가공: vuski/admdongkor, https://github.com/vuski/admdongkor), CC BY 4.0으로 배포됩니다.',

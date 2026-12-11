@@ -19,6 +19,7 @@ export async function connect() {
     sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
       auth: {
         persistSession: true, autoRefreshToken: true, detectSessionInUrl: true,
+        flowType: 'pkce',          // SNS 로그인에서 돌아올 때 주소에 토큰 대신 짧은 코드(?code=)만 남는다
         storage: window.localStorage, storageKey: 'travel-log-auth',
       },
     });
@@ -316,6 +317,35 @@ export async function verifyCode(email, token) {
   if (error) throw error;
 }
 export async function signOut() { await sb?.auth.signOut(); }
+
+// ---------- SNS 로그인 (카카오 · 구글 · 애플 · 네이버) ----------
+// 버튼은 Supabase 대시보드(Authentication > Sign In / Providers)에서 켠 것만 보인다 — 공개 설정(/auth/v1/settings)으로 확인.
+// 네이버는 Supabase 기본 목록에 없어서 '사용자 지정 OAuth 공급자'로 만든 뒤, 그 이름(예: 'custom:naver')을 아래에 적는다.
+export const NAVER_PROVIDER = '';          // 네이버를 연결했으면 'custom:naver' 처럼 적기 (비어 있으면 버튼 숨김)
+const SOCIAL_ORDER = ['kakao', 'naver', 'google', 'apple'];
+let socialCache = null;
+
+/** 켜진 SNS 로그인 목록 ['kakao', 'google', …] (서버에 못 닿으면 빈 목록) */
+export function enabledSocialProviders() {
+  if (!socialCache) {
+    socialCache = fetch(`${SUPABASE_URL}/auth/v1/settings`, { headers: { apikey: SUPABASE_ANON_KEY } })
+      .then((r) => (r.ok ? r.json() : {}))
+      .then((j) => SOCIAL_ORDER.filter((p) => (p === 'naver' ? !!NAVER_PROVIDER : j?.external?.[p] === true)))
+      .catch(() => { socialCache = null; return []; });
+  }
+  return socialCache;
+}
+
+/** SNS 로그인 창으로 이동. 로그인하고 돌아오면 detectSessionInUrl 이 세션을 받아 onAuthChange 가 불린다 */
+export async function signInWithProvider(provider) {
+  if (!sb) throw new Error('서버에 연결할 수 없어요.');
+  const id = provider === 'naver' ? NAVER_PROVIDER : provider;
+  const { error } = await sb.auth.signInWithOAuth({
+    provider: id,
+    options: { redirectTo: `${location.origin}${location.pathname}` },
+  });
+  if (error) throw error;
+}
 
 /** 인증 오류를 사용자에게 보여줄 문장으로 (기존 앱 describeAuthError 이식) */
 export function describeAuthError(error, step) {

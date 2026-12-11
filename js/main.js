@@ -1,4 +1,4 @@
-// 앱 시작점: 지도 데이터 → 서버 연결(실패하면 예시 기록) → 화면 5개 → 해시 라우터.
+// 앱 시작점: 지도 데이터 → 서버 연결(실패하면 예시 기록) → 화면들 → 해시 라우터.
 import { h } from './lib/dom.js';
 import { loadMaps } from './data/maps.js';
 import { boot, setLoginPrompt } from './data/store.js';
@@ -13,9 +13,11 @@ import { FlightsView } from './views/FlightsView.js';
 import { createFlightSheet } from './components/FlightSheet.js';
 import { AnalyticsView } from './views/AnalyticsView.js';
 import { SettingsView } from './views/SettingsView.js';
-import { applyTheme, readTheme } from './lib/theme.js';
+import { NotebookView } from './views/NotebookView.js';
+import { applyTheme, readTheme, applyCta, readCta } from './lib/theme.js';
 
 applyTheme(readTheme());     // 첫 화면부터 고른 색으로 (깜빡임 방지)
+applyCta(readCta());         // 강조색 규칙 (설정 > 지도)
 
 
 const app = document.getElementById('app');
@@ -52,7 +54,8 @@ async function start() {
     flights: FlightsView({ maps, toast, flightSheet }),
     analytics: AnalyticsView({ maps }),
     achievements: AchievementsView({ maps }),     // 기록 탭 안에서 연표와 나란히 (탭 바는 기록 하나)
-    settings: SettingsView({ toast, maps }),
+    notebook: NotebookView({ maps, toast }),     // 수첩 탭: 사진으로 찾기 · 환율 · 꿀팁
+    settings: SettingsView({ toast, maps }),     // 수첩의 톱니바퀴 (탭 바에는 수첩으로 표시)
   };
   main.replaceChildren(...Object.values(views).map((v) => v.el));
   document.body.append(regionSheet.el, flightSheet.el);
@@ -63,10 +66,12 @@ async function start() {
   setLoginPrompt((reason) => gate.open(reason));
 
   function route() {
-    const id = TABS.some((t) => `#${t.id}` === location.hash) || location.hash === '#achievements' ? location.hash.slice(1) : 'map';
+    const extra = ['#achievements', '#settings'];
+    const id = TABS.some((t) => `#${t.id}` === location.hash) || extra.includes(location.hash) ? location.hash.slice(1) : 'map';
     Object.entries(views).forEach(([k, v]) => { v.el.hidden = k !== id; });
     app.dataset.view = id;
-    nav.setActive(id === 'achievements' ? 'timeline' : id);
+    nav.setActive({ achievements: 'timeline', settings: 'notebook' }[id] || id);
+    views[id].onShow?.();
     if (id !== 'map' && regionSheet.current) regionSheet.close();
     if (id !== 'flights') flightSheet.close();
     if (id !== 'map') main.scrollTop = 0;

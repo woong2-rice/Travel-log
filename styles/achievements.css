@@ -6,10 +6,10 @@
 /* ---- 머리 ---- */
 .ach-sum {
   display: grid; gap: 10px; padding: 18px var(--pad);
-  background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-card);
+  background: var(--surface); border: 0; box-shadow: var(--shadow-card); border-radius: var(--r-card);
 }
 .ach-sum__main { display: flex; align-items: baseline; gap: 2px; }
-.ach-sum__main .num { font-size: var(--fs-kpi); line-height: 1.1; }
+.ach-sum__main .num { font-size: var(--fs-kpi); line-height: 1.1; color: var(--hero-num); }
 .ach-sum__of { font-family: var(--font-num); font-size: 18px; color: var(--muted); }
 .ach-sum__unit { margin-left: 8px; font-size: var(--fs-body); color: var(--muted); }
 .ach-sum__cap { font-size: var(--fs-small); color: var(--muted); }
@@ -34,7 +34,7 @@
 /* ---- 업적 카드 ---- */
 .ach {
   display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 14px;
-  padding: 16px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-card);
+  padding: 16px; background: var(--surface); border: 0; box-shadow: var(--shadow-card); border-radius: var(--r-card);
 }
 .ach:not(.is-done) .ach__name { color: var(--muted); }
 

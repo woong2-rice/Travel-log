@@ -1,16 +1,17 @@
 /* ==========================================================================
    Travel Log v2 — design tokens
    스타일: taste-skill "achromatic-ledger" (크롬은 무채색, 색은 데이터에만)
+   v3 (2026-12): 선 대신 면 · 둥근 모서리 · 진한 지도 · 시·도 굵은 경계 · 여행지 테마 · 강조색 규칙 B(설정)
    얼굴(face): 웜크림 종이 바탕 + 한 가지 색(기본 세이지 그린)이 '칠한 지도'에만 쓰인다.
    모든 컴포넌트는 이 파일의 변수만 참조한다. 색·크기를 바꿀 땐 여기만 고친다.
    ========================================================================== */
 
 :root {
   /* ---- 바탕 · 표면 (라이트: 미색 종이) ---- */
-  --paper: #F9F8F6;          /* 앱 바탕 (브리프 지정) */
+  --paper: #F6F4EF;          /* 앱 바탕: 흰 카드가 '면'으로 떠 보이도록 한 단계 진한 미색 (v3) */
   --surface: #FFFFFF;        /* 카드 · 시트 */
-  --raised: #F3F1EC;         /* 한 단계 들어간 면: 세그먼트 트랙, 썸네일 바탕 */
-  --active: #ECE9E3;         /* 선택된 행 · 눌림 */
+  --raised: #EEEBE4;         /* 한 단계 들어간 면: 세그먼트 트랙, 썸네일 바탕 */
+  --active: #E7E3DB;         /* 선택된 행 · 눌림 */
 
   /* ---- 선 (3단계) ---- */
   --border: #E6E2DA;         /* 카드 테두리 */
@@ -26,11 +27,19 @@
   --primary: #22241F;
   --on-primary: #F9F8F6;
   --negative: #A8322B;
+  /* 가장 중요한 버튼(.btn--cta)과 핵심 숫자: 규칙 A면 근흑색, 규칙 B면 칠하는 색 (아래 html[data-cta]) */
+  --cta: var(--primary);
+  --cta-ink: var(--on-primary);
+  --hero-num: var(--ink);
 
   /* ---- 지도 ---- */
-  --land: #EEEBE5;           /* 안 가본 땅 */
-  --land-line: #BDB8AD;      /* 0.5px 윤곽선 */
-  --border-line: #A39E93;    /* 해외 지도의 국경선 */
+  --land: #E1DCD1;           /* 안 가본 땅: 경계선 없이도 바다(바탕)와 구분되게 한 단계 진하게 */
+  /* 경계선은 바탕색: 바닷가 선은 바탕에 묻혀 사라지고, 땅과 땅 사이 경계만 '틈'처럼 보인다 (스탄푸 방식) */
+  --land-line: var(--paper);     /* 시·군·구(해외는 주·현) 경계: 가는 선 */
+  --border-line: var(--paper);   /* 시·도 경계 · 국경: 굵은 선 (해안선은 데이터에서 뺐다 — scripts/build-borders.py) */
+  /* 국내 · 세계 지도 같은 굵기 2단계 (예전 국내 0.7/2.2, 세계 0.5/1.0 의 중간 — 세계 쪽에 가깝게) */
+  --line-thin: 0.6px;            /* 국내 시·군·구 · 세계 주·현·지역 */
+  --line-thick: 1.4px;           /* 국내 시·도 · 세계 나라 경계 (모든 나라 같은 굵기) */
   --map-focus: #22241F;      /* 선택한 지역 테두리 */
   --photo-unvisited: #E2E1DE; /* 사진 모드의 안 가본 땅 (연한 그레이) */
 
@@ -41,16 +50,16 @@
   --grid: #E6E2DA;           /* 차트 눈금선 */
   --bar-past: #C8C3B8;       /* 비교 대상(지난 해) 막대 */
 
-  /* 방문 횟수 10단계 알파 라이브러리 (1회 → 10회 이상) */
-  --visit-1: rgb(var(--accent-rgb) / 0.22);
-  --visit-2: rgb(var(--accent-rgb) / 0.30);
-  --visit-3: rgb(var(--accent-rgb) / 0.38);
-  --visit-4: rgb(var(--accent-rgb) / 0.46);
-  --visit-5: rgb(var(--accent-rgb) / 0.54);
-  --visit-6: rgb(var(--accent-rgb) / 0.62);
-  --visit-7: rgb(var(--accent-rgb) / 0.70);
-  --visit-8: rgb(var(--accent-rgb) / 0.79);
-  --visit-9: rgb(var(--accent-rgb) / 0.89);
+  /* 방문 횟수 10단계 (1회 → 10회 이상). v3: 1회도 땅과 확실히 구분되게 58%부터 시작 */
+  --visit-1: rgb(var(--accent-rgb) / 0.58);
+  --visit-2: rgb(var(--accent-rgb) / 0.63);
+  --visit-3: rgb(var(--accent-rgb) / 0.68);
+  --visit-4: rgb(var(--accent-rgb) / 0.73);
+  --visit-5: rgb(var(--accent-rgb) / 0.78);
+  --visit-6: rgb(var(--accent-rgb) / 0.83);
+  --visit-7: rgb(var(--accent-rgb) / 0.88);
+  --visit-8: rgb(var(--accent-rgb) / 0.92);
+  --visit-9: rgb(var(--accent-rgb) / 0.96);
   --visit-10: rgb(var(--accent-rgb) / 1);
 
   /* ---- 타이포그래피: 한글 Pretendard, 숫자 Newsreader ---- */
@@ -58,31 +67,52 @@
     "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif;
   --font-num: "Newsreader", "Newsreader Variable", Georgia, "Times New Roman", serif;
 
-  --fs-title: 24px;          /* 화면 제목 h1 */
-  --fs-section: 16px;        /* 카드 제목 */
+  --fs-title: 30px;          /* 화면 제목 h1 (v3: 크고 굵게) */
+  --fs-section: 19px;        /* 카드 제목 */
   --fs-kpi: 30px;            /* 핵심 숫자 */
   --fs-body: 14px;
   --fs-small: 12px;
   --lh-body: 1.5;
 
-  /* ---- 모양 · 간격 (tight 반경 쌍: 8 / 6) ---- */
-  --r-card: 8px;
-  --r-control: 6px;
+  /* ---- 모양 · 간격 (v3: 둥글게 20 / 12, 버튼·칩은 알약) ---- */
+  --r-card: 20px;
+  --r-control: 12px;
   --r-sheet: 16px;
   --r-pill: 999px;
   --gap: 16px;
   --pad: 20px;
   --margin: 16px;
-  --control-h: 40px;
-  --nav-h: 64px;
+  --control-h: 44px;
+  --nav-h: 64px;              /* 떠 있는 탭 바의 높이 */
+  --nav-gap: 10px;            /* 탭 바 아래 여백 */
+  --nav-space: calc(var(--nav-h) + var(--nav-gap) + env(safe-area-inset-bottom));   /* 화면 아래에서 비워 둘 높이 */
 
   /* ---- 움직임: 사용자의 동작에 답하는 것만 ---- */
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --dur: 280ms;
 
-  /* 떠 있는 것(시트, 토스트)만 그림자를 갖는다 */
+  /* 카드: 테두리 대신 흰 면 + 아주 옅은 그림자 (v3) */
+  --shadow-card: 0 1px 2px rgb(34 36 31 / 0.04), 0 4px 16px rgb(34 36 31 / 0.045);
+  /* 떠 있는 것(시트, 토스트, 탭 바, 지도 버튼) */
+  --shadow-float-btn: 0 2px 6px rgb(34 36 31 / 0.06), 0 6px 20px rgb(34 36 31 / 0.10);
   --shadow-float: 0 -8px 28px rgb(34 36 31 / 0.10);
   --shadow-toast: 0 6px 20px rgb(34 36 31 / 0.18);
 
   color-scheme: light;
 }
+
+/* ---- 강조색 규칙 B (설정에서 켜고 끔, 기본 켬): 화면에서 가장 중요한 버튼 하나와 핵심 숫자만 칠하는 색 ----
+   버튼 바탕은 칠하는 색을 12% 어둡게 해서 모든 테마에서 흰 글씨 대비 4.5:1 이상 */
+html[data-cta="accent"] {
+  --cta: color-mix(in srgb, var(--accent) 88%, #000);
+  --cta-ink: #FFFFFF;
+  --hero-num: color-mix(in srgb, var(--accent) 85%, #000);
+}
+
+/* ---- 여행지 테마: 칠하는 색에 맞춰 바탕 · 땅 · 들어간 면을 같은 결로 살짝 물들인다 (js/lib/theme.js) ---- */
+html[data-accent="sakura"]   { --paper: #F8F3F2; --land: #E6DAD7; --raised: #F0E8E6; --active: #EADFDC; }
+html[data-accent="jejusea"]  { --paper: #F2F5F4; --land: #D7E0DF; --raised: #E7EDEC; --active: #DDE5E4; }
+html[data-accent="torii"]    { --paper: #F7F3EE; --land: #E4DACE; --raised: #EFE8DF; --active: #E8DFD4; }
+html[data-accent="gyul"]     { --paper: #F8F4EC; --land: #E7DDC9; --raised: #F1EADC; --active: #EAE1CF; }
+html[data-accent="lavender"] { --paper: #F4F3F7; --land: #DCD8E5; --raised: #EAE8F0; --active: #E1DEE9; }
+html[data-accent="matcha"]   { --paper: #F4F5EE; --land: #DADECB; --raised: #E9EBDF; --active: #E0E3D3; }

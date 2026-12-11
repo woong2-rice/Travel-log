@@ -91,9 +91,11 @@ export function loadMaps() {
 }
 
 async function load() {
-  const [kr, krMeta, legacy, rawWorld, rawOutlines] = await Promise.all([
+  const [kr, krMeta, legacy, rawWorld, rawOutlines, krOutlines] = await Promise.all([
     getJson('kr-map.json'), getJson('kr-map.meta.json'), getJson('kr-legacy-ids.json'),
-    getJson('world-map.json'), getJson('world-outlines.json'),
+    getJson('world-map.json'),
+    getJson('world-borders.json').catch(() => getJson('world-outlines.json')),   // 나라끼리 맞닿은 국경만 (해안선 제외) — scripts/build-borders.py
+    getJson('kr-sido.json').catch(() => []),          // 시·도끼리 맞닿은 경계만. 없어도 지도는 열린다 — scripts/build-borders.py
   ]);
   const { world, outlines, viewBox: worldViewBox, minY: worldTop } = reprojectWorld(rawWorld, rawOutlines);
 
@@ -115,7 +117,7 @@ async function load() {
   }
 
   return {
-    kr, world, outlines,
+    kr, world, outlines, krOutlines,
     krMeta,
     viewBox: { domestic: krMeta.viewBox, world: worldViewBox },
     region: (scope, id) => index[scope].get(id) || null,

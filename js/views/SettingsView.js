@@ -12,7 +12,7 @@ import { homeOptions, scopeLabels, isKR } from '../data/home.js';
 import { verifiedFacts } from '../data/flightFacts.js';
 import { regionsOf } from '../data/regions.js';
 import { STATUS_LABEL, costTotal, COST_KEYS } from '../lib/format.js';
-import { THEMES, readTheme, saveTheme } from '../lib/theme.js';
+import { THEMES, readTheme, saveTheme, readCta, saveCta } from '../lib/theme.js';
 import { LoginForm } from '../components/LoginForm.js';
 import '../lib/feedback-widget.js';   // 피드백 창(런치패드 공용) — window.LaunchFeedback
 
@@ -21,7 +21,9 @@ export function SettingsView({ toast, maps }) {
   const exportCount = h('span', { class: 'num' });
   const flightExportCount = h('span', { class: 'num' });
   const el = h('section', { class: 'view view--settings', id: 'view-settings', 'aria-labelledby': 'set-h', hidden: true },
-    h('header', { class: 'view__head' }, h('h1', { class: 'view__title', id: 'set-h' }, '설정')));
+    h('header', { class: 'view__head' },
+      h('a', { class: 'head-back', href: '#notebook' }, icon('chevron'), '수첩'),       // 설정은 수첩의 톱니바퀴로 들어온다
+      h('h1', { class: 'view__title', id: 'set-h' }, '설정')));
 
   const section = (title, desc, panel) => h('section', { class: 'set-sec' },
     h('div', { class: 'set-sec__label' }, h('h2', { class: 'set-sec__title' }, title), desc ? h('p', { class: 'set-sec__desc' }, desc) : null),
@@ -75,6 +77,9 @@ export function SettingsView({ toast, maps }) {
   }
 
   // ---- 계정 ----
+  // SNS 로그인은 이메일이 없을 수 있다 (예: 카카오 비즈 앱이 아니면 이메일 동의 항목을 못 쓴다)
+  const PROVIDER_NAME = { kakao: '카카오', google: 'Google', apple: 'Apple', email: '이메일' };
+  const accountName = (u) => u.email || `${PROVIDER_NAME[u.provider] || (u.provider || '').replace(/^custom:/, '')} 계정으로 로그인함`;
   function renderAccount(state) {
     if (!state.backend) {
       accountPanel.replaceChildren(h('p', {}, '서버에 연결할 수 없어 예시 기록을 보여주고 있어요. 인터넷 연결을 확인한 뒤 앱을 다시 열어 주세요.'));
@@ -83,7 +88,7 @@ export function SettingsView({ toast, maps }) {
     if (state.mode === 'cloud') {
       accountPanel.replaceChildren(
         h('div', { class: 'set-row' },
-          h('div', {}, h('p', { class: 'set-row__title' }, state.user.email), h('p', { class: 'set-row__desc' }, '기록이 이 계정에 저장돼요.')),
+          h('div', {}, h('p', { class: 'set-row__title' }, accountName(state.user)), h('p', { class: 'set-row__desc' }, '기록이 이 계정에 저장돼요.')),
           h('button', { type: 'button', class: 'btn btn--secondary', onClick: () => api.signOut() }, '로그아웃')),
         photoUsageRow(state.user.id),
         retentionNote(),
@@ -126,7 +131,7 @@ export function SettingsView({ toast, maps }) {
   // 칠하는 색: 고르면 지도 · 차트 · 아래 색 단계가 바로 바뀐다
   let themeId = readTheme();
   const themeName = h('span', { class: 'theme-name' });
-  const swatches = THEMES.map((t) => h('button', {
+  const swatch = (t) => h('button', {
     type: 'button', class: 'theme-swatch', style: `--sw: ${t.hex}`, 'aria-label': t.label, title: t.label,
     'aria-pressed': String(t.id === themeId),
     onClick: () => {
@@ -134,11 +139,23 @@ export function SettingsView({ toast, maps }) {
       swatches.forEach((b, i) => b.setAttribute('aria-pressed', String(THEMES[i].id === t.id)));
       themeName.textContent = t.label;
     },
-  }));
+  });
+  const swatches = THEMES.map(swatch);
   themeName.textContent = THEMES.find((t) => t.id === themeId)?.label || '';
+  const basicSw = swatches.filter((_, i) => !THEMES[i].group);
+  const travelSw = swatches.filter((_, i) => THEMES[i].group === 'travel');
   const themePicker = h('div', { class: 'set-block' },
     h('p', { class: 'set-row__title' }, '칠하는 색 ', themeName),
-    h('div', { class: 'theme-swatches', role: 'group', 'aria-label': '칠하는 색' }, swatches));
+    h('div', { class: 'theme-swatches', role: 'group', 'aria-label': '기본 색' }, basicSw),
+    h('p', { class: 'set-sub' }, '여행지 테마 · 바탕색도 같은 결로 바뀌어요'),
+    h('div', { class: 'theme-swatches theme-swatches--travel', role: 'group', 'aria-label': '여행지 테마' },
+      travelSw.map((b) => h('span', { class: 'theme-chip' }, b, h('span', { class: 'theme-chip__label', 'aria-hidden': 'true' }, b.title)))));
+  // 강조색 규칙: B(기본) = 가장 중요한 버튼 · 핵심 숫자도 칠하는 색 / A = 근흑색
+  const ctaToggle = SegmentedToggle({
+    label: '중요한 버튼 색', value: readCta(),
+    options: [{ value: 'accent', label: '칠하는 색' }, { value: 'ink', label: '검정' }],
+    onChange: (v) => { saveCta(v); toast.show('저장했어요.'); },
+  });
 
   const legend = h('ol', { class: 'ramp', 'aria-label': '방문 횟수별 색' },
     Array.from({ length: 10 }, (_, i) => h('li', { class: 'ramp__step' },
@@ -257,6 +274,7 @@ export function SettingsView({ toast, maps }) {
         homeNote),
       h('div', { class: 'set-row' }, h('p', { class: 'set-row__title' }, '처음 열 지도'), scopeToggle),
       themePicker,
+      h('div', { class: 'set-row' }, h('div', {}, h('p', { class: 'set-row__title' }, '중요한 버튼 색'), h('p', { class: 'set-row__desc' }, '＋ 기록 추가 같은 버튼과 핵심 숫자')), ctaToggle),
       h('div', { class: 'set-block' }, h('p', { class: 'set-row__title' }, '방문 횟수별 색'), legend, marks))),
     section('기록 가져오기', "CSV 파일을 올리면 기록에 더해져요. 'CSV 내려받기'로 받은 파일이나 같은 열 이름으로 만든 엑셀 CSV를 쓸 수 있어요. 이미 있는 기록은 건너뛰어요.", h('div', { class: 'set-panel' },
       h('div', { class: 'set-row' }, h('p', { class: 'set-row__title' }, 'CSV에서 기록 추가'), pickLabel, fileInput),

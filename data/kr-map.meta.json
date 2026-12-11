@@ -4,5 +4,13 @@
   "count": 256,
   "source": "vuski/admdongkor (통계청 SGIS 행정동 경계)",
   "attribution": "본 데이터는 통계청 통계지리정보서비스(SGIS, https://sgis.kostat.go.kr)에서 공공누리 제1유형으로 개방한 행정동 경계를 가공한 것이며(가공: vuski/admdongkor, https://github.com/vuski/admdongkor), CC BY 4.0으로 배포됩니다.",
-  "builtAt": "2026-11-05"
+  "builtAt": "2026-11-05",
+  "projection": {
+    "west": 124.59,
+    "east": 131.8722,
+    "north": 38.6246,
+    "margin": 8,
+    "width": 900,
+    "note": "지도 끝점과 시청·관광지 38곳으로 맞춘 근삿값 (2026-12-11). 다음에 build-kr-map.mjs 를 돌리면 정확한 값으로 바뀐다."
+  }
 }

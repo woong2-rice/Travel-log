@@ -5,22 +5,22 @@
 /* 핵심 숫자: 한 컨테이너를 1px 선으로 나눈 칸 (2×2 → 4열) */
 .kpis {
   display: grid; grid-template-columns: repeat(2, 1fr); gap: 1px;
-  background: var(--border); border: 1px solid var(--border); border-radius: var(--r-card);
+  background: var(--rule); border: 0; box-shadow: var(--shadow-card); border-radius: var(--r-card);
   overflow: hidden;
 }
 .kpi { display: grid; align-content: start; padding: 18px 18px 16px; background: var(--surface); }
 .kpi__label { font-size: 13px; font-weight: 500; color: var(--muted); }
 .kpi__value { margin-top: 8px; display: flex; align-items: baseline; gap: 3px; min-height: 36px; }
-.kpi__value .num { font-size: var(--fs-kpi); font-weight: 400; line-height: 1.1; }
+.kpi__value .num { font-size: var(--fs-kpi); font-weight: 400; line-height: 1.1; color: var(--hero-num); }
 .kpi__unit { font-size: 14px; color: var(--muted); }
 .kpi__text { font-size: 24px; font-weight: 600; line-height: 1.2; letter-spacing: -0.01em; }
 .kpi__cap { margin-top: 6px; font-size: var(--fs-small); color: var(--muted); }
 
 /* 카드 격자 */
 .an-grid { display: grid; gap: var(--gap); margin-top: var(--gap); }
-.panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-card); padding: var(--pad); }
+.panel { background: var(--surface); border: 0; box-shadow: var(--shadow-card); border-radius: var(--r-card); padding: var(--pad); }
 .panel__head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
-.panel__title { font-size: var(--fs-section); font-weight: 600; }
+.panel__title { font-size: var(--fs-section); font-weight: 700; letter-spacing: -0.01em; }
 .panel__aside { font-size: var(--fs-small); color: var(--muted); text-align: right; }
 
 /* ---- 연도별 막대 ---- */

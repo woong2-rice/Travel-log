@@ -37,11 +37,11 @@ export function createMapCanvas({ scope, maps, onSelect, loadPhoto }) {
   }
   svg.append(layer);
 
-  if (scope === 'world') {
-    // 국경 외곽선: 클릭은 아래 지역으로 통과
-    svg.append(s('g', { class: 'map-outlines', 'aria-hidden': 'true' },
-      ...maps.outlines.map((o) => s('path', { class: 'outline', d: o.d }))));
-  }
+  // 굵은 경계: 해외는 국경, 국내는 시·도 경계. 그 안의 주·현 · 시·군·구는 가는 선. 클릭은 아래 지역으로 통과
+  const outlines = scope === 'world' ? maps.outlines : (maps.krOutlines || []);
+  const outlineLayer = s('g', { class: 'map-outlines', 'aria-hidden': 'true' },
+    ...outlines.map((o) => s('path', { class: 'outline', d: o.d })));
+  svg.append(outlineLayer);
 
   const emit = (path) => {
     if (!path?.classList?.contains('region')) return;
@@ -164,6 +164,8 @@ export function createMapCanvas({ scope, maps, onSelect, loadPhoto }) {
   });
 
   let selectedId = null;
+  const selRing = s('path', { class: 'region-sel', 'aria-hidden': 'true' });
+  svg.append(selRing);
 
   function paint(counts) {
     for (const [id, p] of paths) {
@@ -183,9 +185,10 @@ export function createMapCanvas({ scope, maps, onSelect, loadPhoto }) {
     if (selectedId) paths.get(selectedId)?.classList.remove('is-selected');
     selectedId = id;
     const p = id && paths.get(id);
-    if (!p) return;
+    if (!p) { selRing.removeAttribute('d'); return; }
     p.classList.add('is-selected');
     layer.append(p);                  // 맨 위로 올려 테두리가 이웃에 묻히지 않게
+    selRing.setAttribute('d', p.getAttribute('d'));   // 굵은 경계선 위에 선택 테두리를 한 번 더 (가리지 않게)
     if (focus) {
       const box = maps.bbox(scope, id);
       if (box) pz.focusBox(box, { visibleFraction: 0.42, pad: scope === 'world' ? 1.2 : 0.6 });

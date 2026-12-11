@@ -127,7 +127,7 @@ export function createRegionSheet({ maps, toast, onClose, onMoved }) {
     sheet.body.replaceChildren(...[
       header(list),
       photos.length ? PhotoSlider(photos) : null,
-      h('button', { type: 'button', class: 'btn btn--primary btn--block rs-add', onClick: () => startForm(null) },
+      h('button', { type: 'button', class: 'btn btn--primary btn--cta btn--block rs-add', onClick: () => startForm(null) },
         icon('plus'), '기록 추가'),
       list.length
         ? h('section', { class: 'rs-records', 'aria-labelledby': 'rs-records-h' },

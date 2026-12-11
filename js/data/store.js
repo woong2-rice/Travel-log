@@ -46,7 +46,7 @@ async function enterCloud(session) {
   const savedHome = session.user.user_metadata?.home_country;
   if (isValidHome(savedHome) && savedHome !== state.home) writeHome(savedHome);
   const home = isValidHome(savedHome) ? savedHome : state.home;
-  store.set({ loading: true, user: { id: session.user.id, email: session.user.email || '' }, mode: 'cloud', flights: [], home });
+  store.set({ loading: true, user: { id: session.user.id, email: session.user.email || '', provider: session.user.app_metadata?.provider || 'email' }, mode: 'cloud', flights: [], home });
   touchActivityThrottled(session.user.id);
   try {
     // 비행 기록은 따로 받는다: flights 테이블이 아직 없어도 여행 기록은 그대로 열린다

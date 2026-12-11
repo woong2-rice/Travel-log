@@ -14,11 +14,11 @@
   position: relative; width: 100%; overflow: hidden;
   display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; align-items: center; gap: 12px;
   padding: 12px 14px 12px 12px;
-  background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-card);
+  background: var(--surface); border: 0; box-shadow: var(--shadow-card); border-radius: var(--r-card);
   text-align: left;
   transition: background-color 160ms var(--ease-out), border-color 160ms;
 }
-.fl-ticket:hover { background: var(--raised); border-color: var(--control); }
+.fl-ticket:hover { background: var(--active); }
 
 .fl-badge { font-size: 12px; letter-spacing: 0.02em; color: var(--ink); }
 .fl-badge .icon { width: 18px; height: 18px; color: var(--muted); }
@@ -57,7 +57,7 @@
 
 .fl-pick__results:not(:empty) {
   margin-top: 6px; padding: 4px;
-  background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-card);
+  background: var(--surface); border: 0; box-shadow: var(--shadow-card); border-radius: var(--r-card);
 }
 .fl-pick__item {
   width: 100%; min-height: 48px; padding: 6px 8px; border-radius: var(--r-control);
@@ -93,7 +93,7 @@
 .fl-tabs { margin-bottom: 20px; max-width: 320px; }
 .fl-stats { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--gap); }
 
-.fl-hero { padding: 22px var(--pad) 18px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-card); }
+.fl-hero { padding: 22px var(--pad) 18px; background: var(--surface); border: 0; box-shadow: var(--shadow-card); border-radius: var(--r-card); }
 .fl-hero__label { font-size: 13px; font-weight: 500; color: var(--muted); }
 .fl-hero__value { display: flex; align-items: baseline; gap: 6px; margin-top: 6px; color: var(--ink); }
 .fl-hero__value .num { font-size: clamp(44px, 14vw, 64px); line-height: 1; letter-spacing: -0.01em; }
@@ -138,7 +138,7 @@
 .fl-routes { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
 .fl-map {
   position: relative; overflow: hidden; height: clamp(260px, 50dvh, 420px);
-  background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-card);
+  background: var(--surface); border: 0; box-shadow: var(--shadow-card); border-radius: var(--r-card);
 }
 .fl-map .map-svg { padding: 10px; }
 .fl-map .region { cursor: inherit; }
@@ -148,13 +148,13 @@
 .fl-dot--core { stroke: var(--surface); stroke-width: 4px; }
 .fl-map__zoom {
   position: absolute; left: 10px; bottom: 10px; display: flex; gap: 2px; padding: 2px;
-  background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-card);
+  background: var(--surface); border: 0; box-shadow: var(--shadow-card); border-radius: var(--r-card);
 }
 .fl-map__cap { font-size: var(--fs-small); color: var(--muted); }
 .fl-legs { display: flex; flex-wrap: wrap; gap: 6px; }
 .fl-leg {
   display: inline-flex; align-items: baseline; gap: 10px; height: 34px; padding: 0 12px; line-height: 34px;
-  background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-pill);
+  background: var(--surface); border: 0; box-shadow: var(--shadow-card); border-radius: var(--r-pill);
 }
 .fl-leg__codes { display: inline-flex; gap: 6px; font-weight: 700; letter-spacing: 0.03em; }
 .fl-leg__count { font-size: var(--fs-small); color: var(--muted); }
@@ -178,7 +178,7 @@
 .fl-dex { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 8px; }
 .fl-dex__item {
   display: grid; justify-items: start; gap: 6px; padding: 12px;
-  background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-card);
+  background: var(--surface); border: 0; box-shadow: var(--shadow-card); border-radius: var(--r-card);
 }
 .fl-dex__item .fl-badge { width: 40px; height: 40px; }
 .fl-dex__name { font-size: var(--fs-body); font-weight: 600; line-height: 1.35; color: var(--ink); }
@@ -198,7 +198,7 @@ button.fl-dex__item { width: 100%; height: 100%; text-align: left; cursor: point
 button.fl-dex__item:hover { background: var(--raised); }
 .fl-filter {
   display: flex; align-items: center; gap: 10px; margin-top: 12px; padding: 8px 4px 8px 12px;
-  background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-card);
+  background: var(--surface); border: 0; box-shadow: var(--shadow-card); border-radius: var(--r-card);
 }
 .fl-filter .fl-badge { flex: none; width: 32px; height: 32px; font-size: 11px; }
 .fl-filter__text { flex: 1; min-width: 0; font-size: var(--fs-body); color: var(--muted); }

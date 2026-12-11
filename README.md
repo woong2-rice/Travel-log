@@ -4,8 +4,21 @@
 시/군/구 · 세계 지도 위에 다녀온 곳을 칠하고, 연표와 결산으로 돌아보는 PWA.
 빌드 도구 없는 바닐라 JS(ES 모듈) + CSS. 데이터는 **Supabase**, 로그인은 **이메일 8자리 코드(OTP)**.
 
-화면: 지도(국내/해외) · 연표 · 분석 · 설정 — 하단 탭, 해시 라우팅(`#map` `#timeline` `#analytics` `#settings`).
+화면: 지도(국내/해외) · 기록(연표·업적) · 비행 · 분석 · 수첩 — 하단 탭, 해시 라우팅(`#map` `#timeline` `#flights` `#analytics` `#notebook`). 설정(`#settings`)은 수첩의 톱니바퀴로 들어간다.
 로그인 전이거나 서버에 닿지 않으면 `js/data/sample.js`의 예시 기록으로 열린다.
+
+## 2026-12 업데이트 (v3)
+- **디자인 v3**: 카드 테두리 → 흰 면 + 옅은 그림자, 둥근 모서리(20/12), 떠 있는 알약 탭 바, 제목 30px·800.
+  지도 경계는 바탕색 선 — 바닷가는 바탕에 묻히고 땅 사이만 틈처럼 보인다. 시·군·구(해외는 주·현)는 가늘게(`--line-thin`), 시·도 · 국경은 굵게(`--line-thick`, 해안선 제외). 1회 방문 칠하기 58%부터.
+- **굵은 경계** `data/kr-sido.json`(시·도) · `data/world-borders.json`(국경)은 `scripts/build-borders.py` 로 만든다 — 맞닿은 경계만 남기고 해안선은 뺀다 (지도 데이터를 다시 만들면 같이 다시 돌린다).
+- **여행지 테마 6개**(벚꽃 · 제주 바다 · 도리이 · 감귤 · 라벤더 · 말차): 칠하는 색 + 바탕 · 땅도 살짝 물든다 (`tokens.css` 의 `html[data-accent]`).
+- **강조색 규칙**: 설정 > 지도 > '중요한 버튼 색'. 기본은 칠하는 색(`html[data-cta="accent"]`), '검정'을 고르면 예전처럼 근흑색. 해당 버튼은 `.btn--cta`.
+- **수첩 탭** (`js/views/NotebookView.js`): 사진으로 다녀온 곳 찾기 · 환율(`js/data/fx.js`, Frankfurter 공개 API, 6시간 캐시) · 여행 꿀팁(`js/data/travelTips.js`, 공식 자료로 확인한 번호만).
+- **사진으로 다녀온 곳 찾기** (`components/PhotoImport.js`, `data/photoLocate.js`, `lib/exif.js`): 사진은 올리지 않고 이 기기에서 위치 · 날짜만 읽어
+  지역 · 날짜별 후보를 보여 준 뒤 고른 것만 기록으로 저장한다 → Supabase 저장 공간을 쓰지 않는다.
+  안드로이드는 갤러리로 고른 사진의 위치를 지우므로 '파일 앱에서 고르기'를 함께 둔다. 테스트: `node --test tests/photoLocate.test.mjs`
+- **SNS 로그인**: Supabase 에서 켠 공급자(카카오 · 구글 · 애플)만 버튼이 보인다 (`/auth/v1/settings` 로 확인). 네이버는 사용자 지정 OAuth 로 만든 뒤 `api.js` 의 `NAVER_PROVIDER` 에 이름을 적는다.
+  설정 방법: `docs/claude/SNS-로그인-설정.md`
 
 ## 구조
 ```

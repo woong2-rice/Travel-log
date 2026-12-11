@@ -1,4 +1,4 @@
-// 이메일 8자리 코드 로그인 폼. 로그인 화면(AuthGate)과 설정 화면이 같이 쓴다.
+// 로그인 폼: SNS 로그인(켠 것만) + 이메일 8자리 코드. 로그인 화면(AuthGate)과 설정 화면이 같이 쓴다.
 // 성공하면 Supabase 의 onAuthStateChange 가 store 를 'cloud' 로 바꾸고, onSuccess 가 불린다.
 import { h } from '../lib/dom.js';
 import * as api from '../data/api.js';
@@ -97,7 +97,31 @@ export function LoginForm({ idPrefix = 'login', onSuccess } = {}) {
     btn.disabled = false;
   });
 
-  const el = h('div', { class: 'login-form' }, emailForm, codeForm, msg);
+  // ---- SNS 로그인: Supabase 에서 켠 공급자만 버튼이 생긴다 ----
+  const SOCIAL = {
+    kakao: { label: '카카오로 계속하기', cls: 'social-btn--kakao' },
+    naver: { label: '네이버로 계속하기', cls: 'social-btn--naver' },
+    google: { label: 'Google로 계속하기', cls: 'social-btn--google' },
+    apple: { label: 'Apple로 계속하기', cls: 'social-btn--apple' },
+  };
+  const social = h('div', { class: 'social-login', hidden: true });
+  api.enabledSocialProviders().then((list) => {
+    if (!list.length) return;
+    social.replaceChildren(
+      ...list.map((p) => h('button', {
+        type: 'button', class: `social-btn ${SOCIAL[p].cls}`,
+        onClick: async (ev) => {
+          ev.currentTarget.disabled = true; msg.textContent = '로그인 창으로 이동하는 중…';
+          try { await api.signInWithProvider(p); } catch (err) {
+            ev.currentTarget.disabled = false; msg.textContent = `로그인 창을 열지 못했어요. ${err.message || ''}`;
+          }
+        },
+      }, SOCIAL[p].label)),
+      h('p', { class: 'social-or' }, h('span', {}, '또는 이메일로')));
+    social.hidden = false;
+  });
+
+  const el = h('div', { class: 'login-form' }, social, emailForm, codeForm, msg);
   el.focusFirst = () => (codeForm.hidden ? emailInput : codeInput).focus({ preventScroll: true });
   return el;
 }
