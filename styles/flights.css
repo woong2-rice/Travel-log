@@ -208,3 +208,18 @@ button.fl-dex__item:hover { background: var(--raised); }
 
 /* 편명으로 지난 비행의 공항을 채웠을 때 한 줄 */
 .fl-no-hint { margin-top: 4px; font-size: var(--fs-small); color: var(--muted); }
+
+/* ---- 탑승권 사진으로 채우기 ---- */
+.fl-pass { display: grid; gap: 8px; padding-bottom: 16px; border-bottom: 1px solid var(--rule); }
+.fl-pass__btns { display: flex; flex-wrap: wrap; gap: 8px; }
+.fl-pass__btns .btn { flex: 1 1 140px; }
+.fl-pass__status { font-size: 13px; color: var(--muted); }
+.fl-pass__note { display: grid; gap: 6px; padding: 10px 12px; border-radius: var(--r-control); background: var(--raised); font-size: 13px; line-height: 1.6; color: var(--muted); }
+.fl-pass__note strong { color: var(--ink); }
+.fl-legs { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.fl-leg { display: grid; gap: 8px; padding: 12px; border-radius: var(--r-control); background: var(--surface); box-shadow: var(--shadow-card); }
+.fl-leg__head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; cursor: pointer; }
+.fl-leg__head input { width: 18px; height: 18px; accent-color: var(--accent); }
+.fl-leg__route { font-weight: 700; letter-spacing: 0.03em; }
+.fl-leg__sub { font-size: 13px; color: var(--muted); }
+.fl-leg__fields { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }

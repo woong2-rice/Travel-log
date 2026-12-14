@@ -1,14 +1,19 @@
 // 비행 기록 입력 시트. 날짜 · 출발/도착 공항(검색) · ↓↑ 바꾸기 · 항공사/편명(선택) · 비행시간(선택).
 // 거리는 두 공항 좌표로 바로 계산하고, 비행시간을 비우면 거리로 추정해 '약'으로 보여준다.
 // 저장한 뒤 도착 나라가 지도에 아직 없으면 "지도에도 칠할까요?" 를 같은 시트에서 묻는다.
+// 새 비행은 '탑승권 사진으로 채우기'로 바코드를 읽어 칸을 채울 수 있다 (사진은 이 기기 안에서만 읽는다).
+//   한 구간이면 폼에 채워 보여 주고, 여러 구간이면 구간 목록으로 미리 보여 준 뒤 고른 것만 저장한다.
 import { h, icon, disclosure } from '../lib/dom.js';
 import { createBottomSheet } from './BottomSheet.js';
 import { CloseButton } from './controls.js';
-import { store, saveFlight, removeFlight, saveEntry, countryVisited, routeForFlightNo } from '../data/store.js';
+import { store, saveFlight, removeFlight, importFlights, saveEntry, countryVisited, routeForFlightNo } from '../data/store.js';
 import {
   loadFlightData, searchAirports, searchAirlines, airportLabel, haversineKm, estimateMin, regionForAirport,
 } from '../data/flightData.js';
 import { fmtKm, fmtDuration, todayIso } from '../lib/format.js';
+import { readBarcodeFromFile } from '../lib/barcode.js';
+import { planBoardingPass } from '../data/boardingPassImport.js';
+import { flightDupKey } from '../data/flightCsv.js';
 
 const SEATS = [
   { value: 'economy', label: '이코노미' },
@@ -74,6 +79,51 @@ export function Picker({ id, label, placeholder, search, describe, freeText, onC
   }, 180));
 
   return { el, set, focus: () => input.focus({ preventScroll: true }), get value() { return selected; } };
+}
+
+/**
+ * 탑승권 사진 고르기: 카메라로 찍기 · 사진 고르기(항공사 앱 스크린샷 포함).
+ *   onRead(raw) → 오류 문구(문자열) 또는 null. 사진은 바코드 글자만 읽고 버린다.
+ */
+function BoardingPassPicker({ onRead }) {
+  const status = h('p', { class: 'fl-pass__status', role: 'status', hidden: true });
+  const say = (text, error = false) => { status.textContent = text; status.hidden = !text; status.classList.toggle('form__error', error); };
+  const fileInput = (id, capture) => {
+    const input = h('input', { type: 'file', accept: 'image/*', id, class: 'sr-only', capture });
+    input.addEventListener('change', async () => {
+      const file = input.files[0];
+      input.value = '';
+      if (!file) return;
+      say('바코드를 읽는 중…');
+      let raw = null;
+      try { raw = await readBarcodeFromFile(file); } catch (err) {
+        console.error(err);
+        say('바코드 읽기 도구를 불러오지 못했어요. 처음 한 번은 인터넷 연결이 필요해요.', true);
+        return;
+      }
+      if (!raw) { say('바코드를 찾지 못했어요. 바코드가 크고 흐리지 않게 나오도록 다시 찍어 주세요.', true); return; }
+      const error = onRead(raw);
+      say(error || '', Boolean(error));
+    });
+    return input;
+  };
+  const camera = fileInput('fl-pass-camera', 'environment');
+  const gallery = fileInput('fl-pass-gallery');
+  const el = h('div', { class: 'fl-pass' },
+    h('p', { class: 'field__label' }, '탑승권 사진으로 채우기'),
+    h('div', { class: 'fl-pass__btns' },
+      camera, h('label', { class: 'btn btn--secondary', for: 'fl-pass-camera' }, icon('photo'), '카메라로 찍기'),
+      gallery, h('label', { class: 'btn btn--secondary', for: 'fl-pass-gallery' }, icon('upload'), '사진 고르기')),
+    status);
+  return { el };
+}
+
+/** 확인 문구: 본인 탑승권인지(이름은 보여 주기만) · 연도와 좌석 등급은 짐작한 값 */
+function passNotice(passengerName) {
+  return [
+    h('p', {}, h('strong', {}, `탑승객 ${passengerName}`), ' · 본인 탑승권이 맞는지 확인해 주세요. 이름과 예약번호는 저장하지 않아요.'),
+    h('p', {}, '날짜의 연도와 좌석 등급은 바코드로 짐작한 값이에요. 저장하기 전에 꼭 확인해 주세요.'),
+  ];
 }
 
 export function createFlightSheet({ maps, toast }) {
@@ -165,6 +215,34 @@ export function createFlightSheet({ maps, toast }) {
     }
     note.addEventListener('input', syncMore);
 
+    // ---- 탑승권 사진으로 채우기 (새 비행일 때만) ----
+    const passNote = h('div', { class: 'fl-pass__note', role: 'status', hidden: true });
+    function fillFromLeg(leg) {
+      const f = leg.flight;
+      date.value = f.date;
+      dep.set(known(f.dep)); arr.set(known(f.arr));
+      airline.set(f.airline ? data.airline(f.airline) || freeAirline(f.airline) : null);
+      flightNo.value = f.flightNo;
+      seat = f.seatClass;
+      more.open = true;                                  // 좌석 등급은 짐작한 값 → 펼쳐서 보이게
+      syncMore(); syncCalc();
+    }
+    const pass = flight ? null : BoardingPassPicker({
+      onRead: (raw) => {
+        const plan = planBoardingPass(raw, data, store.get().flights);
+        if (plan.error) return plan.error;
+        if (plan.legs.length > 1) { renderLegs(plan); return null; }
+        const leg = plan.legs[0];
+        fillFromLeg(leg);
+        passNote.replaceChildren(...passNotice(plan.passengerName),
+          leg.seatNumber ? h('p', {}, `바코드의 좌석 번호: ${leg.seatNumber}`) : null,
+          leg.duplicate ? h('p', {}, h('strong', {}, '이미 같은 비행이 기록에 있어요.')) : null,
+          leg.unknownAirport ? h('p', {}, `공항 ${leg.unknownAirport}은(는) 목록에 없어요. 직접 골라 주세요.`) : null);
+        passNote.hidden = false;
+        return null;
+      },
+    });
+
     // ---- 삭제 (수정할 때만) · 제출 ----
     const errorEl = h('p', { class: 'form__error', role: 'alert', hidden: true });
     // 아래에 붙어 있는 버튼 줄에 가리지 않게, 오류는 화면 가운데로 끌어온다
@@ -191,6 +269,7 @@ export function createFlightSheet({ maps, toast }) {
     }
 
     const form = h('form', { class: 'entry-form fl-form', novalidate: true, 'aria-label': flight ? '비행 수정' : '비행 추가' },
+      pass?.el, passNote,
       h('label', { class: 'field', for: 'fl-date' }, h('span', { class: 'field__label' }, '날짜'), date),
       h('div', { class: 'fl-route' }, dep.el, swap, arr.el),
       calc,
@@ -235,6 +314,61 @@ export function createFlightSheet({ maps, toast }) {
     sheet.body.replaceChildren(head(flight ? '비행 수정' : '비행 추가'), form);
     sheet.body.scrollTop = 0;
     if (!flight) dep.focus();
+  }
+
+  /**
+   * 탑승권에 구간이 여럿일 때: 구간마다 날짜 · 좌석 등급을 확인하고 고른 것만 한꺼번에 저장한다.
+   * 비행 CSV 가져오기처럼 이미 있는 비행(flightDupKey)은 처음부터 빼 두고, 저장할 때 한 번 더 걸러 낸다.
+   */
+  function renderLegs(plan) {
+    const rows = plan.legs.map((leg, i) => {
+      const f = leg.flight;
+      const check = h('input', { type: 'checkbox', id: `fl-leg-${i}`, checked: !leg.duplicate && !leg.unknownAirport, disabled: Boolean(leg.unknownAirport) });
+      const dateIn = h('input', { class: 'input', type: 'date', value: f.date, 'aria-label': `${i + 1}번째 구간 날짜` });
+      const seatSel = h('select', { class: 'input', 'aria-label': `${i + 1}번째 구간 좌석 등급` },
+        h('option', { value: '' }, '좌석 등급 모름'),
+        SEATS.map((o) => h('option', { value: o.value, selected: o.value === f.seatClass }, o.label)));
+      const el = h('li', { class: 'fl-leg' },
+        h('label', { class: 'fl-leg__head', for: `fl-leg-${i}` }, check,
+          h('span', { class: 'fl-leg__route' }, f.dep, h('span', { class: 'fl-ticket__arrow', 'aria-hidden': 'true' }, ' → '), f.arr),
+          h('span', { class: 'fl-leg__sub' }, [f.flightNo, leg.seatNumber ? `좌석 ${leg.seatNumber}` : '', f.distanceKm ? fmtKm(f.distanceKm) : ''].filter(Boolean).join(' · ')),
+          leg.duplicate ? h('span', { class: 'tag tag--wishlist' }, '이미 있음') : null,
+          leg.unknownAirport ? h('span', { class: 'tag tag--wishlist' }, `${leg.unknownAirport} 목록에 없음`) : null),
+        h('div', { class: 'fl-leg__fields' }, dateIn, seatSel));
+      return { el, check, read: () => ({ ...f, date: dateIn.value, seatClass: seatSel.value }) };
+    });
+    const errorEl = h('p', { class: 'form__error', role: 'alert', hidden: true });
+    const save = h('button', { type: 'button', class: 'btn btn--primary' }, '고른 구간 저장');
+    save.addEventListener('click', async () => {
+      errorEl.hidden = true;
+      const picked = rows.filter((r) => r.check.checked).map((r) => r.read());
+      if (picked.some((f) => !f.date)) { errorEl.textContent = '날짜를 모두 골라 주세요.'; errorEl.hidden = false; return; }
+      const seen = new Set(store.get().flights.map(flightDupKey));
+      const fresh = picked.filter((f) => { const k = flightDupKey(f); if (seen.has(k)) return false; seen.add(k); return true; });
+      if (!fresh.length) { errorEl.textContent = '저장할 새 구간이 없어요.'; errorEl.hidden = false; return; }
+      save.disabled = true;
+      save.textContent = '저장하는 중…';
+      try {
+        const n = await importFlights(fresh);
+        sheet.close();
+        toast.show(`비행 ${n}건을 저장했어요.${picked.length > fresh.length ? ` 이미 있는 ${picked.length - fresh.length}건은 건너뛰었어요.` : ''}`);
+      } catch (err) {
+        console.error(err);
+        save.disabled = false;
+        save.textContent = '고른 구간 저장';
+        errorEl.textContent = `저장하지 못했어요. ${err.message || '네트워크를 확인하고 다시 눌러 주세요.'}`;
+        errorEl.hidden = false;
+      }
+    });
+    sheet.body.replaceChildren(head('탑승권 확인'),
+      h('div', { class: 'fl-suggest' },
+        h('div', { class: 'fl-pass__note' }, ...passNotice(plan.passengerName)),
+        h('ul', { class: 'fl-legs' }, rows.map((r) => r.el)),
+        errorEl,
+        h('div', { class: 'form__actions' },
+          h('button', { type: 'button', class: 'btn btn--text', onClick: () => sheet.close() }, '취소'),
+          save)));
+    sheet.body.scrollTop = 0;
   }
 
   /** 저장 뒤: 도착 나라가 지도에 아직 없으면(그리고 이미 다녀온 날짜면) 칠할지 묻는다 */
