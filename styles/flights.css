@@ -223,3 +223,16 @@ button.fl-dex__item:hover { background: var(--raised); }
 .fl-bpleg__route { font-weight: 700; letter-spacing: 0.03em; }
 .fl-bpleg__sub { font-size: 13px; color: var(--muted); }
 .fl-bpleg__fields { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+/* ---------------------------------------------------------------- 다른 이동 (기차 · 버스 · 자동차 · 배) */
+.jr-modes { flex-wrap: wrap; }
+.jr-mode .icon { width: 1.05em; height: 1.05em; }
+.jr-summary { display: grid; gap: .5rem; margin-bottom: 1rem; }
+.jr-total { margin: 0; font-weight: 600; color: var(--ink); }
+.jr-modes-sum { display: flex; flex-wrap: wrap; gap: .4rem; margin: 0; padding: 0; list-style: none; }
+.jr-chip { display: inline-flex; align-items: center; gap: .3rem; }
+.jr-chip .icon { width: 1em; height: 1em; }
+.jr-top { margin: 0; color: var(--muted); font-size: 13px; }
+.jr-badge .icon { width: 1.1em; height: 1.1em; }
+/* 역 · 터미널 이름은 공항 코드보다 길어서 줄바꿈을 허용한다 */
+.jr-route { white-space: normal; overflow-wrap: anywhere; }

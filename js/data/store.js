@@ -2,7 +2,7 @@
 // 같은 숫자가 여러 화면에 나오면(진행률, 총 방문 등) 반드시 여기 selector 하나에서 계산한다.
 
 import * as api from './api.js';
-import { SAMPLE_ENTRIES, SAMPLE_FLIGHTS } from './sample.js';
+import { SAMPLE_ENTRIES, SAMPLE_FLIGHTS, SAMPLE_JOURNEYS } from './sample.js';
 import { loadMaps } from './maps.js';
 import { estimateMin } from './flightData.js';
 import { makeThumbnail } from '../lib/image.js';
@@ -16,6 +16,7 @@ const state = {
   user: null,            // { id, email }
   entries: [],
   flights: [],           // 비행 기록 (flights 테이블)
+  journeys: [],          // 다른 이동수단 기록 (journeys 테이블: 기차 · 버스 · 자동차 · 배)
   home: readHome(),      // 거주 국가 ISO ('국내'의 기준, 기본 KR) — home.js
   loading: true,
   error: null,
@@ -33,11 +34,11 @@ export async function boot() {
   const { available, session } = await api.connect();
   store.set({ backend: available });
   if (session) await enterCloud(session);
-  else store.set({ mode: 'sample', entries: structuredClone(SAMPLE_ENTRIES), flights: structuredClone(SAMPLE_FLIGHTS), loading: false });
+  else store.set({ mode: 'sample', entries: structuredClone(SAMPLE_ENTRIES), flights: structuredClone(SAMPLE_FLIGHTS), journeys: structuredClone(SAMPLE_JOURNEYS), loading: false });
 
   api.onAuthChange(async (event, sess) => {
     if (sess && (!state.user || state.user.id !== sess.user.id)) await enterCloud(sess);
-    if (event === 'SIGNED_OUT') store.set({ mode: 'sample', user: null, entries: structuredClone(SAMPLE_ENTRIES), flights: structuredClone(SAMPLE_FLIGHTS) });
+    if (event === 'SIGNED_OUT') store.set({ mode: 'sample', user: null, entries: structuredClone(SAMPLE_ENTRIES), flights: structuredClone(SAMPLE_FLIGHTS), journeys: structuredClone(SAMPLE_JOURNEYS) });
   });
 }
 
@@ -46,7 +47,7 @@ async function enterCloud(session) {
   const savedHome = session.user.user_metadata?.home_country;
   if (isValidHome(savedHome) && savedHome !== state.home) writeHome(savedHome);
   const home = isValidHome(savedHome) ? savedHome : state.home;
-  store.set({ loading: true, user: { id: session.user.id, email: session.user.email || '', provider: session.user.app_metadata?.provider || 'email' }, mode: 'cloud', flights: [], home });
+  store.set({ loading: true, user: { id: session.user.id, email: session.user.email || '', provider: session.user.app_metadata?.provider || 'email' }, mode: 'cloud', flights: [], journeys: [], home });
   touchActivityThrottled(session.user.id);
   try {
     // 비행 기록은 따로 받는다: flights 테이블이 아직 없어도 여행 기록은 그대로 열린다
@@ -54,8 +55,13 @@ async function enterCloud(session) {
       console.warn('비행 기록을 불러오지 못했어요. supabase/flights.sql 을 실행했는지 확인하세요.', err);
       return [];
     });
+    // 이동 기록도 따로: journeys 테이블(supabase/journeys.sql)이 아직 없어도 나머지는 그대로 열린다
+    const journeys = api.fetchJourneys(session.user.id).catch((err) => {
+      console.warn('이동 기록을 불러오지 못했어요. supabase/journeys.sql 을 실행했는지 확인하세요.', err);
+      return [];
+    });
     const entries = await migrateRegions(await api.fetchEntries(session.user.id), session.user.id);
-    store.set({ entries, flights: await flights, loading: false, error: null });
+    store.set({ entries, flights: await flights, journeys: await journeys, loading: false, error: null });
   } catch (err) {
     console.error(err);
     store.set({ loading: false, error: `기록을 불러오지 못했어요. ${err.message || ''}`.trim() });
@@ -242,6 +248,20 @@ export async function removeFlight(id) {
   assertCloud();
   await api.deleteFlight(id);
   store.set({ flights: state.flights.filter((x) => x.id !== id) });
+}
+
+// ---------------------------------------------------------------- 다른 이동수단 기록 변경
+export async function saveJourney(journey, id = null) {
+  assertCloud();
+  const saved = id ? await api.updateJourney(id, journey, state.user.id) : await api.insertJourney(journey, state.user.id);
+  store.set({ journeys: id ? state.journeys.map((x) => (x.id === id ? saved : x)) : [...state.journeys, saved] });
+  return saved;
+}
+
+export async function removeJourney(id) {
+  assertCloud();
+  await api.deleteJourney(id);
+  store.set({ journeys: state.journeys.filter((x) => x.id !== id) });
 }
 
 // ---------------------------------------------------------------- selector

@@ -20,6 +20,13 @@
 - **SNS 로그인**: Supabase 에서 켠 공급자(카카오 · 구글 · 애플)만 버튼이 보인다 (`/auth/v1/settings` 로 확인). 네이버는 사용자 지정 OAuth 로 만든 뒤 `api.js` 의 `NAVER_PROVIDER` 에 이름을 적는다.
   설정 방법: `docs/claude/SNS-로그인-설정.md`
 
+- **탑승권 사진으로 비행 채우기** (`lib/barcode.js`, `data/boardingPass.js`, `data/boardingPassImport.js`): 비행 추가 시트 맨 위 '카메라로 찍기 · 사진 고르기'.
+  ZXing(jsdelivr `+esm`, 아이폰 · 안드로이드 같은 코드)으로 바코드(PDF417 · Aztec)를 이 기기에서 읽어 날짜 · 공항 · 편명 · 좌석을 채운다.
+  구간이 여럿이면 미리보기에서 골라 저장. **승객 이름 · 예약번호는 화면에 본인 확인용으로만 보여 주고 저장 · 전송하지 않는다.** 좌석 등급과 연도는 추정이라 확인을 받는다.
+- **업적 '기장이 되는 길'**: 탄 비행시간 40 · 250 · 1,500시간 (미국 FAA 자가용 · 사업용 · 운송용 조종사 자격 기준, `data/flightFacts.js` 에 출처).
+- **다른 이동수단** (`data/journeys.js`, `components/JourneySheet.js`): 기차 · 버스 · 자동차 · 배. 비행 화면의 '다른 이동' 탭에서 따로 보고 센다
+  (비행 통계 · 업적에는 섞지 않는다). 역 · 터미널 · 항구는 자유 입력 + 전에 적은 장소 후보. 테이블은 `supabase/journeys.sql` 로 만든다.
+
 ## 구조
 ```
 ./
@@ -51,6 +58,7 @@
   data/world-*.json    세계 지도 / 국경 외곽선
   supabase/schema.sql  entries 테이블 + RLS + trip-photos Storage 정책
   supabase/inactive-accounts.sql  마지막 접속 기록(user_activity) + touch_activity()
+  supabase/journeys.sql  다른 이동수단 기록(journeys) 테이블 + RLS
   scripts/inactive-accounts.mjs   휴면 계정 정리 (GitHub Actions 가 매일 실행)
   manifest.json · sw.js · favicon.svg · icon/   PWA
 ```
@@ -86,6 +94,7 @@
    (테이블이 이미 있으면 RLS 정책 부분만 실행하면 됩니다.)
 2. **Storage 버킷** — 대시보드 > Storage 에서 `trip-photos` 버킷을 **Public** 으로 생성한 뒤,
    `schema.sql` 하단의 `storage.objects` 정책을 실행.
+   **다른 이동수단 기록**을 쓰려면 같은 곳에서 `supabase/journeys.sql` 도 한 번 실행합니다 (실행 전에는 로그인한 상태에서 '다른 이동' 탭이 비어 보이고, 저장하면 오류가 납니다).
 3. **이메일 인증 켜기** — Authentication > Providers > Email 활성화 (기본 켜짐).
 4. **이메일 템플릿에 코드 추가** — Authentication > Email Templates > "Magic Link"
    본문에 `{{ .Token }}` 를 넣어 8자리 코드가 메일에 표시되게 합니다.

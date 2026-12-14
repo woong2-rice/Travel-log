@@ -188,6 +188,46 @@ export async function deleteFlight(id) {
   if (error) throw error;
 }
 
+// ---------- 다른 이동수단 기록 (supabase/journeys.sql 의 journeys 테이블: 기차 · 버스 · 자동차 · 배) ----------
+export function rowToJourney(r) {
+  return {
+    id: r.id, mode: r.mode, date: r.journey_date, from: r.from_place, to: r.to_place,
+    operator: r.operator || '', serviceNo: r.service_no || '',
+    durationMin: r.duration_min ?? null, distanceKm: r.distance_km ?? null, note: r.note || '',
+  };
+}
+
+export function journeyToRow(j, userId) {
+  return {
+    user_id: userId, mode: j.mode, journey_date: j.date, from_place: j.from, to_place: j.to,
+    operator: j.operator || null, service_no: j.serviceNo || null,
+    duration_min: j.durationMin || null, distance_km: j.distanceKm || null, note: j.note || null,
+  };
+}
+
+export async function fetchJourneys(userId) {
+  const { data, error } = await sb.from('journeys').select('*').eq('user_id', userId).order('journey_date', { ascending: true });
+  if (error) throw error;
+  return (data || []).map(rowToJourney);
+}
+
+export async function insertJourney(journey, userId) {
+  const { data, error } = await sb.from('journeys').insert(journeyToRow(journey, userId)).select().single();
+  if (error) throw error;
+  return rowToJourney(data);
+}
+
+export async function updateJourney(id, journey, userId) {
+  const { data, error } = await sb.from('journeys').update(journeyToRow(journey, userId)).eq('id', id).select().single();
+  if (error) throw error;
+  return rowToJourney(data);
+}
+
+export async function deleteJourney(id) {
+  const { error } = await sb.from('journeys').delete().eq('id', id);
+  if (error) throw error;
+}
+
 // ---------- 업적 달성 기록 (supabase/user_achievements.sql 의 user_achievements 테이블) ----------
 /** 이미 달성한 (업적 id, 단계, 달성 시각) 목록 */
 export async function fetchAchievements(userId) {

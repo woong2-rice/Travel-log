@@ -3,6 +3,7 @@
 // 경로: 세계지도 위에 다닌 구간 전부(이착륙하듯 솟는 호) + 구간 목록. 확대 · 이동은 메인 지도와 같다.
 // 통계: 총 거리(지구 n바퀴) → 핵심 숫자 2×2 → 방문 국가 국기 줄 → 탄 항공사 모아보기 → 항공사별 비중.
 // 거리 · 횟수 · 시간 밑 코멘트는 공식 기준 수치(flightFacts.js)와 비행 업적의 다음 목표 중 하나를 골라 보여준다.
+// 다른 이동: 기차 · 버스 · 자동차 · 배 기록(journeys 테이블). 비행 통계와 섞지 않고 이 탭 안에서만 따로 센다.
 // 색: 강조 숫자는 --ink, 막대는 칠하기 테마 색(--accent). 새 색은 만들지 않는다.
 import { h, s, icon } from '../lib/dom.js';
 import { createMapCanvas } from '../components/MapCanvas.js';
@@ -14,6 +15,7 @@ import { renderFlightCard, shareOrDownload } from '../lib/flightCard.js';
 import { flightComments } from '../data/flightFacts.js';
 import { loadAirlineLogos, logoUrl, hasAnyLogo } from '../data/airlineLogos.js';
 import { loadAchievements, TIER_KO } from '../data/achievementSync.js';
+import { journeyGroups, journeyStats, modeInfo } from '../data/journeys.js';
 
 const TOP_AIRLINES = 5;
 const NAME_KEY = 'travel-log-v2-card-name';     // 공유 카드에 넣는 이름 (이 기기에만 저장)
@@ -36,12 +38,13 @@ function AirlineMark(code, name) {
 }
 const ALLIANCES = [['SkyTeam', '스카이팀'], ['Star Alliance', '스타얼라이언스'], ['oneworld', '원월드']];
 
-export function FlightsView({ maps, toast, flightSheet }) {
+export function FlightsView({ maps, toast, flightSheet, journeySheet }) {
   const summary = h('p', { class: 'view__sub' });
   const list = h('div', { class: 'tl fl-list' });
   const stats = h('div', { class: 'fl-stats', hidden: true });
   const routesPane = h('div', { class: 'fl-routes', hidden: true });
-  let pane = 'log';                 // 'log' 기록 | 'routes' 경로 지도 | 'stats' 통계
+  const otherPane = h('div', { class: 'jr-pane', hidden: true });
+  let pane = 'log';                 // 'log' 기록 | 'routes' 경로 지도 | 'stats' 통계 | 'other' 다른 이동
   let showAllAirlines = false;
   let airlineFilter = null;         // 통계에서 항공사를 누르면 기록 탭에 그 항공사 비행만 (코드)
   const filterBar = h('div', { class: 'fl-filter', role: 'status', hidden: true });
@@ -57,12 +60,13 @@ export function FlightsView({ maps, toast, flightSheet }) {
   loadAirlineLogos().then((l) => { if (Object.keys(l).length) render(store.get()); });
   const tabs = SegmentedToggle({
     label: '비행 보기', value: pane, className: 'segmented--fill fl-tabs',
-    options: [{ value: 'log', label: '기록' }, { value: 'routes', label: '경로' }, { value: 'stats', label: '통계' }],
+    options: [{ value: 'log', label: '기록' }, { value: 'routes', label: '경로' }, { value: 'stats', label: '통계' }, { value: 'other', label: '다른 이동' }],
     onChange: (v) => setPane(v),
   });
   function setPane(v) {
     pane = v; tabs.set(v);
-    list.hidden = v !== 'log'; routesPane.hidden = v !== 'routes'; stats.hidden = v !== 'stats';
+    list.hidden = v !== 'log'; routesPane.hidden = v !== 'routes'; stats.hidden = v !== 'stats'; otherPane.hidden = v !== 'other';
+    addLabel.textContent = v === 'other' ? '이동 추가' : '비행 추가';
     filterBar.hidden = v !== 'log' || !airlineFilter;
     if (v === 'routes') renderRoutes(store.get());
     if (v === 'stats') { picked.clear(); renderStats(store.get()); }
@@ -74,13 +78,14 @@ export function FlightsView({ maps, toast, flightSheet }) {
     render(store.get());
     if (code) { el.scrollIntoView({ block: 'start' }); filterBar.querySelector('button')?.focus({ preventScroll: true }); }
   }
-  const addBtn = h('button', { type: 'button', class: 'btn btn--primary btn--cta fl-add', onClick: () => add() }, icon('plus'), '비행 추가');
+  const addLabel = h('span', {}, '비행 추가');
+  const addBtn = h('button', { type: 'button', class: 'btn btn--primary btn--cta fl-add', onClick: () => (pane === 'other' ? addJourney() : add()) }, icon('plus'), addLabel);
 
   const el = h('section', { class: 'view view--flights', id: 'view-flights', 'aria-labelledby': 'fl-h', hidden: true },
     h('header', { class: 'view__head fl-view-head' },
       h('div', {}, h('h1', { class: 'view__title', id: 'fl-h' }, '비행'), summary),
       addBtn),
-    tabs, filterBar, list, routesPane, stats);
+    tabs, filterBar, list, routesPane, stats, otherPane);
 
   function add() {
     if (!ensureLoggedIn('비행 기록을 남기려면 로그인이 필요해요.')) return;
@@ -89,6 +94,61 @@ export function FlightsView({ maps, toast, flightSheet }) {
   function edit(flight) {
     if (!ensureLoggedIn('로그인하면 예시 대신 내 비행 기록을 남길 수 있어요.')) return;
     flightSheet.open(flight);
+  }
+  function addJourney() {
+    if (!ensureLoggedIn('이동 기록을 남기려면 로그인이 필요해요.')) return;
+    journeySheet?.open();
+  }
+  function editJourney(j) {
+    if (!ensureLoggedIn('로그인하면 예시 대신 내 이동 기록을 남길 수 있어요.')) return;
+    journeySheet?.open(j);
+  }
+
+  // ---------------------------------------------------------------- 다른 이동 (기차 · 버스 · 자동차 · 배)
+  // 비행 숫자와는 따로: 위에 수단별 요약 칩, 아래에 연도별 목록. 시간 · 거리는 적은 것만 더한다.
+  function journeyRow(j) {
+    const m = modeInfo(j.mode);
+    const sub = [j.operator, j.serviceNo].filter(Boolean).join(' ') || m.label;
+    const meta = [j.durationMin ? fmtDuration(j.durationMin) : '', j.distanceKm ? fmtKm(j.distanceKm) : ''].filter(Boolean).join(' · ');
+    return h('li', { class: 'fl-item' },
+      h('button', {
+        type: 'button', class: 'fl-ticket jr-row', onClick: () => editJourney(j),
+        'aria-label': `${fmtDate(j.date)} ${m.label}, ${j.from}에서 ${j.to}, ${sub}${meta ? `, ${meta}` : ''}. 눌러서 수정`,
+      },
+      h('span', { class: 'initial fl-badge jr-badge', 'aria-hidden': 'true' }, icon(m.icon)),
+      h('span', { class: 'fl-ticket__main' },
+        h('span', { class: 'fl-ticket__route jr-route' }, j.from, h('span', { class: 'fl-ticket__arrow', 'aria-hidden': 'true' }, '→'), j.to),
+        h('span', { class: 'fl-ticket__sub' }, sub)),
+      h('span', { class: 'fl-ticket__side' },
+        h('span', { class: 'num fl-ticket__date' }, fmtDate(j.date)),
+        meta ? h('span', { class: 'fl-ticket__meta' }, meta) : null)));
+  }
+  function renderOther(state) {
+    const journeys = state.journeys || [];
+    if (!journeys.length) {
+      otherPane.replaceChildren(h('div', { class: 'empty' },
+        h('p', {}, '기차 · 버스 · 자동차 · 배로 다닌 길도 남길 수 있어요. 역이나 터미널 이름은 자유롭게 적으면 돼요.'),
+        h('button', { type: 'button', class: 'btn btn--secondary', onClick: addJourney }, '첫 이동 남기기')));
+      return;
+    }
+    const st = journeyStats(journeys);
+    const totals = [
+      `${fmtInt(st.count)}번 · 장소 ${fmtInt(st.places)}곳`,
+      st.timed ? `${fmtDuration(st.totalMin)}${st.timed < st.count ? ` (시간 적은 ${st.timed}번)` : ''}` : '',
+      st.measured ? `${fmtKm(st.totalKm)}${st.measured < st.count ? ` (거리 적은 ${st.measured}번)` : ''}` : '',
+    ].filter(Boolean).join(' · ');
+    const chips = h('ul', { class: 'jr-modes-sum', 'aria-label': '수단별 횟수' },
+      st.byMode.map((m) => h('li', { class: 'tag jr-chip' }, icon(m.icon), `${m.label} `, h('span', { class: 'num' }, fmtInt(m.count)), '번')));
+    const top = st.topRoute
+      ? h('p', { class: 'jr-top' }, `가장 많이 다닌 길: ${modeInfo(st.topRoute.mode).label} ${st.topRoute.a} ↔ ${st.topRoute.b} (${st.topRoute.count}번)`)
+      : null;
+    otherPane.replaceChildren(
+      h('section', { class: 'panel jr-summary', 'aria-label': '다른 이동 요약' }, h('p', { class: 'jr-total' }, totals), chips, top),
+      h('div', { class: 'tl fl-list' }, journeyGroups(journeys).map((g) => h('section', { class: 'tl-year', 'aria-labelledby': `jy-${g.year}` },
+        h('h2', { class: 'tl-year__h', id: `jy-${g.year}` },
+          h('span', { class: 'num tl-year__num' }, g.year),
+          h('span', { class: 'tl-year__count' }, `${g.count}번`, g.min ? ` · ${fmtDuration(g.min)}` : '')),
+        h('ol', { class: 'fl-tickets' }, g.items.map(journeyRow))))));
   }
 
   function ticket(f) {
@@ -313,6 +373,7 @@ export function FlightsView({ maps, toast, flightSheet }) {
   function render(state) {
     renderStats(state);
     renderRoutes(state);
+    renderOther(state);
     const groups = flightGroups(state.flights);
     if (!groups.length) {
       summary.textContent = '탄 비행기를 남기면 거리와 시간이 쌓여요.';

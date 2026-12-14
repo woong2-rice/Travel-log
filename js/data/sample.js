@@ -64,3 +64,15 @@ export const SAMPLE_FLIGHTS = [
   f(5, '2025-02-08', 'ICN', 'HSG', 'TW', 'TW295', 594),
   f(6, '2025-02-10', 'HSG', 'ICN', 'TW', 'TW296', 594, 85),
 ];
+
+// 다른 이동수단 예시 (기차 · 버스 · 배) — 로그인 전 '다른 이동' 화면용
+const j = (id, mode, date, from, to, operator, serviceNo, durationMin = null, distanceKm = null) => ({
+  id: `sample-journey-${id}`, mode, date, from, to, operator, serviceNo, durationMin, distanceKm, note: '',
+});
+
+export const SAMPLE_JOURNEYS = [
+  j(1, 'train', '2024-03-09', '서울역', '부산역', 'KTX', '', 165),
+  j(2, 'train', '2024-03-10', '부산역', '서울역', 'KTX', '', 170),
+  j(3, 'bus', '2024-10-05', '동서울터미널', '속초', '고속버스', '', 150),
+  j(4, 'ferry', '2025-06-14', '목포항', '제주항', '', '', 270),
+];

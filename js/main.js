@@ -11,6 +11,7 @@ import { MapView } from './views/MapView.js';
 import { TimelineView } from './views/TimelineView.js';
 import { FlightsView } from './views/FlightsView.js';
 import { createFlightSheet } from './components/FlightSheet.js';
+import { createJourneySheet } from './components/JourneySheet.js';
 import { AnalyticsView } from './views/AnalyticsView.js';
 import { SettingsView } from './views/SettingsView.js';
 import { NotebookView } from './views/NotebookView.js';
@@ -48,17 +49,18 @@ async function start() {
   });
   mapView = MapView({ maps, regionSheet });
   const flightSheet = createFlightSheet({ maps, toast });
+  const journeySheet = createJourneySheet({ toast });
   const views = {
     map: mapView,
     timeline: TimelineView({ maps, onOpen: (scope, id, name, opts) => { go('map'); mapView.showRegion(scope, id, name, opts); } }),
-    flights: FlightsView({ maps, toast, flightSheet }),
+    flights: FlightsView({ maps, toast, flightSheet, journeySheet }),
     analytics: AnalyticsView({ maps }),
     achievements: AchievementsView({ maps }),     // 기록 탭 안에서 연표와 나란히 (탭 바는 기록 하나)
     notebook: NotebookView({ maps, toast }),     // 수첩 탭: 사진으로 찾기 · 환율 · 꿀팁
     settings: SettingsView({ toast, maps }),     // 수첩의 톱니바퀴 (탭 바에는 수첩으로 표시)
   };
   main.replaceChildren(...Object.values(views).map((v) => v.el));
-  document.body.append(regionSheet.el, flightSheet.el);
+  document.body.append(regionSheet.el, flightSheet.el, journeySheet.el);
 
   // 로그인 관문: 로그인 안 한 채 기록을 남기려 하면 여기로
   const gate = createAuthGate({ toast });
@@ -73,7 +75,7 @@ async function start() {
     nav.setActive({ achievements: 'timeline', settings: 'notebook' }[id] || id);
     views[id].onShow?.();
     if (id !== 'map' && regionSheet.current) regionSheet.close();
-    if (id !== 'flights') flightSheet.close();
+    if (id !== 'flights') { flightSheet.close(); journeySheet.close(); }
     if (id !== 'map') main.scrollTop = 0;
   }
   function go(id) {
