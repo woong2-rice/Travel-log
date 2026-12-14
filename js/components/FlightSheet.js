@@ -328,13 +328,13 @@ export function createFlightSheet({ maps, toast }) {
       const seatSel = h('select', { class: 'input', 'aria-label': `${i + 1}번째 구간 좌석 등급` },
         h('option', { value: '' }, '좌석 등급 모름'),
         SEATS.map((o) => h('option', { value: o.value, selected: o.value === f.seatClass }, o.label)));
-      const el = h('li', { class: 'fl-leg' },
-        h('label', { class: 'fl-leg__head', for: `fl-leg-${i}` }, check,
-          h('span', { class: 'fl-leg__route' }, f.dep, h('span', { class: 'fl-ticket__arrow', 'aria-hidden': 'true' }, ' → '), f.arr),
-          h('span', { class: 'fl-leg__sub' }, [f.flightNo, leg.seatNumber ? `좌석 ${leg.seatNumber}` : '', f.distanceKm ? fmtKm(f.distanceKm) : ''].filter(Boolean).join(' · ')),
+      const el = h('li', { class: 'fl-bpleg' },
+        h('label', { class: 'fl-bpleg__head', for: `fl-leg-${i}` }, check,
+          h('span', { class: 'fl-bpleg__route' }, f.dep, h('span', { class: 'fl-ticket__arrow', 'aria-hidden': 'true' }, ' → '), f.arr),
+          h('span', { class: 'fl-bpleg__sub' }, [f.flightNo, leg.seatNumber ? `좌석 ${leg.seatNumber}` : '', f.distanceKm ? fmtKm(f.distanceKm) : ''].filter(Boolean).join(' · ')),
           leg.duplicate ? h('span', { class: 'tag tag--wishlist' }, '이미 있음') : null,
           leg.unknownAirport ? h('span', { class: 'tag tag--wishlist' }, `${leg.unknownAirport} 목록에 없음`) : null),
-        h('div', { class: 'fl-leg__fields' }, dateIn, seatSel));
+        h('div', { class: 'fl-bpleg__fields' }, dateIn, seatSel));
       return { el, check, read: () => ({ ...f, date: dateIn.value, seatClass: seatSel.value }) };
     });
     const errorEl = h('p', { class: 'form__error', role: 'alert', hidden: true });
@@ -363,7 +363,7 @@ export function createFlightSheet({ maps, toast }) {
     sheet.body.replaceChildren(head('탑승권 확인'),
       h('div', { class: 'fl-suggest' },
         h('div', { class: 'fl-pass__note' }, ...passNotice(plan.passengerName)),
-        h('ul', { class: 'fl-legs' }, rows.map((r) => r.el)),
+        h('ul', { class: 'fl-bplegs' }, rows.map((r) => r.el)),
         errorEl,
         h('div', { class: 'form__actions' },
           h('button', { type: 'button', class: 'btn btn--text', onClick: () => sheet.close() }, '취소'),
