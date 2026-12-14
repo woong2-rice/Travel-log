@@ -39,6 +39,22 @@ export const FACTS = {
     source: 'https://www.iau.org/static/resolutions/IAU2012_English.pdf',
     note: '1 au ÷ 빛의 속도 ≈ 499초(8분 19초). 위 두 공식 상수로 계산', verified: true,
   },
+  // ---- 조종사 자격 최소 비행시간 (미국 연방항공청 FAA 규정, 14 CFR Part 61) — '기장이 되는 길' 업적 ----
+  pilotPrivate: {
+    value: 40 * 60, unit: 'min', label: '자가용 조종사 자격 최소 비행시간 (FAA)',
+    source: 'https://www.law.cornell.edu/cfr/text/14/61.109',
+    note: '14 CFR 61.109(a): 비행기 단발 자가용 자격에 최소 40시간', verified: true,
+  },
+  pilotCommercial: {
+    value: 250 * 60, unit: 'min', label: '사업용 조종사 자격 최소 비행시간 (FAA)',
+    source: 'https://www.law.cornell.edu/cfr/text/14/61.129',
+    note: '14 CFR 61.129(a): 비행기 단발 사업용 자격에 조종사로 최소 250시간', verified: true,
+  },
+  pilotAirline: {
+    value: 1500 * 60, unit: 'min', label: '운송용(여객기) 조종사 자격 최소 비행시간 (FAA)',
+    source: 'https://www.law.cornell.edu/cfr/text/14/61.159',
+    note: '14 CFR 61.159(a): 운송용 조종사(ATP) 자격에 조종사로 최소 1,500시간', verified: true,
+  },
   // ---- 확인 필요: 원문을 대조하기 전에는 쓰지 않는다 ----
   crewYear: {
     value: 1000 * 60, unit: 'min', label: '운항승무원 연속 365일 최대 승무시간',

@@ -440,6 +440,11 @@
       "id": "pilot_month", "name": "기장처럼 한 달", "description": "한 달 동안 탄 비행시간. 기준은 업계에서 흔히 말하는 기장 월평균 약 75시간 (Flying Magazine 추정, 공식 통계 아님)",
       "category": "flight", "family": "challenge", "tiers": [{ "tier": "bronze", "at": 1500 }, { "tier": "silver", "at": 3000 }, { "tier": "gold", "at": 4500 }],
       "rule": { "type": "count", "unit": "flight_min_month_max" }
+    },
+    {
+      "id": "pilot_path", "name": "기장이 되는 길", "description": "누적 비행시간을 미국 항공청(FAA) 조종사 자격 최소 비행시간과 견주기: 자가용 40시간 · 사업용 250시간 · 운송용(여객기) 1,500시간 (14 CFR 61.109 · 61.129 · 61.159). 승객으로 탄 시간이라 실제 조종 경력과는 달라요",
+      "category": "flight", "family": "challenge", "tiers": [{ "tier": "bronze", "at": 2400 }, { "tier": "silver", "at": 15000 }, { "tier": "gold", "at": 90000 }],
+      "rule": { "type": "count", "unit": "flight_min" }
     }
   ]
 }

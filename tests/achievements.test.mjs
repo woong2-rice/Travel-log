@@ -6,6 +6,7 @@ import {
   createEvaluator, evaluateAchievements, unlockedPairs, SINGLE_TIER, nearFirst, fmtUnlocked, NUMERIC_UNITS,
 } from '../js/data/achievements.js';
 import { travelMeasures, flightMeasures, seasonOf } from '../js/data/achievementMeasures.js';
+import { fact } from '../js/data/flightFacts.js';
 
 const json = (file) => JSON.parse(readFileSync(new URL(`../data/${file}`, import.meta.url), 'utf8'));
 const data = {
@@ -546,4 +547,17 @@ test('기장처럼 한 달: 한 달 비행시간으로 25 · 50 · 75시간 단�
   assert.equal(result([], 'pilot_month', month(1499)).tier, null);
   assert.equal(result([], 'pilot_month', month(3000)).tier, 'silver');
   assert.equal(result([], 'pilot_month', month(4500)).tier, 'gold');
+});
+
+test('기장이 되는 길: 누적 비행시간으로 FAA 자가용 40 · 사업용 250 · 운송용 1,500시간 단계', () => {
+  const hours = (h) => [fly({ date: '2025-05-01', durationMin: h * 60 - 60 }), fly({ date: '2026-06-01', durationMin: 60 })];
+  assert.equal(result([], 'pilot_path', hours(39)).tier, null);
+  assert.equal(result([], 'pilot_path', hours(40)).tier, 'bronze');
+  assert.equal(result([], 'pilot_path', hours(250)).tier, 'silver');
+  assert.equal(result([], 'pilot_path', hours(1500)).tier, 'gold');
+});
+
+test('기장이 되는 길: 단계 숫자는 flightFacts 의 확인된 공식 수치와 같다', () => {
+  const def = data.defs.achievements.find((d) => d.id === 'pilot_path');
+  assert.deepEqual(def.tiers.map((t) => t.at), ['pilotPrivate', 'pilotCommercial', 'pilotAirline'].map((id) => fact(id).value));
 });
