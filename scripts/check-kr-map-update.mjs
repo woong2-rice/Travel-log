@@ -7,6 +7,7 @@
 // 세계 지도(나라 단위)는 자동으로 확인할 원자료가 없어 docs/행정구역-점검.md 의 목록으로 사람이 확인한다.
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const REPO_API = 'https://api.github.com/repos/vuski/admdongkor/contents';
 
@@ -26,7 +27,7 @@ export function compareVersions(current, latest) {
 }
 
 async function main() {
-  const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
+  const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
   const meta = JSON.parse(fs.readFileSync(path.join(root, 'data/kr-map.meta.json'), 'utf8'));
   const headers = { Accept: 'application/vnd.github+json', 'User-Agent': 'travel-log-map-check' };
   if (process.env.GITHUB_TOKEN) headers.Authorization = `Bearer ${process.env.GITHUB_TOKEN}`;
@@ -39,4 +40,5 @@ async function main() {
   if (r.status === 'new') process.exitCode = 1;     // 새 버전이 있으면 1 (나중에 자동 점검에 붙일 때 알림 조건으로 쓸 수 있게)
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) main();
+// 윈도우(드라이브 문자 · 한글 경로)에서도 맞도록 URL 로 바꿔 비교한다
+if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) main();
