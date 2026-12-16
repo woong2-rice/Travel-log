@@ -195,6 +195,7 @@ node scripts/build-kr-map.mjs /tmp/admdongkor/verYYYYMMDD/HangJeongDong_verYYYYM
   둘로 나뉜 곳은 동네 이름(세부장소·메모)으로 나눠 옮기고, 못 찾으면 기본값으로 옮깁니다.
 - 앱은 기록을 불러올 때 옛 id 를 새 id 로 바꾸고 서버에도 한 번 고쳐 씁니다.
 - `sw.js` 의 `VERSION` 을 올리세요.
-- 정기 점검: 매년 1월 · 7월에 국내 행정구역(시·군·구)과 세계 나라 단위 변화를 확인합니다.
+- 정기 점검: 매년 1월 · 7월에 국내 행정구역(시·군·구)과 세계 나라 단위 변화를 확인합니다. 순서와 기록표: `docs/행정구역-점검.md`
+  새 자료가 있는지는 `node scripts/check-kr-map-update.mjs` 로 확인합니다 (읽기만 함).
 
 국내 지도 출처: 통계청 SGIS 행정동 경계, 가공 vuski/admdongkor (CC BY 4.0).
