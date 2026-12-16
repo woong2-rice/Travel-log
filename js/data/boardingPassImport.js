@@ -29,3 +29,28 @@ export function planBoardingPass(raw, data, existing, { now = new Date() } = {})
   });
   return { passengerName: parsed.passengerName, legs };
 }
+
+/**
+ * 바코드 글자 여러 개(애플 지갑 .pkpasses 처럼 탑승권 여러 장) → 하나의 계획.
+ *   하나도 못 읽으면 첫 오류를 돌려주고, 일부만 읽히면 읽힌 것만 모은다.
+ *   여러 장에 같은 구간(같은 날 · 출발 · 도착 · 편명)이 겹치면 한 번만 남긴다.
+ *   이름이 서로 다르면 ' · ' 로 이어 보여 준다 (본인 탑승권이 맞는지 확인용, 저장하지 않음).
+ */
+export function planBoardingPasses(raws, data, existing, opts = {}) {
+  const list = (Array.isArray(raws) ? raws : [raws]).filter(Boolean);
+  const plans = list.map((raw) => planBoardingPass(raw, data, existing, opts));
+  const ok = plans.filter((p) => !p.error);
+  if (!ok.length) return { error: plans[0]?.error || '탑승권 바코드를 찾지 못했어요.' };
+  const names = [...new Set(ok.map((p) => p.passengerName).filter(Boolean))];
+  const seen = new Set();
+  const legs = [];
+  for (const p of ok) {
+    for (const leg of p.legs) {
+      const key = flightDupKey(leg.flight);
+      if (seen.has(key)) continue;
+      seen.add(key);
+      legs.push(leg);
+    }
+  }
+  return { passengerName: names.join(' · '), legs };
+}

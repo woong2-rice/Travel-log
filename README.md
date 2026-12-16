@@ -22,6 +22,7 @@
 
 - **탑승권 사진으로 비행 채우기** (`lib/barcode.js`, `data/boardingPass.js`, `data/boardingPassImport.js`): 비행 추가 시트 맨 위 '카메라로 찍기 · 사진 고르기'.
   ZXing(jsdelivr `+esm`, 아이폰 · 안드로이드 같은 코드)으로 바코드(PDF417 · Aztec)를 이 기기에서 읽어 날짜 · 공항 · 편명 · 좌석을 채운다.
+  애플 지갑 탑승권 파일(`.pkpass` · 여러 장 묶음 `.pkpasses`)도 고를 수 있다 (`lib/pkpass.js`): 파일 안 `pass.json` 의 바코드 글자를 바로 읽어서 ZXing 없이 오프라인에서도 된다.
   구간이 여럿이면 미리보기에서 골라 저장. **승객 이름 · 예약번호는 화면에 본인 확인용으로만 보여 주고 저장 · 전송하지 않는다.** 좌석 등급과 연도는 추정이라 확인을 받는다.
 - **업적 '기장이 되는 길'**: 탄 비행시간 40 · 250 · 1,500시간 (미국 FAA 자가용 · 사업용 · 운송용 조종사 자격 기준, `data/flightFacts.js` 에 출처).
 - **다른 이동수단** (`data/journeys.js`, `components/JourneySheet.js`): 기차 · 버스 · 자동차 · 배. 비행 화면의 '다른 이동' 탭에서 따로 보고 센다
