@@ -18,10 +18,11 @@
   지역 · 날짜별 후보를 보여 준 뒤 고른 것만 기록으로 저장한다 → Supabase 저장 공간을 쓰지 않는다.
   안드로이드는 갤러리로 고른 사진의 위치를 지우므로 '파일 앱에서 고르기'를 함께 둔다. 테스트: `node --test tests/photoLocate.test.mjs`
 - **SNS 로그인**: Supabase 에서 켠 공급자(카카오 · 구글 · 애플)만 버튼이 보인다 (`/auth/v1/settings` 로 확인). 네이버는 사용자 지정 OAuth 로 만든 뒤 `api.js` 의 `NAVER_PROVIDER` 에 이름을 적는다.
-  설정 방법: `docs/claude/SNS-로그인-설정.md`
+  설정 방법: `docs/SNS-로그인-설정.md`
 
 - **탑승권 사진으로 비행 채우기** (`lib/barcode.js`, `data/boardingPass.js`, `data/boardingPassImport.js`): 비행 추가 시트 맨 위 '카메라로 찍기 · 사진 고르기'.
   ZXing(jsdelivr `+esm`, 아이폰 · 안드로이드 같은 코드)으로 바코드(PDF417 · Aztec)를 이 기기에서 읽어 날짜 · 공항 · 편명 · 좌석을 채운다.
+  애플 지갑 탑승권 파일(`.pkpass` · 여러 장 묶음 `.pkpasses`)도 고를 수 있다 (`lib/pkpass.js`): 파일 안 `pass.json` 의 바코드 글자를 바로 읽어서 ZXing 없이 오프라인에서도 된다.
   구간이 여럿이면 미리보기에서 골라 저장. **승객 이름 · 예약번호는 화면에 본인 확인용으로만 보여 주고 저장 · 전송하지 않는다.** 좌석 등급과 연도는 추정이라 확인을 받는다.
 - **업적 '기장이 되는 길'**: 탄 비행시간 40 · 250 · 1,500시간 (미국 FAA 자가용 · 사업용 · 운송용 조종사 자격 기준, `data/flightFacts.js` 에 출처).
 - **다른 이동수단** (`data/journeys.js`, `components/JourneySheet.js`): 기차 · 버스 · 자동차 · 배. 비행 화면의 '다른 이동' 탭에서 따로 보고 센다
@@ -41,7 +42,7 @@
     main.js                 시작 + 해시 라우터(#map #timeline #analytics #settings)
     lib/                    dom(h·아이콘·접힘 섹션) · format(날짜·금액) · panzoom · image · theme(칠하는 색 11가지)
     data/
-      api.js                Supabase 연결 (기존 schema.sql 그대로)
+      api.js                Supabase 연결 · 로그인 · 저장 (표는 supabase/*.sql)
       csvImport.js          CSV → 기록 (지역 이름/ID 찾기, 중복·오류 행 골라내기, 미리보기 후 저장)
       store.js              상태 + 저장/삭제 action + 모든 집계 selector
       maps.js · sample.js   지도 데이터 로딩(세계지도는 밀러 원통 도법(평면 지도)으로 다시 투영) / 예시 기록
@@ -56,9 +57,8 @@
   data/kr-map.json     국내 시·군·구 (scripts/build-kr-map.mjs 로 생성) + kr-map.meta.json(기준일·출처)
   data/kr-legacy-ids.json  행정구역 개편으로 없어진 옛 지역 id → 새 id (기록 자동 이전)
   data/world-*.json    세계 지도 / 국경 외곽선
-  supabase/schema.sql  entries 테이블 + RLS + trip-photos Storage 정책
-  supabase/inactive-accounts.sql  마지막 접속 기록(user_activity) + touch_activity()
-  supabase/journeys.sql  다른 이동수단 기록(journeys) 테이블 + RLS
+  supabase/*.sql       테이블 · RLS · 저장 함수 (실행 순서는 아래 'Supabase 설정')
+  supabase/functions/delete-account/  회원 탈퇴 Edge Function
   scripts/inactive-accounts.mjs   휴면 계정 정리 (GitHub Actions 가 매일 실행)
   manifest.json · sw.js · favicon.svg · icon/   PWA
 ```
@@ -90,21 +90,51 @@
 
 ## Supabase 설정 (최초 1회)
 
-1. **테이블 / RLS** — 대시보드 > SQL Editor 에서 `supabase/schema.sql` 실행.
-   (테이블이 이미 있으면 RLS 정책 부분만 실행하면 됩니다.)
-2. **Storage 버킷** — 대시보드 > Storage 에서 `trip-photos` 버킷을 **Public** 으로 생성한 뒤,
-   `schema.sql` 하단의 `storage.objects` 정책을 실행.
-   **다른 이동수단 기록**을 쓰려면 같은 곳에서 `supabase/journeys.sql` 도 한 번 실행합니다 (실행 전에는 로그인한 상태에서 '다른 이동' 탭이 비어 보이고, 저장하면 오류가 납니다).
-3. **이메일 인증 켜기** — Authentication > Providers > Email 활성화 (기본 켜짐).
-4. **이메일 템플릿에 코드 추가** — Authentication > Email Templates > "Magic Link"
-   본문에 `{{ .Token }}` 를 넣어 8자리 코드가 메일에 표시되게 합니다.
-   (코드 길이는 Authentication > Email 설정의 "Email OTP Length" 에서 조정)
-   (기본 템플릿은 링크만 있어 코드가 보이지 않습니다.)
-5. **Site URL 등록** — Authentication > URL Configuration
-   - Site URL: 배포 주소 (예: `https://woong2-rice.github.io/Travel-log/`)
-   - (코드 방식은 리디렉트를 쓰지 않지만 Site URL 은 설정해 두는 게 좋습니다.)
+새 Supabase 프로젝트에 처음부터 만든다면 아래 순서대로. 모든 SQL 은 대시보드 › SQL Editor 에 붙여넣어 실행하고, 대부분 여러 번 실행해도 안전하다.
+연결 값은 `js/data/api.js` 맨 위의 `SUPABASE_URL` / `SUPABASE_ANON_KEY` (의견 보내기 버튼 `js/lib/feedback-widget.js` 에도 같은 URL).
+이 키는 publishable(anon) 키라 클라이언트에 공개돼도 된다. 보안은 RLS 로 건다. `service_role` 키는 앱 코드에 절대 넣지 않는다.
 
-`script.js` 상단의 `SUPABASE_URL` / `SUPABASE_ANON_KEY` 는 publishable(anon) 키라 클라이언트에 공개돼도 됩니다. 보안은 RLS로 걸립니다.
+### 1. 테이블 · 접근 규칙 (SQL)
+
+| 순서 | 파일 | 무엇 |
+|---|---|---|
+| 1 | `supabase/schema.sql` | 기록(`entries`) + RLS + `trip-photos` 버킷 정책 (버킷은 2번에서 먼저 만들어 둔다) |
+| 2 | `supabase/trip_regions.sql` | 여행 하나에 여러 지역 (`trip_regions`) + 저장 함수 |
+| 3 | `supabase/trip_region_photos.sql` | 지역마다 사진 칸 + 저장 함수 갱신 (2 다음에) |
+| 4 | `supabase/region_covers.sql` | 지역 대표 사진 (사진 지도) |
+| 5 | `supabase/flights.sql` | 비행 기록 (`flights`) |
+| 6 | `supabase/journeys.sql` | 다른 이동수단 (`journeys`, 기차 · 버스 · 자동차 · 배) |
+| 7 | `supabase/user_achievements.sql` | 업적 달성 기록 |
+| 8 | `supabase/inactive-accounts.sql` | 마지막 접속 기록 (휴면 계정 정리, 아래 '휴면 계정 정리' 참고) |
+
+- `trip_regions_migrate.sql` · `trip_regions_rollback.sql` 은 2026-12 에 '기록 1건 = 지역 1곳' 이던 옛 데이터를 옮길 때 한 번 쓴 것이다. 새 프로젝트에서는 실행하지 않는다.
+- 표가 없을 때 앱은 대부분 그 기능만 비어 보이고 열리기는 한다 (예: `journeys.sql` 전에는 '다른 이동' 탭이 비고, 저장하면 오류).
+
+### 2. 사진 저장 공간 (Storage)
+
+대시보드 › Storage 에서 `trip-photos` 버킷을 **Public** 으로 만든 뒤, `schema.sql` 아래쪽의 `storage.objects` 정책을 실행한다.
+사진 원본은 `<user_id>/<uuid>.jpg`, 지도용 썸네일은 `<user_id>/thumbs/<uuid>.webp` 로 저장된다.
+
+### 3. 로그인
+
+1. **이메일 코드** — Authentication › Providers › Email 켜기 (기본 켜짐).
+   Authentication › Email Templates › "Magic Link" 본문에 `{{ .Token }}` 를 넣어 8자리 코드가 메일에 보이게 한다 (기본 템플릿은 링크만 있음).
+   코드 길이는 Authentication › Email 설정의 "Email OTP Length".
+2. **주소** — Authentication › URL Configuration
+   - Site URL: `https://travel-log-1ze.pages.dev/`
+   - Redirect URLs: 같은 주소 (SNS 로그인이 돌아올 곳. 로컬 시험 주소도 필요하면 추가)
+   - 서비스 주소는 `https://travel-log-1ze.pages.dev/` 하나다 (2026-12-16 웅님 확인).
+3. **SNS 로그인(선택)** — 카카오 · 구글 · 애플 · 네이버: `docs/SNS-로그인-설정.md`
+
+### 4. 회원 탈퇴 (Edge Function)
+
+설정 › 회원 탈퇴는 Edge Function `delete-account` 를 부른다 (`supabase/functions/delete-account/index.ts`).
+Supabase CLI 로 `supabase functions deploy delete-account` 해서 올린다. 관리자 키는 Supabase 가 함수 안에서만 넣어 주므로 따로 넣을 값이 없다.
+
+### 5. GitHub Actions (선택)
+
+- `supabase-keep-alive.yml`: 무료 프로젝트가 7일 동안 요청이 없어 멈추지 않게 3일마다 가볍게 읽는다 → Secrets `SUPABASE_URL`, `SUPABASE_ANON_KEY`.
+- `inactive-accounts.yml`: 휴면 계정 정리 → 아래 '휴면 계정 정리'.
 
 ## 실행
 
@@ -143,7 +173,7 @@ npx serve .
    | `SMTP_HOST` / `SMTP_PORT` | Gmail 이면 `smtp.gmail.com` / `465` |
    | `SMTP_USER` / `SMTP_PASS` | 보내는 메일 주소 / 앱 비밀번호 |
    | `MAIL_FROM` | `여행 기록장 <보내는주소@gmail.com>` |
-   | `APP_URL` | `https://woong2-rice.github.io/Travel-log/` |
+   | `APP_URL` | `https://travel-log-1ze.pages.dev/` |
 
 4. **연습 실행** — Actions › Inactive accounts › Run workflow (dry_run 체크된 채로). 로그에 누구에게 메일을 보내고 누구를 지울지만 나온다.
 5. 이후로는 매일 새벽 3:41(한국시간)에 자동으로 실제 실행된다.
@@ -166,6 +196,7 @@ node scripts/build-kr-map.mjs /tmp/admdongkor/verYYYYMMDD/HangJeongDong_verYYYYM
   둘로 나뉜 곳은 동네 이름(세부장소·메모)으로 나눠 옮기고, 못 찾으면 기본값으로 옮깁니다.
 - 앱은 기록을 불러올 때 옛 id 를 새 id 로 바꾸고 서버에도 한 번 고쳐 씁니다.
 - `sw.js` 의 `VERSION` 을 올리세요.
-- 정기 점검: 매년 1월 · 7월에 국내 행정구역(시·군·구)과 세계 나라 단위 변화를 확인합니다.
+- 정기 점검: 매년 1월 · 7월에 국내 행정구역(시·군·구)과 세계 나라 단위 변화를 확인합니다. 순서와 기록표: `docs/행정구역-점검.md`
+  새 자료가 있는지는 `node scripts/check-kr-map-update.mjs` 로 확인합니다 (읽기만 함).
 
 국내 지도 출처: 통계청 SGIS 행정동 경계, 가공 vuski/admdongkor (CC BY 4.0).

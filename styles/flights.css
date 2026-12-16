@@ -213,6 +213,7 @@ button.fl-dex__item:hover { background: var(--raised); }
 .fl-pass { display: grid; gap: 8px; padding-bottom: 16px; border-bottom: 1px solid var(--rule); }
 .fl-pass__btns { display: flex; flex-wrap: wrap; gap: 8px; }
 .fl-pass__btns .btn { flex: 1 1 140px; }
+.fl-pass__wallet { justify-self: start; }
 .fl-pass__status { font-size: 13px; color: var(--muted); }
 .fl-pass__note { display: grid; gap: 6px; padding: 10px 12px; border-radius: var(--r-control); background: var(--raised); font-size: 13px; line-height: 1.6; color: var(--muted); }
 .fl-pass__note strong { color: var(--ink); }

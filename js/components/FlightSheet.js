@@ -2,6 +2,7 @@
 // 거리는 두 공항 좌표로 바로 계산하고, 비행시간을 비우면 거리로 추정해 '약'으로 보여준다.
 // 저장한 뒤 도착 나라가 지도에 아직 없으면 "지도에도 칠할까요?" 를 같은 시트에서 묻는다.
 // 새 비행은 '탑승권 사진으로 채우기'로 바코드를 읽어 칸을 채울 수 있다 (사진은 이 기기 안에서만 읽는다).
+// 애플 지갑 탑승권 파일(.pkpass · .pkpasses)도 고를 수 있다 — 파일 안의 바코드 글자를 바로 읽는다 (lib/pkpass.js).
 //   한 구간이면 폼에 채워 보여 주고, 여러 구간이면 구간 목록으로 미리 보여 준 뒤 고른 것만 저장한다.
 import { h, icon, disclosure } from '../lib/dom.js';
 import { createBottomSheet } from './BottomSheet.js';
@@ -12,7 +13,8 @@ import {
 } from '../data/flightData.js';
 import { fmtKm, fmtDuration, todayIso } from '../lib/format.js';
 import { readBarcodeFromFile } from '../lib/barcode.js';
-import { planBoardingPass } from '../data/boardingPassImport.js';
+import { planBoardingPasses } from '../data/boardingPassImport.js';
+import { readPkpassFile } from '../lib/pkpass.js';
 import { flightDupKey } from '../data/flightCsv.js';
 
 const SEATS = [
@@ -82,8 +84,9 @@ export function Picker({ id, label, placeholder, search, describe, freeText, onC
 }
 
 /**
- * 탑승권 사진 고르기: 카메라로 찍기 · 사진 고르기(항공사 앱 스크린샷 포함).
- *   onRead(raw) → 오류 문구(문자열) 또는 null. 사진은 바코드 글자만 읽고 버린다.
+ * 탑승권 사진 고르기: 카메라로 찍기 · 사진 고르기(항공사 앱 스크린샷 포함) · 애플 지갑 파일(.pkpass).
+ *   onRead(raws) → 오류 문구(문자열) 또는 null. raws 는 바코드 글자 목록(사진은 1개, .pkpasses 는 여러 개).
+ *   사진 · 파일은 바코드 글자만 읽고 버린다.
  */
 function BoardingPassPicker({ onRead }) {
   const status = h('p', { class: 'fl-pass__status', role: 'status', hidden: true });
@@ -102,18 +105,36 @@ function BoardingPassPicker({ onRead }) {
         return;
       }
       if (!raw) { say('바코드를 찾지 못했어요. 바코드가 크고 흐리지 않게 나오도록 다시 찍어 주세요.', true); return; }
-      const error = onRead(raw);
+      const error = onRead([raw]);
       say(error || '', Boolean(error));
     });
     return input;
   };
   const camera = fileInput('fl-pass-camera', 'environment');
   const gallery = fileInput('fl-pass-gallery');
+  // 애플 지갑: 지갑 앱 › 탑승권 › 공유 › '파일에 저장' 으로 받은 .pkpass 를 고른다. 사진이 아니라 ZXing 이 필요 없다.
+  const wallet = h('input', {
+    type: 'file', id: 'fl-pass-wallet', class: 'sr-only',
+    accept: '.pkpass,.pkpasses,application/vnd.apple.pkpass,application/vnd.apple.pkpasses',
+  });
+  wallet.addEventListener('change', async () => {
+    const file = wallet.files[0];
+    wallet.value = '';
+    if (!file) return;
+    say('탑승권 파일을 읽는 중…');
+    const r = await readPkpassFile(file).catch((err) => { console.error(err); return { error: 'unsupported' }; });
+    if (r.error === 'not-zip' || r.error === 'no-pass') { say('애플 지갑 탑승권 파일(.pkpass)이 아니에요. 지갑 앱에서 공유 › 파일에 저장한 파일을 골라 주세요.', true); return; }
+    if (r.error) { say('이 기기의 브라우저에서는 탑승권 파일을 열 수 없어요. 탑승권 화면을 캡처해 사진으로 골라 주세요.', true); return; }
+    if (!r.messages.length) { say('파일 안에 바코드 정보가 없어요. 탑승권 화면을 캡처해 사진으로 골라 주세요.', true); return; }
+    const error = onRead(r.messages);
+    say(error || '', Boolean(error));
+  });
   const el = h('div', { class: 'fl-pass' },
     h('p', { class: 'field__label' }, '탑승권 사진으로 채우기'),
     h('div', { class: 'fl-pass__btns' },
       camera, h('label', { class: 'btn btn--secondary', for: 'fl-pass-camera' }, icon('photo'), '카메라로 찍기'),
       gallery, h('label', { class: 'btn btn--secondary', for: 'fl-pass-gallery' }, icon('upload'), '사진 고르기')),
+    wallet, h('label', { class: 'btn btn--text fl-pass__wallet', for: 'fl-pass-wallet' }, '애플 지갑 탑승권 파일(.pkpass) 고르기'),
     status);
   return { el };
 }
@@ -228,8 +249,8 @@ export function createFlightSheet({ maps, toast }) {
       syncMore(); syncCalc();
     }
     const pass = flight ? null : BoardingPassPicker({
-      onRead: (raw) => {
-        const plan = planBoardingPass(raw, data, store.get().flights);
+      onRead: (raws) => {
+        const plan = planBoardingPasses(raws, data, store.get().flights);
         if (plan.error) return plan.error;
         if (plan.legs.length > 1) { renderLegs(plan); return null; }
         const leg = plan.legs[0];
