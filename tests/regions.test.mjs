@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { regionsOf, hasRegion, withRegions, tripLabel, tripPhoto, photoAt } from '../js/data/regions.js';
+import { regionsOf, hasRegion, withRegions, tripLabel, matchingRegionNames, tripPhoto, photoAt } from '../js/data/regions.js';
 import { regionCounts, progress, entriesForRegion, homeSplit, timelineGroups } from '../js/data/store.js';
 import { rowToEntry } from '../js/data/api.js';
 import { createEvaluator } from '../js/data/achievements.js';
@@ -79,6 +79,14 @@ test('여행 이름: "오사카부 외 2곳", 검색은 모든 지역 이름으�
   assert.equal(l.all, '오사카부 → 교토부 → 나라현');
   assert.equal(tripLabel(OLD, maps.label).name, '수영구');
   assert.deepEqual(timelineGroups([KANSAI, OLD], '나라').flatMap((g) => g.items).map((e) => e.id), ['t1']);
+});
+
+test('연표 검색 결과에는 일치한 세부 지역만 표시하고, 검색이 없으면 숨긴다', () => {
+  const japanLabel = (scope, id, raw) => ({ name: raw, parent: '일본', full: `일본 ${raw}` });
+  assert.deepEqual(matchingRegionNames(KANSAI, ' 교토 ', japanLabel), ['교토부']);
+  assert.deepEqual(matchingRegionNames(KANSAI, '부', japanLabel), ['오사카부', '교토부']);
+  assert.deepEqual(matchingRegionNames(KANSAI, '일본', japanLabel), []);
+  assert.deepEqual(matchingRegionNames(KANSAI, '', japanLabel), []);
 });
 
 test('서버 행 → 여행: trip_regions 를 순서대로, 없으면 entries 의 지역 하나', () => {

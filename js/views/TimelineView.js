@@ -2,7 +2,7 @@
 // 카드 = 정사각 썸네일(사진, 없으면 그 지역의 모양) + 지역명 + 기간. 누르면 지도에서 그 기록을 연다.
 import { h, icon } from '../lib/dom.js';
 import { RegionGlyph, RecordsSwitch } from '../components/controls.js';
-import { tripLabel, tripPhoto } from '../data/regions.js';
+import { tripLabel, tripPhoto, matchingRegionNames } from '../data/regions.js';
 import { store, timelineGroups } from '../data/store.js';
 import { fmtRange, fmtStay, daysOf, STATUS_LABEL } from '../lib/format.js';
 
@@ -26,6 +26,7 @@ export function TimelineView({ maps, onOpen }) {
 
   function card(entry) {
     const { name, parent, all, more } = tripLabel(entry, maps.label);       // '오사카부 외 2곳'
+    const matchedRegions = matchingRegionNames(entry, query, maps.label);
     const cover = tripPhoto(entry);                    // 대표 사진, 없으면 첫 지역 사진
     const thumb = cover
       ? h('img', { class: 'tl-card__img', src: cover, alt: '', loading: 'lazy', decoding: 'async' })
@@ -38,7 +39,10 @@ export function TimelineView({ maps, onOpen }) {
       },
       h('span', { class: 'tl-card__thumb' }, thumb),
       h('span', { class: 'tl-card__text' },
-        h('span', { class: 'tl-card__name' }, name, parent ? h('span', { class: 'tl-card__parent' }, parent) : null),
+        h('span', { class: 'tl-card__name' },
+          name,
+          parent ? h('span', { class: 'tl-card__parent' }, parent) : null,
+          matchedRegions.length ? h('span', { class: 'tl-card__match' }, ` · ${matchedRegions.join('·')} 포함`) : null),
         h('span', { class: 'tl-card__date num' }, fmtRange(entry)),
         meta ? h('span', { class: 'tl-card__meta' }, meta) : null),
       entry.status === 'planned' ? h('span', { class: 'tag tag--planned' }, STATUS_LABEL.planned) : null));

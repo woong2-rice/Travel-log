@@ -42,3 +42,19 @@ export function tripLabel(e, label) {
     all: list.map((r) => label(r.scope, r.regionId, r.regionName).full).join(' → '),
   };
 }
+
+/** 연표 검색어와 일치한 세부 지역명 (나라·상위 지역명은 제외) */
+export function matchingRegionNames(e, query, label) {
+  const q = query.trim().toLowerCase();
+  if (!q) return [];
+  const seen = new Set();
+  return regionsOf(e).flatMap((r) => {
+    const displayed = label(r.scope, r.regionId, r.regionName);
+    const raw = r.regionName || '';
+    if (![raw, displayed.name].some((name) => name.toLowerCase().includes(q))) return [];
+    const name = displayed.name || raw;
+    if (seen.has(name)) return [];
+    seen.add(name);
+    return [name];
+  });
+}

@@ -47,6 +47,7 @@
 .tl-card__text { display: grid; gap: 2px; min-width: 0; }
 .tl-card__name { font-size: 16px; font-weight: 600; line-height: 1.35; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tl-card__parent { margin-left: 6px; font-size: 13px; font-weight: 400; color: var(--muted); }
+.tl-card__match { font-size: 13px; font-weight: 400; color: var(--muted); }
 .tl-card__date { font-size: 15px; color: var(--ink); }
 .tl-card__meta { font-size: 13px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
