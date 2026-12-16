@@ -18,7 +18,7 @@
   지역 · 날짜별 후보를 보여 준 뒤 고른 것만 기록으로 저장한다 → Supabase 저장 공간을 쓰지 않는다.
   안드로이드는 갤러리로 고른 사진의 위치를 지우므로 '파일 앱에서 고르기'를 함께 둔다. 테스트: `node --test tests/photoLocate.test.mjs`
 - **SNS 로그인**: Supabase 에서 켠 공급자(카카오 · 구글 · 애플)만 버튼이 보인다 (`/auth/v1/settings` 로 확인). 네이버는 사용자 지정 OAuth 로 만든 뒤 `api.js` 의 `NAVER_PROVIDER` 에 이름을 적는다.
-  설정 방법: `docs/claude/SNS-로그인-설정.md`
+  설정 방법: `docs/SNS-로그인-설정.md`
 
 - **탑승권 사진으로 비행 채우기** (`lib/barcode.js`, `data/boardingPass.js`, `data/boardingPassImport.js`): 비행 추가 시트 맨 위 '카메라로 찍기 · 사진 고르기'.
   ZXing(jsdelivr `+esm`, 아이폰 · 안드로이드 같은 코드)으로 바코드(PDF417 · Aztec)를 이 기기에서 읽어 날짜 · 공항 · 편명 · 좌석을 채운다.

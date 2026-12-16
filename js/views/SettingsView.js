@@ -78,8 +78,10 @@ export function SettingsView({ toast, maps }) {
 
   // ---- 계정 ----
   // SNS 로그인은 이메일이 없을 수 있다 (예: 카카오 비즈 앱이 아니면 이메일 동의 항목을 못 쓴다)
-  const PROVIDER_NAME = { kakao: '카카오', google: 'Google', apple: 'Apple', email: '이메일' };
-  const accountName = (u) => u.email || `${PROVIDER_NAME[u.provider] || (u.provider || '').replace(/^custom:/, '')} 계정으로 로그인함`;
+  const PROVIDER_NAME = { kakao: '카카오', naver: '네이버', google: 'Google', apple: 'Apple', email: '이메일' };
+  // 네이버처럼 사용자 지정 공급자는 'custom:naver' 로 들어온다 → 앞의 custom: 을 떼고 이름을 찾는다
+  const providerKey = (u) => (u.provider || '').replace(/^custom:/, '');
+  const accountName = (u) => u.email || `${PROVIDER_NAME[providerKey(u)] || providerKey(u)} 계정으로 로그인함`;
   function renderAccount(state) {
     if (!state.backend) {
       accountPanel.replaceChildren(h('p', {}, '서버에 연결할 수 없어 예시 기록을 보여주고 있어요. 인터넷 연결을 확인한 뒤 앱을 다시 열어 주세요.'));
