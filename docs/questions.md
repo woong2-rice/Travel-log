@@ -31,6 +31,8 @@
 GitHub Actions 로 1월 · 7월마다 자동 실행해서 새 자료가 있으면 저장소에 이슈를 열어 알려 주게 만들 수도 있습니다.
 → 자동으로 할까요, 지금처럼 달력 알림으로 할까요?
 
+**답 (2026-12-16, 웅님):** Claude 클라우드 예약 작업 '여행기록장 행정구역 점검'(매년 1월 · 7월 10일 13:47, 한국시간)에 맡깁니다. GitHub Actions 는 따로 만들지 않습니다.
+
 ## 5. 실제 서비스 주소가 어느 쪽인가요?
 
 README 와 이번 문서들은 `https://woong2-rice.github.io/Travel-log/` 로 적혀 있는데, `index.html` 의 대표 주소(canonical) · `sitemap.xml` · `robots.txt` 는 `https://travel-log-1ze.pages.dev/` 입니다.
