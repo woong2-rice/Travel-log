@@ -18,9 +18,9 @@
 1. **콜백 주소(Callback URL)** — 각 회사 개발자 사이트에 등록할 주소는 앱 주소가 아니라 **Supabase 주소**입니다.
    `https://<프로젝트-ref>.supabase.co/auth/v1/callback`
    (`<프로젝트-ref>` 는 `api.js` 의 `SUPABASE_URL` 에 들어 있는 값. 대시보드의 공급자 설정 칸에도 복사 버튼이 있습니다.)
-2. **돌아올 앱 주소 허용** — 앱은 로그인 뒤 지금 열린 주소(`https://woong2-rice.github.io/Travel-log/`)로 돌아오게 요청합니다(`redirectTo`).
+2. **돌아올 앱 주소 허용** — 앱은 로그인 뒤 지금 열린 주소(서비스 주소 `https://travel-log-1ze.pages.dev/`)로 돌아오게 요청합니다(`redirectTo`).
    Supabase 대시보드 › Authentication › URL Configuration 에서
-   - Site URL: `https://woong2-rice.github.io/Travel-log/`
+   - Site URL: `https://travel-log-1ze.pages.dev/`
    - Redirect URLs: 같은 주소를 추가 (로컬에서 시험하려면 `http://localhost:3000/` 처럼 쓰는 주소도 추가)
    허용 목록에 없으면 Supabase 가 `redirectTo` 를 무시하고 Site URL 로 보냅니다.
 3. 앱은 PKCE 방식(`flowType: 'pkce'`)이라 돌아오면 주소에 `?code=` 만 잠깐 붙고, `supabase-js` 가 알아서 세션으로 바꿉니다. 따로 할 일은 없습니다.
@@ -48,7 +48,7 @@ Google Cloud 콘솔의 Google Auth Platform:
 2. **Audience**: 로그인할 수 있는 사용자 범위.
 3. **Data Access**: `openid` 를 직접 추가 (`userinfo.email`, `userinfo.profile` 은 기본으로 들어감).
 4. **Clients**: 종류 **웹 애플리케이션**으로 OAuth 클라이언트를 만들고
-   - 승인된 자바스크립트 원본: `https://woong2-rice.github.io`
+   - 승인된 자바스크립트 원본: `https://travel-log-1ze.pages.dev`
    - 승인된 리디렉션 URI: 위 Supabase 콜백 주소
    - Client ID · Client Secret 저장
 
@@ -79,7 +79,7 @@ Supabase 대시보드:
 1. **Application › 애플리케이션 등록**.
 2. 사용 API: **네이버 로그인**. 제공 정보: 이메일 주소(필수), 별명 · 프로필 사진(선택).
 3. 로그인 오픈 API 서비스 환경: **PC 웹**, **모바일 웹** 둘 다 추가하고
-   - 서비스 URL: `https://woong2-rice.github.io`
+   - 서비스 URL: `https://travel-log-1ze.pages.dev`
    - Callback URL: Supabase 에서 공급자를 만들 때 보이는 Callback URL (아래 5번에서 복사)
 4. **애플리케이션 정보** 에서 Client ID · Client Secret 복사.
    개발 중 상태에서는 **멤버 관리**에 등록한 사람만 로그인됩니다. 모두가 쓰려면 **API 설정 › 애플리케이션 개발 상태** 에서 검수를 요청합니다.

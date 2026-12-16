@@ -121,8 +121,9 @@
    Authentication › Email Templates › "Magic Link" 본문에 `{{ .Token }}` 를 넣어 8자리 코드가 메일에 보이게 한다 (기본 템플릿은 링크만 있음).
    코드 길이는 Authentication › Email 설정의 "Email OTP Length".
 2. **주소** — Authentication › URL Configuration
-   - Site URL: `https://woong2-rice.github.io/Travel-log/`
+   - Site URL: `https://travel-log-1ze.pages.dev/`
    - Redirect URLs: 같은 주소 (SNS 로그인이 돌아올 곳. 로컬 시험 주소도 필요하면 추가)
+   - 서비스 주소는 `https://travel-log-1ze.pages.dev/` 하나다 (2026-12-16 웅님 확인).
 3. **SNS 로그인(선택)** — 카카오 · 구글 · 애플 · 네이버: `docs/SNS-로그인-설정.md`
 
 ### 4. 회원 탈퇴 (Edge Function)
@@ -172,7 +173,7 @@ npx serve .
    | `SMTP_HOST` / `SMTP_PORT` | Gmail 이면 `smtp.gmail.com` / `465` |
    | `SMTP_USER` / `SMTP_PASS` | 보내는 메일 주소 / 앱 비밀번호 |
    | `MAIL_FROM` | `여행 기록장 <보내는주소@gmail.com>` |
-   | `APP_URL` | `https://woong2-rice.github.io/Travel-log/` |
+   | `APP_URL` | `https://travel-log-1ze.pages.dev/` |
 
 4. **연습 실행** — Actions › Inactive accounts › Run workflow (dry_run 체크된 채로). 로그에 누구에게 메일을 보내고 누구를 지울지만 나온다.
 5. 이후로는 매일 새벽 3:41(한국시간)에 자동으로 실제 실행된다.

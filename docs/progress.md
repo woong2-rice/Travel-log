@@ -60,6 +60,7 @@
 - `docs/muse-brief.md`: 작품 한 줄 소개, 화면 구성, 지금 디자인 원칙(v3), 전체 무드, 뮤즈 몫으로 남긴 것(.pkpass 버튼 다듬기, 네이버 버튼 로고 규칙).
 - `docs/questions.md`: 질문 5개 (네이버 로그인 진행, 처리방침 위치 · 정책 확정, 이메일 없는 계정, 행정구역 자동 점검, 실제 서비스 주소).
 - 발견: README 는 github.io 주소, index.html · sitemap 은 travel-log-1ze.pages.dev 주소 → 질문 5.
+- 질문 5 답 (2026-12-16): 서비스 주소는 travel-log-1ze.pages.dev. README(Site URL · APP_URL) · SNS 로그인 설정 문서(Site URL · 돌아올 주소 · 구글 원본 · 네이버 서비스 URL)를 고침.
 
 ## 다음 할 일
 - 6개 항목 모두 처리함 (완료 4 · 건너뜀 2). 남은 건 웅님 답(`docs/questions.md`)과 실제 폰 확인(.pkpass 고르기).

@@ -37,6 +37,9 @@ README 와 이번 문서들은 `https://woong2-rice.github.io/Travel-log/` 로 �
 Supabase 의 Site URL 과 Redirect URLs(SNS 로그인이 돌아올 주소)는 실제로 쓰는 주소와 같아야 합니다. 둘 다 쓰면 둘 다 등록해야 합니다.
 → 어느 주소를 쓰는지 알려 주시면 문서를 맞추겠습니다.
 
+**답 (2026-12-16, 웅님):** `https://travel-log-1ze.pages.dev/` 를 씁니다. README · `docs/SNS-로그인-설정.md` 의 주소를 이 기준으로 고쳤습니다.
+Supabase 대시보드의 Site URL · Redirect URLs 도 이 주소인지 웅님이 한 번 확인해 주세요 (대시보드 값은 저장소에서 볼 수 없음).
+
 ## 스키마(DB) 변경
 
 이번 작업에는 Supabase 표를 바꾸는 일이 없었습니다. 새 SQL 파일도 없습니다.
