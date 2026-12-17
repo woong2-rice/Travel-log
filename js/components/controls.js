@@ -13,7 +13,7 @@ export function SegmentedToggle({ label, options, value, onChange, className = '
   return el;
 }
 
-/** 지도 우측 하단 진행률 칩: '15 / 251' */
+/** 지도 우측 하단 진행률 칩: '15 / 256' */
 export function ProgressChip() {
   const done = h('span', { class: 'num chip__done' });
   const total = h('span', { class: 'num chip__total' });
