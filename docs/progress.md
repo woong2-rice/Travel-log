@@ -62,6 +62,13 @@
 - 발견: README 는 github.io 주소, index.html · sitemap 은 travel-log-1ze.pages.dev 주소 → 질문 5.
 - 질문 5 답 (2026-12-16): 서비스 주소는 travel-log-1ze.pages.dev. README(Site URL · APP_URL) · SNS 로그인 설정 문서(Site URL · 돌아올 주소 · 구글 원본 · 네이버 서비스 URL)를 고침.
 
+### 질문 1~3 답 반영 (2026-12-17) — 완료
+- 웅님 답: Q1 네이버 보류(나중에 본인 계정으로만 시험), Q2 앱 안 처리방침 화면에 휴면 정책(내용 그대로), Q3 이메일 없는 계정은 '정리 대상 아님'.
+- 한 일: `js/views/PrivacyView.js` 새 화면(`#privacy`, 설정 › 계정의 보관 기간 안내 끝 링크로 들어감, 하단 탭은 수첩 표시). `main.js` 라우트 추가, `sw.js` VERSION v33 → v34 + 앱 셸에 추가, `settings.css` 에 목록 점 스타일 2줄, README 휴면 계정 설명 갱신, `questions.md` 답 + 새 질문 6(처리방침 나머지 항목).
+- 처리방침 문구는 휴면 정책 · 이메일 없는 계정 두 부분만. 나머지 법적 문구는 쓰지 않고 질문 6으로.
+- 스크립트(`inactive-accounts.mjs`)는 이미 이메일 없는 계정을 건너뛰어 바꾸지 않음. Supabase Site URL · Redirect URLs · GitHub APP_URL 은 웅님 몫이라 건드리지 않음.
+- 확인: 테스트 111개 통과, 처리방침 화면을 가짜 DOM(linkedom)으로 그려 제목 2개 · 목록 4줄이 나오는 것 확인. 실제 브라우저 · 폰 화면은 확인 못 함.
+
 ## 다음 할 일
-- 6개 항목 모두 처리함 (완료 4 · 건너뜀 2). 남은 건 웅님 답(`docs/questions.md`)과 실제 폰 확인(.pkpass 고르기).
+- 6개 항목 모두 처리함 (완료 4 · 건너뜀 2). 질문 1·2·3·5 답 반영함. 남은 건 질문 4(행정구역 자동 점검) · 6(처리방침 나머지 항목) 답과 실제 폰 확인(.pkpass 고르기, 처리방침 화면).
 - main 병합은 웅님 확인 후.

@@ -15,6 +15,7 @@ import { createJourneySheet } from './components/JourneySheet.js';
 import { AnalyticsView } from './views/AnalyticsView.js';
 import { SettingsView } from './views/SettingsView.js';
 import { NotebookView } from './views/NotebookView.js';
+import { PrivacyView } from './views/PrivacyView.js';
 import { applyTheme, readTheme, applyCta, readCta } from './lib/theme.js';
 
 applyTheme(readTheme());     // 첫 화면부터 고른 색으로 (깜빡임 방지)
@@ -58,6 +59,7 @@ async function start() {
     achievements: AchievementsView({ maps }),     // 기록 탭 안에서 연표와 나란히 (탭 바는 기록 하나)
     notebook: NotebookView({ maps, toast }),     // 수첩 탭: 사진으로 찾기 · 환율 · 꿀팁
     settings: SettingsView({ toast, maps }),     // 수첩의 톱니바퀴 (탭 바에는 수첩으로 표시)
+    privacy: PrivacyView(),                      // 설정 › 계정에서 들어가는 개인정보 처리방침 (탭 바에는 수첩으로 표시)
   };
   main.replaceChildren(...Object.values(views).map((v) => v.el));
   document.body.append(regionSheet.el, flightSheet.el, journeySheet.el);
@@ -68,11 +70,11 @@ async function start() {
   setLoginPrompt((reason) => gate.open(reason));
 
   function route() {
-    const extra = ['#achievements', '#settings'];
+    const extra = ['#achievements', '#settings', '#privacy'];
     const id = TABS.some((t) => `#${t.id}` === location.hash) || extra.includes(location.hash) ? location.hash.slice(1) : 'map';
     Object.entries(views).forEach(([k, v]) => { v.el.hidden = k !== id; });
     app.dataset.view = id;
-    nav.setActive({ achievements: 'timeline', settings: 'notebook' }[id] || id);
+    nav.setActive({ achievements: 'timeline', settings: 'notebook', privacy: 'notebook' }[id] || id);
     views[id].onShow?.();
     if (id !== 'map' && regionSheet.current) regionSheet.close();
     if (id !== 'flights') { flightSheet.close(); journeySheet.close(); }

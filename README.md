@@ -52,7 +52,7 @@
       RegionSheet.js        지역 요약 → 사진 → + 기록 추가 → 기록 목록(접힘)
       EntryForm.js          필수(상태·날짜) 먼저, 동행·비용·사진·메모는 접힘
       PhotoSlider.js · controls.js (세그먼트, 진행률 칩, 탭 바, 토스트, 지역 실루엣)
-    views/   MapView · TimelineView · AnalyticsView · SettingsView
+    views/   MapView · TimelineView · AnalyticsView · SettingsView · PrivacyView(개인정보 처리방침)
     charts/  charts.js (연도 막대, 비용 100% 막대+범례 표, 순위 목록, 시·도 진행 막대)
   data/kr-map.json     국내 시·군·구 (scripts/build-kr-map.mjs 로 생성) + kr-map.meta.json(기준일·출처)
   data/kr-legacy-ids.json  행정구역 개편으로 없어진 옛 지역 id → 새 id (기록 자동 이전)
@@ -157,7 +157,8 @@ npx serve .
 ## 휴면 계정 정리
 
 정책: **1년 동안 접속이 없으면 안내 메일 → 메일 보낸 날부터 6개월 안에 접속이 없으면 계정·기록·사진 삭제.**
-앱을 한 번 열기만 해도 삭제 예정이 풀린다. (설정 › 계정에도 같은 안내가 보인다)
+앱을 한 번 열기만 해도 삭제 예정이 풀린다. (설정 › 계정에도 같은 안내가 보이고, 거기서 앱 안의 개인정보 처리방침 화면 `#privacy`(`js/views/PrivacyView.js`)으로 들어간다)
+이메일 없이 가입한 계정(카카오 비즈 앱이 아닐 때 등)은 안내 메일을 보낼 수 없어 정리 대상이 아니다 — 스크립트가 건너뛰고, 처리방침에도 그렇게 적었다.
 
 '접속'은 앱을 연 때(12시간에 한 번 `touch_activity()` 기록), 마지막 로그인, 가입일 중 가장 늦은 때.
 
@@ -178,7 +179,7 @@ npx serve .
 4. **연습 실행** — Actions › Inactive accounts › Run workflow (dry_run 체크된 채로). 로그에 누구에게 메일을 보내고 누구를 지울지만 나온다.
 5. 이후로는 매일 새벽 3:41(한국시간)에 자동으로 실제 실행된다.
 
-메모: 2023년 개인정보보호법 개정으로 '1년 미이용 시 파기' 의무(유효기간제)는 없어졌다. 이 정리는 서비스의 자체 정책이므로, 위 내용을 개인정보 처리방침에도 적어 두는 것이 좋다.
+메모: 2023년 개인정보보호법 개정으로 '1년 미이용 시 파기' 의무(유효기간제)는 없어졌다. 이 정리는 서비스의 자체 정책이라 앱 안 개인정보 처리방침에 적어 두었다 (정책을 바꾸면 `PrivacyView.js` · `SettingsView.js` 안내 · 이 스크립트를 함께 고친다).
 
 ## 국내 지도 갱신 (행정구역 개편)
 
