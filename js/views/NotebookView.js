@@ -138,7 +138,11 @@ export function NotebookView({ maps, toast }) {
     h('div', { class: 'panel nb-calc' }, calcAmount, calcCur, calcOut),
     fxNote,
     h('h2', { class: 'nb-sec' }, '여행 꿀팁'),
-    tipSwitch, tipBody);
+    tipSwitch, tipBody,
+    // 검은망고 등록 배지 (검은망고 /my 공식 배지 코드)
+    h('footer', { class: 'nb-foot' },
+      h('a', { href: 'https://www.mangomarket.ai.kr/service/travellog?ref=travellog&src=badge', target: '_blank', rel: 'noopener' },
+        h('img', { src: 'https://www.mangomarket.ai.kr/assets/img/bm/badge-light.svg', alt: '여행 기록장 (Travel log) - 검은망고 등록 서비스', width: '220', height: '48' }))));
 
   let loaded = false;
   store.subscribe((st) => { renderAccount(st); if (loaded) { renderFx(); } });
