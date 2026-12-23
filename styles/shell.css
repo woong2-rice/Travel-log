@@ -109,6 +109,13 @@ html.is-side body.has-panel .toast { left: calc((100% - var(--panel-w)) / 2); ma
 .empty-line { color: var(--muted); padding: 8px 0; }
 .boot-msg { display: grid; justify-items: center; gap: 16px; padding: 38vh 24px 0; color: var(--muted); text-align: center; }
 
+/* 불러오는 동안의 소개 (index.html) */
+.intro { display: grid; gap: 12px; max-width: 440px; margin: 0 auto; padding: 24vh 24px var(--nav-space); }
+.intro__title { font-size: var(--fs-title); font-weight: 800; letter-spacing: -0.02em; }
+.intro__lead { font-size: 16px; }
+.intro__list { display: grid; gap: 6px; color: var(--muted); }
+.intro__status { margin-top: 12px; color: var(--muted); }
+
 /* ---- 지역 실루엣 (썸네일) ---- */
 .glyph {
   flex: none; display: inline-grid; place-items: center;

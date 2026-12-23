@@ -23,8 +23,8 @@ applyCta(readCta());         // 강조색 규칙 (설정 > 지도)
 
 
 const app = document.getElementById('app');
-const main = h('main', { class: 'views', id: 'main' },
-  h('p', { class: 'boot-msg', role: 'status' }, '지도를 펼치는 중…'));
+const intro = document.getElementById('intro');      // index.html 에 적어 둔 소개 (불러오는 동안만)
+const main = h('main', { class: 'views', id: 'main' });
 const nav = BottomNav();
 const toast = createToast();
 app.append(main, nav);
@@ -36,6 +36,7 @@ async function start() {
     [maps] = await Promise.all([loadMaps(), boot()]);
   } catch (err) {
     console.error(err);
+    intro?.remove();
     main.replaceChildren(h('div', { class: 'boot-msg', role: 'alert' },
       h('p', {}, '지도 데이터를 불러오지 못했어요. 이 앱은 로컬 서버(예: npx serve)나 배포 주소에서 열어야 해요.'),
       h('button', { type: 'button', class: 'btn btn--secondary', onClick: () => location.reload() }, '다시 시도')));
@@ -61,6 +62,7 @@ async function start() {
     settings: SettingsView({ toast, maps }),     // 수첩의 톱니바퀴 (탭 바에는 수첩으로 표시)
     privacy: PrivacyView(),                      // 로그인 화면 · 설정에서 들어가는 개인정보 처리방침
   };
+  intro?.remove();
   main.replaceChildren(...Object.values(views).map((v) => v.el));
   document.body.append(regionSheet.el, flightSheet.el, journeySheet.el);
 

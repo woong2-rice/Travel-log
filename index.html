@@ -16,13 +16,13 @@
   <meta property="og:description" content="다녀올수록 지도가 짙어지는 여행 일기. 시·군·구 256곳과 세계 지도, 연표와 결산.">
   <meta property="og:url" content="https://travel-log-1ze.pages.dev/">
   <meta property="og:locale" content="ko_KR">
-  <meta property="og:image" content="https://woong2.vercel.app/shots/travel/desktop.webp">
+  <meta property="og:image" content="https://travel-log-1ze.pages.dev/icon/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="다녀온 시·군·구를 초록색으로 칠한 대한민국 지도와 여행 기록장 이름">
   <meta name="twitter:card" content="summary_large_image">
-  <!-- 구글 서치 콘솔·네이버 서치어드바이저 인증 태그: 받은 값을 content에 넣고 앞뒤 주석 표시를 지운다
-  <meta name="google-site-verification" content="여기에_구글_값">
-  <meta name="naver-site-verification" content="여기에_네이버_값">
-  -->
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"여행 기록장","alternateName":"Travel Log","url":"https://travel-log-1ze.pages.dev/","description":"다녀온 곳을 지도에 칠하고, 내 여행 인생을 결산하는 여행 일기","applicationCategory":"TravelApplication","operatingSystem":"Web browser","inLanguage":"ko","offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"author":{"@type":"Person","name":"웅 (Woong)","url":"https://woong2.vercel.app","email":"mailto:woong2biz@gmail.com"}}</script>
+  <!-- 검색 사이트 소유 확인은 파일로 한다: google0b1968fd59604b22.html · naver57f34cac8021b36dae628278b47b3c22.html -->
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"여행 기록장","alternateName":"Travel Log","url":"https://travel-log-1ze.pages.dev/","image":"https://travel-log-1ze.pages.dev/icon/og.png","description":"다녀온 곳을 지도에 칠하고, 내 여행 인생을 결산하는 여행 일기","applicationCategory":"TravelApplication","operatingSystem":"Web browser","inLanguage":"ko","offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"author":{"@type":"Person","name":"웅 (Woong)","url":"https://woong2.vercel.app","email":"mailto:woong2biz@gmail.com"}}</script>
   <meta name="theme-color" content="#F9F8F6">
   <meta name="color-scheme" content="light">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -51,7 +51,19 @@
   <link rel="stylesheet" href="styles/notebook.css">
 </head>
 <body>
-  <div id="app" class="app" data-view="map"></div>
+  <div id="app" class="app" data-view="map">
+    <!-- 지도를 불러오는 동안 보이는 소개. 검색 로봇과 공유 미리보기도 이 글을 읽는다. main.js 가 화면을 열 때 지운다 -->
+    <section id="intro" class="intro">
+      <h1 class="intro__title">여행 기록장</h1>
+      <p class="intro__lead">다녀온 곳을 칠하고, 내 여행 인생을 결산해요.</p>
+      <ul class="intro__list">
+        <li>국내 시·군·구 256곳과 세계 지도를 다녀온 만큼 짙게 칠해요.</li>
+        <li>같은 기록이 연표, 비행 기록, 업적, 여행 결산으로 정리돼요.</li>
+        <li>무료이고 광고가 없어요. 로그인 전에도 예시 지도를 볼 수 있어요.</li>
+      </ul>
+      <p class="intro__status" role="status">지도를 펼치는 중…</p>
+    </section>
+  </div>
   <noscript><p style="padding:24px">여행 기록장은 다녀온 곳을 지도에 칠하고 연표와 결산으로 정리하는 여행 일기예요. 자바스크립트가 켜져 있어야 열려요. 만든 사람: <a href="https://woong2.vercel.app/project/travel-log">웅의 런치패드</a> · 문의 woong2biz@gmail.com</p></noscript>
   <script type="module" src="js/main.js"></script>
   <script>
