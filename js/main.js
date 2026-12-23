@@ -66,21 +66,23 @@ async function start() {
   main.replaceChildren(...Object.values(views).map((v) => v.el));
   document.body.append(regionSheet.el, flightSheet.el, journeySheet.el);
 
-  // 로그인 관문: 로그인 안 한 채 기록을 남기려 하면 여기로
+  // 로그인 시트: 예시 지도를 먼저 보여 주고, 로그인 안 한 채 기록을 남기려 하면 로그인 칸을 연다
   const gate = createAuthGate({ toast });
   document.body.append(gate.el);
   setLoginPrompt((reason) => gate.open(reason));
 
   let shown = null;                      // 지금 보이는 화면
+  let gateWas = null;                    // 처리방침을 읽는 동안 접어 둔 로그인 시트
   function route() {
     const extra = ['#achievements', '#settings', '#privacy'];
     const id = TABS.some((t) => `#${t.id}` === location.hash) || extra.includes(location.hash) ? location.hash.slice(1) : 'map';
-    const from = gate.el.hidden ? shown : 'gate';
+    const from = gate.mode ? 'gate' : shown;
     Object.entries(views).forEach(([k, v]) => { v.el.hidden = k !== id; });
     app.dataset.view = id;
-    // 처리방침은 로그인하지 않아도 읽을 수 있다: 관문을 잠시 닫고, 나가면 다시 묻는다
-    if (id === 'privacy' && shown !== 'privacy') { views.privacy.setBack(from); gate.close(); }
-    if (id !== 'privacy' && shown === 'privacy') gate.openIfNeeded();
+    // 처리방침은 로그인하지 않아도 읽을 수 있다: 로그인 시트를 잠시 접고, 나가면 그대로 다시 편다
+    if (id === 'privacy' && shown !== 'privacy') { views.privacy.setBack(from); gateWas = gate.suspend(); }
+    else if (id !== 'privacy' && shown === 'privacy') { gate.resume(gateWas); gateWas = null; gate.openIfNeeded(); }
+    else if (shown && id !== shown && gate.mode === 'peek') gate.browse();      // 다른 탭으로 = 둘러보기
     shown = id;
     nav.setActive({ achievements: 'timeline', settings: 'notebook', privacy: 'notebook' }[id] || id);
     views[id].onShow?.();

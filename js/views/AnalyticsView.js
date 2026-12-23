@@ -1,4 +1,4 @@
-// 분석 · 결산 화면. 질문: "내 여행 인생은 지금 어디까지 왔나?"
+// 결산 화면 (주소는 예전 그대로 #analytics). 질문: "내 여행 인생은 지금 어디까지 왔나?"
 // 맨 위 한 줄 = 올해의 발견, 그 아래 핵심 숫자 4개(한 컨테이너를 1px 선으로 나눔), 그 아래 질문별 카드.
 import { h } from '../lib/dom.js';
 import { ColumnChart, ShareBar, BarList, ProgressRows } from '../charts/charts.js';
@@ -11,7 +11,7 @@ export function AnalyticsView({ maps }) {
   const finding = h('p', { class: 'view__sub' });
   const body = h('div', { class: 'an' });
   const el = h('section', { class: 'view view--analytics', id: 'view-analytics', 'aria-labelledby': 'an-h', hidden: true },
-    h('header', { class: 'view__head' }, h('h1', { class: 'view__title', id: 'an-h' }, '분석'), finding),
+    h('header', { class: 'view__head' }, h('h1', { class: 'view__title', id: 'an-h' }, '결산'), finding),
     body);
 
   const kpi = (label, value, unit, caption) => h('div', { class: 'kpi' },

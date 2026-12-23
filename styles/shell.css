@@ -32,7 +32,7 @@
 .records-switch .segmented__opt[aria-current="page"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgb(34 36 31 / 0.12); }
 .records-switch .segmented__opt:not([aria-current]):hover { color: var(--ink); }
 
-/* ---- 하단 탭 바: 지도 · 기록 · 비행 · 분석 · 수첩 — 화면에서 살짝 떠 있는 흰 알약 (v3) ---- */
+/* ---- 하단 탭 바: 지도 · 기록 · 비행 · 결산 · 수첩 — 화면에서 살짝 떠 있는 흰 알약 (v3) ---- */
 .tabbar {
   position: fixed; inset: auto 0 0 0; z-index: 50;   /* 시트보다 위: 시트는 탭 바 뒤로 내려간다 */
   padding: 0 14px calc(env(safe-area-inset-bottom) + var(--nav-gap));
@@ -125,22 +125,41 @@ html.is-side body.has-panel .toast { left: calc((100% - var(--panel-w)) / 2); ma
 .glyph path { fill: rgb(var(--accent-rgb) / 0.85); stroke: none; }
 .glyph--outline path { fill: none; stroke: var(--muted); stroke-width: 1px; vector-effect: non-scaling-stroke; }
 
-/* ---- 로그인 관문 ---- */
-.gate {
-  position: fixed; inset: 0; z-index: 80;
-  display: grid; place-items: center; padding: 24px var(--margin);
-  background: var(--paper); overflow-y: auto;
+/* ---- 로그인 시트: 작은 안내(peek)와 로그인 칸(form) ---- */
+.gate { position: fixed; inset: 0; z-index: 80; pointer-events: none; }
+.gate__scrim { display: none; position: absolute; inset: 0; background: rgb(34 36 31 / 0.32); pointer-events: auto; }
+.gate[data-mode="form"] .gate__scrim { display: block; }
+.gate__card {
+  position: absolute; left: 0; right: 0; bottom: var(--kb, 0px); margin: 0 auto; width: 100%; max-width: 480px;
+  max-height: calc(100dvh - var(--kb, 0px) - 24px); overflow-y: auto; overscroll-behavior: contain;
+  padding: 24px var(--pad) calc(env(safe-area-inset-bottom) + 16px);
+  background: var(--surface); border-radius: var(--r-card) var(--r-card) 0 0; box-shadow: var(--shadow-float);
+  pointer-events: auto; animation: gate-in 320ms var(--ease-out);
 }
-body.is-gated .views, body.is-gated .tabbar, body.is-gated .sheet { visibility: hidden; }
-.gate__card { width: 100%; max-width: 360px; display: grid; gap: 14px; }
-.gate__mark { width: 56px; height: 56px; color: var(--ink); margin-bottom: 4px; }
-.gate__dot { fill: rgb(var(--accent-rgb) / 0.6); }
-.gate__title { font-size: var(--fs-title); font-weight: 800; letter-spacing: -0.02em; }
-.gate__tagline { color: var(--muted); margin-top: -8px; }
-.gate__reason { padding: 12px 14px; border-radius: var(--r-card); background: var(--raised); color: var(--ink); }
+/* 안내는 탭 바 위에 떠서, 뒤의 지도와 탭을 그대로 쓸 수 있다 */
+.gate[data-mode="peek"] .gate__card {
+  bottom: calc(var(--nav-space) + 10px); width: calc(100% - var(--margin) * 2); max-width: 420px;
+  padding: 18px var(--pad) 8px; border-radius: var(--r-card); box-shadow: var(--shadow-toast);
+}
+@keyframes gate-in { from { transform: translateY(24px); opacity: 0; } }
+.gate__peek, .gate__login { display: grid; gap: 14px; }
+.gate__peek { gap: 8px; }
+.gate__title { font-size: 20px; font-weight: 700; letter-spacing: -0.01em; }
+.gate__tagline { color: var(--muted); }
+.gate__row { display: flex; gap: 8px; margin-top: 6px; }
+.gate__row .btn--cta { flex: 1; }
+.gate__reason { color: var(--muted); }
 .gate__offline { color: var(--negative); }
-.gate__browse { justify-self: center; margin-top: 4px; color: var(--muted); }
+.gate__browse { justify-self: center; color: var(--muted); }
 .gate__privacy { justify-self: center; padding: 8px; font-size: 13px; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; }
+/* 안내가 떠 있는 동안 지도는 그 위쪽에 맞춘다 */
+body.has-peek .map-bottom { visibility: hidden; }
+html:not(.is-side) body.has-peek .map-svg { padding-bottom: calc(var(--nav-space) + var(--peek-h, 0px) + 24px); }
+/* 가로로 넓은 화면: 오른쪽 아래 카드 */
+html.is-side .gate__card { left: auto; right: 24px; margin: 0; max-width: 400px; }
+html.is-side .gate[data-mode="form"] .gate__card { bottom: 24px; border-radius: var(--r-card); }
+html.is-side .gate[data-mode="peek"] .gate__card { bottom: 24px; max-width: 360px; }
+@media (orientation: landscape) and (max-width: 1100px) { html.is-side .gate[data-mode="peek"] .gate__card { bottom: calc(var(--nav-space) + 10px); } }
 .login-form .btn--primary { width: 100%; }
 /* SNS 로그인 버튼: 각 서비스의 대표 색 (카카오 노랑 · 네이버 초록 · 구글 흰색 · 애플 검정) */
 .social-login { display: grid; gap: 8px; }

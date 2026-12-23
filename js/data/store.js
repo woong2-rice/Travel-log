@@ -340,7 +340,7 @@ export function homeSplit(maps, home) {
   return { isDomesticStop, isDomestic: (e) => isDomesticStop(regionsOf(e)[0]), countryOf };
 }
 
-/** 분석 화면의 모든 숫자. 합계는 항목에서만 계산한다. homeIso: 거주 국가 (기본: 지금 설정) */
+/** 결산 화면의 모든 숫자. 합계는 항목에서만 계산한다. homeIso: 거주 국가 (기본: 지금 설정) */
 export function computeStats(entries, maps, homeIso = state.home) {
   const home = homeInfo(homeIso, maps);
   const split = homeSplit(maps, home);
