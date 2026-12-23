@@ -66,6 +66,7 @@ const SHELL_ASSETS = [
   'js/lib/exif.js',
   'js/lib/barcode.js',
   'js/lib/pkpass.js',
+  'js/lib/retry.js',
   'js/data/boardingPass.js',
   'js/data/boardingPassImport.js',
   'js/data/journeys.js',

@@ -1,7 +1,7 @@
 // 앱 시작점: 지도 데이터 → 서버 연결(실패하면 예시 기록) → 화면들 → 해시 라우터.
 import { h } from './lib/dom.js';
 import { loadMaps } from './data/maps.js';
-import { boot, setLoginPrompt } from './data/store.js';
+import { boot, setLoginPrompt, store } from './data/store.js';
 import { initAchievements } from './data/achievementSync.js';
 import { AchievementsView } from './views/AchievementsView.js';
 import { createAuthGate } from './components/AuthGate.js';
@@ -92,6 +92,12 @@ async function start() {
   }
   window.addEventListener('hashchange', route);
   window.addEventListener('popstate', route);
+  // 기록을 불러오지 못했으면 알린다 (빈 화면만 보고 기록이 사라진 줄 알지 않게)
+  let shownError = null;
+  const tellError = ({ error }) => { if (error && error !== shownError) toast.show(error, { error: true }); shownError = error; };
+  store.subscribe(tellError);
+  tellError(store.get());
+
   route();
   if (shown !== 'privacy') gate.openIfNeeded();
   initAchievements({ maps, toast });     // 업적: 기록이 바뀌면 판정 → 저장 → 토스트 (실패해도 앱은 그대로)
