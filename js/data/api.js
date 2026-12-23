@@ -251,10 +251,11 @@ export async function touchActivity() {
   if (error) console.warn('접속 기록을 남기지 못했어요(무시)', error.message);
 }
 
-// ---------- 사진 (trip-photos 버킷, 공개) ----------
+// ---------- 사진 (trip-photos 버킷, 비공개 — supabase/private_photos.sql) ----------
 // 원본: `<user_id>/<uuid>.jpg`   썸네일(지도용, 긴 변 512px): `<user_id>/thumbs/<uuid>.webp`
 // 썸네일 경로는 원본 경로에서 정해지므로 DB에 따로 적지 않는다.
-const PUBLIC_PREFIX = `${SUPABASE_URL}/storage/v1/object/public/${PHOTO_BUCKET}/`;
+// DB 의 photo_url 은 '어느 파일인지' 알려 주는 이름표다. 이 주소로는 열리지 않고, 보여줄 때 signPhotoPaths 로 임시 주소를 만든다.
+const PHOTO_REF_PREFIX = `${SUPABASE_URL}/storage/v1/object/public/${PHOTO_BUCKET}/`;
 
 /** 사진 URL → 버킷 안 경로. 이 버킷 사진이 아니면 null */
 export function photoPathFromUrl(url) {
@@ -263,7 +264,8 @@ export function photoPathFromUrl(url) {
   const i = url.indexOf(marker);
   return i === -1 ? null : decodeURIComponent(url.slice(i + marker.length).split('?')[0]);
 }
-export const publicPhotoUrl = (path) => PUBLIC_PREFIX + path.split('/').map(encodeURIComponent).join('/');
+/** 버킷 안 경로 → DB 에 적는 이름표 (photoPathFromUrl 의 반대) */
+export const photoRefFor = (path) => PHOTO_REF_PREFIX + path.split('/').map(encodeURIComponent).join('/');
 /** 원본 경로 → 썸네일 경로 */
 export function thumbPathFor(photoPath) {
   const parts = photoPath.split('/');
@@ -274,7 +276,7 @@ export function thumbPathFor(photoPath) {
 export async function uploadThumb(photoPath, blob) {
   if (!sb) throw new Error('offline');
   const { error } = await sb.storage.from(PHOTO_BUCKET)
-    .upload(thumbPathFor(photoPath), blob, { contentType: blob.type || 'image/webp', upsert: true, cacheControl: '31536000' });
+    .upload(thumbPathFor(photoPath), blob, { contentType: blob.type || 'image/webp', upsert: true, cacheControl: '3600' });
   if (error) throw error;
 }
 
@@ -284,7 +286,15 @@ export async function uploadPhoto(blob, userId, thumbBlob = null) {
   const { error } = await sb.storage.from(PHOTO_BUCKET).upload(path, blob, { contentType: 'image/jpeg', upsert: false });
   if (error) throw error;
   if (thumbBlob) await uploadThumb(path, thumbBlob).catch((err) => console.warn('썸네일 업로드 실패(나중에 다시 만듦)', err));
-  return sb.storage.from(PHOTO_BUCKET).getPublicUrl(path).data.publicUrl;
+  return photoRefFor(path);
+}
+
+/** 경로들 → Map(경로 → 임시 주소). 내 폴더의 파일만 만들어지고, 없는 파일은 null */
+export async function signPhotoPaths(paths, ttlSec) {
+  if (!sb) throw new Error('offline');
+  const { data, error } = await sb.storage.from(PHOTO_BUCKET).createSignedUrls(paths, ttlSec);
+  if (error) throw error;
+  return new Map((data || []).map((d, i) => [d.path || paths[i], d.error ? null : d.signedUrl || null]));
 }
 
 export async function deletePhoto(url) {

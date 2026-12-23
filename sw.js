@@ -2,10 +2,9 @@
    - 앱 셸(HTML · styles 폴더 CSS · js 폴더 모듈 · 아이콘 · 지도 JSON)은 오프라인에서도 열리도록 캐시
    - 폰트·supabase-js CDN은 런타임 캐시(stale-while-revalidate)
    - Supabase API(인증·데이터)는 항상 네트워크로 통과시킴 (캐시 안 함)
-   - 단, 지도용 사진 썸네일(trip-photos/<uid>/thumbs/…)은 cache-first. 사진마다 경로가 달라 바뀌지 않는다.
-     썸네일 캐시는 버전이 없어 앱을 업데이트해도 지워지지 않는다 (js/data/photos.js 와 같은 이름). */
+   - 지도용 사진 썸네일은 js/data/photos.js 가 직접 캐시한다. 그 캐시는 버전이 없어 앱을 업데이트해도 지우지 않는다. */
 
-const VERSION = 'v33';   // 애플 지갑 탑승권 파일(.pkpass) 읽기 (2026-12-16)
+const VERSION = 'v34';   // 사진 임시 주소 · 개인정보 처리방침 화면 (2026-12-23)
 const SHELL_CACHE = `travel-log-shell-${VERSION}`;
 const RUNTIME_CACHE = `travel-log-runtime-${VERSION}`;
 const THUMB_CACHE = 'travel-log-thumbs';
@@ -22,6 +21,7 @@ const SHELL_ASSETS = [
   'js/components/LoginForm.js',
   'js/components/MapCanvas.js',
   'js/components/PhotoSlider.js',
+  'js/components/PrivateImage.js',
   'js/components/RegionSheet.js',
   'js/components/TripFlights.js',
   'js/components/controls.js',
@@ -40,6 +40,7 @@ const SHELL_ASSETS = [
   'js/data/regionSearch.js',
   'js/data/regions.js',
   'js/data/sample.js',
+  'js/data/signedUrls.js',
   'js/data/store.js',
   'js/lib/csv.js',
   'js/lib/dom.js',
@@ -57,6 +58,7 @@ const SHELL_ASSETS = [
   'js/views/TimelineView.js',
   'js/views/AchievementsView.js',
   'js/views/NotebookView.js',
+  'js/views/PrivacyView.js',
   'js/components/PhotoImport.js',
   'js/data/fx.js',
   'js/data/photoLocate.js',
@@ -131,9 +133,6 @@ self.addEventListener('message', (event) => {
 function isSupabase(url) {
   return url.hostname.endsWith('.supabase.co');
 }
-function isThumb(url) {
-  return isSupabase(url) && url.pathname.startsWith('/storage/v1/object/public/trip-photos/') && url.pathname.includes('/thumbs/');
-}
 function isFontStylesheet(url) {
   return url.hostname === 'fonts.googleapis.com';
 }
@@ -184,13 +183,7 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(request.url);
 
-  // 지도용 사진 썸네일: 한 번 받으면 다시 받지 않는다
-  if (isThumb(url)) {
-    event.respondWith(cacheFirst(request, THUMB_CACHE));
-    return;
-  }
-
-  // 인증·데이터는 건드리지 않는다 (오프라인이면 앱이 자체 오류 처리)
+  // 인증·데이터·사진은 건드리지 않는다 (오프라인이면 앱이 자체 오류 처리)
   if (isSupabase(url)) return;
 
   // 페이지 이동: 네트워크 우선, 실패 시 캐시된 셸

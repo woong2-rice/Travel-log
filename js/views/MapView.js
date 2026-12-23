@@ -4,8 +4,9 @@ import { h, icon } from '../lib/dom.js';
 import { createMapCanvas } from '../components/MapCanvas.js';
 import { SegmentedToggle, ProgressChip, CloseButton } from '../components/controls.js';
 import { store, regionCounts, progress, ensureLoggedIn } from '../data/store.js';
-import { fetchRegionCovers, publicPhotoUrl } from '../data/api.js';
+import { fetchRegionCovers, photoRefFor } from '../data/api.js';
 import { loadThumb } from '../data/photos.js';
+import { setPrivateSrc, clearPrivateSrc } from '../components/PrivateImage.js';
 import { searchRegions } from '../data/regionSearch.js';
 import { regionsOf } from '../data/regions.js';
 import { readHome, isKR, scopeLabels } from '../data/home.js';
@@ -55,7 +56,7 @@ function photoMap(scope, entries, maps, covers) {
   for (const key of visited) {
     const cover = covers.get(key);
     const base = scope === 'world' ? { ids: [key] } : { ids: provIds(key), label: key.slice(3) };
-    if (cover) out.set(key, { ...base, photoUrl: publicPhotoUrl(cover.photoPath), fx: cover.fx, fy: cover.fy });
+    if (cover) out.set(key, { ...base, photoUrl: photoRefFor(cover.photoPath), fx: cover.fx, fy: cover.fy });
     else if (latest.has(key)) out.set(key, { ...base, photoUrl: latest.get(key).photo, fx: 0.5, fy: 0.5 });
   }
   return out;
@@ -113,10 +114,11 @@ export function MapView({ maps, regionSheet }) {
     popTarget = { scope: sc, id, name };
     popTitle.textContent = unitLabel || maps.label(sc, id, name).full;
     popImg.alt = `${popTitle.textContent} 대표 사진`;
-    popImg.removeAttribute('src');
+    clearPrivateSrc(popImg);
     pop.hidden = false;
     loadThumb(photoUrl, store.get().user?.id).then((t) => {
-      if (popTarget?.id === id) popImg.src = t?.url || photoUrl;
+      if (popTarget?.id !== id) return;
+      if (t) popImg.src = t.url; else setPrivateSrc(popImg, photoUrl);
     });
   }
   function closePop({ keepSelection = false } = {}) {

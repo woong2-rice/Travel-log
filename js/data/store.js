@@ -6,6 +6,7 @@ import { SAMPLE_ENTRIES, SAMPLE_FLIGHTS, SAMPLE_JOURNEYS } from './sample.js';
 import { loadMaps } from './maps.js';
 import { estimateMin } from './flightData.js';
 import { makeThumbnail } from '../lib/image.js';
+import { clearPhotoCache } from './photos.js';
 import { readHome, writeHome, isValidHome, homeInfo } from './home.js';
 import { regionsOf, hasRegion, withRegions } from './regions.js';
 import { costTotal, daysOf, companionsOf, COST_KEYS, todayIso } from '../lib/format.js';
@@ -34,10 +35,17 @@ export async function boot() {
   const { available, session } = await api.connect();
   store.set({ backend: available });
   if (session) await enterCloud(session);
-  else store.set({ mode: 'sample', entries: structuredClone(SAMPLE_ENTRIES), flights: structuredClone(SAMPLE_FLIGHTS), journeys: structuredClone(SAMPLE_JOURNEYS), loading: false });
+  else {
+    if (available) clearPhotoCache();      // 다른 곳에서 로그아웃했거나 로그인이 만료된 기기
+    store.set({ mode: 'sample', entries: structuredClone(SAMPLE_ENTRIES), flights: structuredClone(SAMPLE_FLIGHTS), journeys: structuredClone(SAMPLE_JOURNEYS), loading: false });
+  }
 
   api.onAuthChange(async (event, sess) => {
-    if (sess && (!state.user || state.user.id !== sess.user.id)) await enterCloud(sess);
+    if (sess && (!state.user || state.user.id !== sess.user.id)) {
+      if (state.user) clearPhotoCache();
+      await enterCloud(sess);
+    }
+    if (event === 'SIGNED_OUT') clearPhotoCache();
     if (event === 'SIGNED_OUT') store.set({ mode: 'sample', user: null, entries: structuredClone(SAMPLE_ENTRIES), flights: structuredClone(SAMPLE_FLIGHTS), journeys: structuredClone(SAMPLE_JOURNEYS) });
   });
 }

@@ -5,6 +5,7 @@
 // 국내와 해외를 섞을 수 있고, 항공료 칸은 목록에 해외 지역이 있을 때만 보인다.
 import { h, icon, disclosure } from '../lib/dom.js';
 import { SegmentedToggle } from './controls.js';
+import { PrivateImage, clearPrivateSrc } from './PrivateImage.js';
 import { compressImage } from '../lib/image.js';
 import { TripFlightFields } from './TripFlights.js';
 import { COST_KEYS, COST_LABEL, fmtInt, fmtWon, todayIso } from '../lib/format.js';
@@ -101,7 +102,7 @@ export function EntryForm({
       } catch (err) { showError(err.message); }
     });
     return h('span', { class: 'form__region-photo' },
-      src ? h('img', { class: 'form__region-thumb', src, alt: `${name} 사진` }) : null,
+      src ? PrivateImage(src, { class: 'form__region-thumb', alt: `${name} 사진` }) : null,
       h('label', { class: 'btn btn--text form__region-photo-pick', for: id, tabindex: '0' }, icon('photo'), src ? '바꾸기' : '사진'),
       src ? h('button', {
         type: 'button', class: 'btn btn--text btn--danger', 'aria-label': `${name} 사진 빼기`,
@@ -220,7 +221,7 @@ export function EntryForm({
 
   // ---- 사진 ----
   const fileInput = h('input', { type: 'file', accept: 'image/*', id: 'f-photo', class: 'sr-only' });
-  const preview = h('img', { class: 'form__photo', alt: '고른 사진 미리보기', hidden: !photoUrl, src: photoUrl || undefined });
+  const preview = PrivateImage(photoUrl, { class: 'form__photo', alt: '고른 사진 미리보기', hidden: !photoUrl });
   const removeBtn = h('button', { type: 'button', class: 'btn btn--text btn--danger', hidden: !photoUrl }, '사진 빼기');
   const photoModeToggle = SegmentedToggle({
     label: '사진 넣는 방식', value: photoMode, className: 'segmented--fill form__photo-mode',
@@ -251,6 +252,7 @@ export function EntryForm({
       photoBlob = await compressImage(file);
       if (preview.dataset.objurl) URL.revokeObjectURL(preview.dataset.objurl);
       preview.dataset.objurl = URL.createObjectURL(photoBlob);
+      clearPrivateSrc(preview);
       preview.src = preview.dataset.objurl;
       preview.hidden = false; removeBtn.hidden = false; removePhoto = false;
       syncPhoto();
