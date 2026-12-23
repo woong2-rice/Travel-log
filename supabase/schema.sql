@@ -1,6 +1,6 @@
 -- 여행 기록장 · Supabase 스키마
 -- entries: 기록 하나당 한 행. 추가/삭제/변경은 그 행만 insert/delete/update 합니다.
--- 사진은 trip-photos Storage 버킷(공개)에 올리고 공개 URL만 photo_url 에 저장합니다.
+-- 사진은 trip-photos Storage 버킷(비공개)에 올리고, 어느 파일인지 알려 주는 주소를 photo_url 에 저장합니다.
 -- Supabase 대시보드 > SQL Editor 에 붙여넣어 실행하세요.
 
 -- ── 테이블 ───────────────────────────────────────────────
@@ -45,15 +45,20 @@ create policy "entries own delete" on public.entries
   for delete using (auth.uid() = user_id);
 
 -- ── Storage: trip-photos 버킷 ────────────────────────────
--- 대시보드 > Storage 에서 'trip-photos' 버킷을 Public 으로 만든 뒤 아래 정책을 실행.
+-- 대시보드 > Storage 에서 'trip-photos' 버킷을 비공개(Public 끄기)로 만든 뒤 아래 정책을 실행.
 -- 파일 경로는 `<user_id>/<uuid>.jpg` 형태라, 폴더 첫 조각이 곧 소유자입니다.
 
 drop policy if exists "trip-photos public read"   on storage.objects;
+drop policy if exists "trip-photos owner read"    on storage.objects;
 drop policy if exists "trip-photos owner insert"  on storage.objects;
 drop policy if exists "trip-photos owner delete"  on storage.objects;
 
-create policy "trip-photos public read" on storage.objects
-  for select using (bucket_id = 'trip-photos');
+create policy "trip-photos owner read" on storage.objects
+  for select to authenticated
+  using (
+    bucket_id = 'trip-photos'
+    and (storage.foldername(name))[1] = (select auth.uid())::text
+  );
 
 create policy "trip-photos owner insert" on storage.objects
   for insert to authenticated

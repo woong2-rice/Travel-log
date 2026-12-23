@@ -29,7 +29,8 @@ export function createAuthGate({ toast }) {
       reasonEl,
       offlineEl,
       form,
-      browseBtn));
+      browseBtn,
+      h('a', { class: 'gate__privacy', href: '#privacy' }, '개인정보 처리방침')));
 
   let returnFocus = null;
 
@@ -60,7 +61,7 @@ export function createAuthGate({ toast }) {
   el.addEventListener('keydown', (ev) => {
     if (ev.key === 'Escape') browse();
     if (ev.key === 'Tab') {                       // 포커스를 관문 안에 가둔다
-      const items = [...el.querySelectorAll('button, input')].filter((n) => !n.disabled && n.offsetParent !== null);
+      const items = [...el.querySelectorAll('button, input, a[href]')].filter((n) => !n.disabled && n.offsetParent !== null);
       const first = items[0]; const last = items[items.length - 1];
       if (ev.shiftKey && document.activeElement === first) { ev.preventDefault(); last.focus(); }
       else if (!ev.shiftKey && document.activeElement === last) { ev.preventDefault(); first.focus(); }

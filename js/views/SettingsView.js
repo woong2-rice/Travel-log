@@ -31,7 +31,8 @@ export function SettingsView({ toast, maps }) {
 
   // ---- 계정 보관 기간 안내 (scripts/inactive-accounts.mjs 와 같은 기준) ----
   const retentionNote = () => h('p', { class: 'set-retention' },
-    '1년 동안 접속하지 않으면 가입한 이메일로 안내 메일을 보내요. 그 뒤 6개월 안에 한 번도 들어오지 않으면 계정과 기록, 사진이 모두 삭제돼요. 앱을 한 번 열기만 하면 삭제 예정이 풀려요.');
+    '1년 동안 접속하지 않으면 가입한 이메일로 안내 메일을 보내요. 그 뒤 6개월 안에 한 번도 들어오지 않으면 계정과 기록, 사진이 모두 삭제돼요. 앱을 한 번 열기만 하면 삭제 예정이 풀려요. ',
+    h('a', { href: '#privacy' }, '개인정보 처리방침 보기'));
 
   // ---- 내 사진 사용량: 무료 저장 공간 1 GB 는 모든 사용자가 함께 쓴다 ----
   function photoUsageRow(userId) {

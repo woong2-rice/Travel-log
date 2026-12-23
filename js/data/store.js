@@ -6,6 +6,8 @@ import { SAMPLE_ENTRIES, SAMPLE_FLIGHTS, SAMPLE_JOURNEYS } from './sample.js';
 import { loadMaps } from './maps.js';
 import { estimateMin } from './flightData.js';
 import { makeThumbnail } from '../lib/image.js';
+import { retryWhenTokenRefused } from '../lib/retry.js';
+import { clearPhotoCache } from './photos.js';
 import { readHome, writeHome, isValidHome, homeInfo } from './home.js';
 import { regionsOf, hasRegion, withRegions } from './regions.js';
 import { costTotal, daysOf, companionsOf, COST_KEYS, todayIso } from '../lib/format.js';
@@ -34,10 +36,17 @@ export async function boot() {
   const { available, session } = await api.connect();
   store.set({ backend: available });
   if (session) await enterCloud(session);
-  else store.set({ mode: 'sample', entries: structuredClone(SAMPLE_ENTRIES), flights: structuredClone(SAMPLE_FLIGHTS), journeys: structuredClone(SAMPLE_JOURNEYS), loading: false });
+  else {
+    if (available) clearPhotoCache();      // 다른 곳에서 로그아웃했거나 로그인이 만료된 기기
+    store.set({ mode: 'sample', entries: structuredClone(SAMPLE_ENTRIES), flights: structuredClone(SAMPLE_FLIGHTS), journeys: structuredClone(SAMPLE_JOURNEYS), loading: false });
+  }
 
   api.onAuthChange(async (event, sess) => {
-    if (sess && (!state.user || state.user.id !== sess.user.id)) await enterCloud(sess);
+    if (sess && (!state.user || state.user.id !== sess.user.id)) {
+      if (state.user) clearPhotoCache();
+      await enterCloud(sess);
+    }
+    if (event === 'SIGNED_OUT') clearPhotoCache();
     if (event === 'SIGNED_OUT') store.set({ mode: 'sample', user: null, entries: structuredClone(SAMPLE_ENTRIES), flights: structuredClone(SAMPLE_FLIGHTS), journeys: structuredClone(SAMPLE_JOURNEYS) });
   });
 }
@@ -47,24 +56,25 @@ async function enterCloud(session) {
   const savedHome = session.user.user_metadata?.home_country;
   if (isValidHome(savedHome) && savedHome !== state.home) writeHome(savedHome);
   const home = isValidHome(savedHome) ? savedHome : state.home;
-  store.set({ loading: true, user: { id: session.user.id, email: session.user.email || '', provider: session.user.app_metadata?.provider || 'email' }, mode: 'cloud', flights: [], journeys: [], home });
+  // 예시 기록을 먼저 비운다: 불러오지 못했을 때 예시가 내 기록처럼 보이지 않게
+  store.set({ loading: true, error: null, entries: [], user: { id: session.user.id, email: session.user.email || '', provider: session.user.app_metadata?.provider || 'email' }, mode: 'cloud', flights: [], journeys: [], home });
   touchActivityThrottled(session.user.id);
   try {
     // 비행 기록은 따로 받는다: flights 테이블이 아직 없어도 여행 기록은 그대로 열린다
-    const flights = api.fetchFlights(session.user.id).catch((err) => {
+    const flights = retryWhenTokenRefused(() => api.fetchFlights(session.user.id)).catch((err) => {
       console.warn('비행 기록을 불러오지 못했어요. supabase/flights.sql 을 실행했는지 확인하세요.', err);
       return [];
     });
     // 이동 기록도 따로: journeys 테이블(supabase/journeys.sql)이 아직 없어도 나머지는 그대로 열린다
-    const journeys = api.fetchJourneys(session.user.id).catch((err) => {
+    const journeys = retryWhenTokenRefused(() => api.fetchJourneys(session.user.id)).catch((err) => {
       console.warn('이동 기록을 불러오지 못했어요. supabase/journeys.sql 을 실행했는지 확인하세요.', err);
       return [];
     });
-    const entries = await migrateRegions(await api.fetchEntries(session.user.id), session.user.id);
+    const entries = await migrateRegions(await retryWhenTokenRefused(() => api.fetchEntries(session.user.id)), session.user.id);
     store.set({ entries, flights: await flights, journeys: await journeys, loading: false, error: null });
   } catch (err) {
     console.error(err);
-    store.set({ loading: false, error: `기록을 불러오지 못했어요. ${err.message || ''}`.trim() });
+    store.set({ loading: false, error: '기록을 불러오지 못했어요. 저장된 기록은 그대로 있으니 앱을 다시 열어 주세요.' });
   }
 }
 

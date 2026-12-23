@@ -3,7 +3,8 @@
 //   1) 마지막 접속이 1년 넘게 지난 계정 → 안내 메일을 보내고 warned_at 기록
 //   2) 안내 메일을 보낸 날부터 6개월이 지났는데 그 뒤로 접속이 없으면 → 사진 · 기록 · 계정 삭제
 //      사진은 그 사용자 폴더 전체(원본 + thumbs/ 썸네일)를 먼저 지우고, 폴더가 비었는지 확인한 뒤에만 계정을 지운다.
-//   3) 안내 메일을 받은 뒤 다시 접속했으면 → 삭제 예정 해제 (앱이 touch_activity 로 직접 풀기도 한다)
+//   3) 받은 지 1년이 지난 피드백 삭제 (여행 기록장 것만 — feedback 표는 다른 서비스와 함께 쓴다)
+//   4) 안내 메일을 받은 뒤 다시 접속했으면 → 삭제 예정 해제 (앱이 touch_activity 로 직접 풀기도 한다)
 //
 // '마지막 접속' = max(앱을 연 때 user_activity.last_seen_at, 마지막 로그인 auth.last_sign_in_at, 가입일)
 //
@@ -18,6 +19,7 @@ import nodemailer from 'nodemailer';
 
 export const WARN_AFTER_MONTHS = 12;
 export const DELETE_AFTER_WARN_MONTHS = 6;
+export const FEEDBACK_KEEP_MONTHS = 12;
 const BUCKET = 'trip-photos';
 
 /**
@@ -176,6 +178,14 @@ async function main() {
       console.error(`::warning::${who} 처리 실패: ${err.message}`);
     }
   }
+
+  // 오래된 피드백 (개인정보 처리방침에 적은 기간)
+  const oldFeedback = (q) => q.eq('app', 'travel-log').lt('created_at', addMonths(now, -FEEDBACK_KEEP_MONTHS).toISOString());
+  const { count, error: fbErr } = dryRun
+    ? await oldFeedback(sb.from('feedback').select('id', { count: 'exact', head: true }))
+    : await oldFeedback(sb.from('feedback').delete({ count: 'exact' }));
+  if (fbErr) { summary.failed += 1; console.error(`::warning::오래된 피드백 정리 실패: ${fbErr.message}`); }
+  else console.log(`오래된 피드백 ${count || 0}건 ${dryRun ? '삭제 예정' : '삭제'}`);
 
   console.log(`${dryRun ? '[연습 실행 — 실제로는 아무것도 하지 않음] ' : ''}계정 ${users.length}개 · 안내 메일 ${summary.warn} · 삭제 ${summary.delete} · 예정 해제 ${summary.unwarn} · 삭제 대기 ${summary.wait} · 실패 ${summary.failed}`);
   if (summary.failed) process.exit(1);

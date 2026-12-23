@@ -83,9 +83,10 @@
 `entries` 테이블에 **기록 하나당 한 행**을 저장합니다. 기록 추가는 `insert`,
 삭제는 `delete`, "다녀왔어요로 변경" 은 `update` 로 **그 행 하나만** 건드립니다.
 
-사진은 base64 로 넣지 않고, 클라이언트에서 480px·JPEG 로 압축한 뒤
-`trip-photos` Storage 버킷(공개)에 `<user_id>/<uuid>.jpg` 로 업로드하고,
-`getPublicUrl` 로 얻은 공개 URL만 `photo_url` 컬럼에 저장합니다.
+사진은 base64 로 넣지 않고, 클라이언트에서 긴 변 1080px·JPEG 로 압축한 뒤
+`trip-photos` Storage 버킷(비공개)에 `<user_id>/<uuid>.jpg` 로 업로드하고,
+어느 파일인지 알려 주는 주소만 `photo_url` 컬럼에 저장합니다. 이 주소로는 사진이 열리지 않고,
+화면에 보여줄 때 본인 권한으로 1시간짜리 임시 주소를 만듭니다 (`js/data/signedUrls.js`).
 기록을 지우면 연결된 사진 파일도 Storage 에서 삭제합니다.
 
 ## Supabase 설정 (최초 1회)
@@ -112,7 +113,7 @@
 
 ### 2. 사진 저장 공간 (Storage)
 
-대시보드 › Storage 에서 `trip-photos` 버킷을 **Public** 으로 만든 뒤, `schema.sql` 아래쪽의 `storage.objects` 정책을 실행한다.
+대시보드 › Storage 에서 `trip-photos` 버킷을 **비공개**(Public 끄기)로 만든 뒤, `schema.sql` 아래쪽의 `storage.objects` 정책을 실행한다.
 사진 원본은 `<user_id>/<uuid>.jpg`, 지도용 썸네일은 `<user_id>/thumbs/<uuid>.webp` 로 저장된다.
 
 ### 3. 로그인

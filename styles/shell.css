@@ -124,6 +124,7 @@ body.is-gated .views, body.is-gated .tabbar, body.is-gated .sheet { visibility: 
 .gate__reason { padding: 12px 14px; border-radius: var(--r-card); background: var(--raised); color: var(--ink); }
 .gate__offline { color: var(--negative); }
 .gate__browse { justify-self: center; margin-top: 4px; color: var(--muted); }
+.gate__privacy { justify-self: center; padding: 8px; font-size: 13px; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; }
 .login-form .btn--primary { width: 100%; }
 /* SNS 로그인 버튼: 각 서비스의 대표 색 (카카오 노랑 · 네이버 초록 · 구글 흰색 · 애플 검정) */
 .social-login { display: grid; gap: 8px; }
