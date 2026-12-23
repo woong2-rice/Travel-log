@@ -56,7 +56,7 @@ async function start() {
     map: mapView,
     timeline: TimelineView({ maps, onOpen: (scope, id, name, opts) => { go('map'); mapView.showRegion(scope, id, name, opts); } }),
     flights: FlightsView({ maps, toast, flightSheet, journeySheet }),
-    analytics: AnalyticsView({ maps }),
+    analytics: AnalyticsView({ maps, toast }),
     achievements: AchievementsView({ maps }),     // 기록 탭 안에서 연표와 나란히 (탭 바는 기록 하나)
     notebook: NotebookView({ maps, toast }),     // 수첩 탭: 사진으로 찾기 · 환율 · 꿀팁
     settings: SettingsView({ toast, maps }),     // 수첩의 톱니바퀴 (탭 바에는 수첩으로 표시)

@@ -29,6 +29,9 @@
 - **다른 이동수단** (`data/journeys.js`, `components/JourneySheet.js`): 기차 · 버스 · 자동차 · 배. 비행 화면의 '다른 이동' 탭에서 따로 보고 센다
   (비행 통계 · 업적에는 섞지 않는다). 역 · 터미널 · 항구는 자유 입력 + 전에 적은 장소 후보. 테이블은 `supabase/journeys.sql` 로 만든다.
 
+- **결산 공유 카드 4종** (`lib/recapCard.js`, `components/RecapShare.js`): 국내 지도 · 세계 지도 · 올해 결산 · 전체 결산을 이 기기에서 1080×1350 PNG 로 그린다.
+  **사진 · 비용 · 동행 · 메모 · 이메일은 넣지 않는다** (사진은 비공개 저장 공간). 올해 여행이 아직 없으면 가장 최근 해로 만든다. 테스트: `node --test tests/recapCard.test.mjs`
+
 ## 구조
 ```
 ./
