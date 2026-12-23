@@ -12,7 +12,7 @@ const RIGHT = W - PAD;
 const MAP = { x: PAD, y: 340, w: W - PAD * 2 };
 const TEAR_Y = 1130;               // 절취선
 
-function palette() {
+export function palette() {
   const css = getComputedStyle(document.documentElement);
   const v = (name) => css.getPropertyValue(name).trim();
   const rgb = v('--accent-rgb').split(/\s+/).join(', ');
@@ -25,7 +25,7 @@ function palette() {
 }
 
 /** 한 줄에 글꼴이 섞인 글자를 그린다. runs: [{ text, font, color }], align: 'left' | 'right' */
-function drawRuns(ctx, x, y, runs, align = 'left') {
+export function drawRuns(ctx, x, y, runs, align = 'left') {
   const widths = runs.map((r) => { ctx.font = r.font; return ctx.measureText(r.text).width; });
   let cx = align === 'right' ? x - widths.reduce((a, b) => a + b, 0) : x;
   ctx.textAlign = 'left';
@@ -33,7 +33,7 @@ function drawRuns(ctx, x, y, runs, align = 'left') {
 }
 
 /** 너비에 맞게 뒤를 줄인다 */
-function fit(ctx, text, maxWidth) {
+export function fit(ctx, text, maxWidth) {
   if (ctx.measureText(text).width <= maxWidth) return text;
   let t = text;
   while (t.length > 1 && ctx.measureText(`${t}…`).width > maxWidth) t = t.slice(0, -1);
@@ -266,12 +266,12 @@ export async function renderFlightCard({ maps, flights, data, stats, userName })
  * 만든 이미지를 내보낸다. 터치 기기에서 파일 공유(Web Share API)가 되면 공유 시트, 아니면 내려받기.
  * 돌려주는 값: 'shared' | 'downloaded' | 'cancelled'
  */
-export async function shareOrDownload(blob, filename = 'flight-log.png') {
+export async function shareOrDownload(blob, filename = 'flight-log.png', title = '내 비행 기록') {
   const file = new File([blob], filename, { type: 'image/png' });
   const touch = window.matchMedia?.('(pointer: coarse)').matches;
   if (touch && navigator.canShare?.({ files: [file] })) {
     try {
-      await navigator.share({ files: [file], title: '내 비행 기록' });
+      await navigator.share({ files: [file], title });
       return 'shared';
     } catch (err) {
       if (err.name === 'AbortError') return 'cancelled';       // 공유 창을 그냥 닫음

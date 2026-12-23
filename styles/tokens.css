@@ -87,6 +87,8 @@
   --nav-gap: 10px;            /* 탭 바 아래 여백 */
   --nav-space: calc(var(--nav-h) + var(--nav-gap) + env(safe-area-inset-bottom));   /* 화면 아래에서 비워 둘 높이 */
 
+  --panel-w: clamp(320px, 42vw, 440px);   /* 가로 화면의 옆 패널 너비 */
+
   /* ---- 움직임: 사용자의 동작에 답하는 것만 ---- */
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --dur: 280ms;

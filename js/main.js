@@ -23,8 +23,8 @@ applyCta(readCta());         // 강조색 규칙 (설정 > 지도)
 
 
 const app = document.getElementById('app');
-const main = h('main', { class: 'views', id: 'main' },
-  h('p', { class: 'boot-msg', role: 'status' }, '지도를 펼치는 중…'));
+const intro = document.getElementById('intro');      // index.html 에 적어 둔 소개 (불러오는 동안만)
+const main = h('main', { class: 'views', id: 'main' });
 const nav = BottomNav();
 const toast = createToast();
 app.append(main, nav);
@@ -36,6 +36,7 @@ async function start() {
     [maps] = await Promise.all([loadMaps(), boot()]);
   } catch (err) {
     console.error(err);
+    intro?.remove();
     main.replaceChildren(h('div', { class: 'boot-msg', role: 'alert' },
       h('p', {}, '지도 데이터를 불러오지 못했어요. 이 앱은 로컬 서버(예: npx serve)나 배포 주소에서 열어야 해요.'),
       h('button', { type: 'button', class: 'btn btn--secondary', onClick: () => location.reload() }, '다시 시도')));
@@ -55,30 +56,33 @@ async function start() {
     map: mapView,
     timeline: TimelineView({ maps, onOpen: (scope, id, name, opts) => { go('map'); mapView.showRegion(scope, id, name, opts); } }),
     flights: FlightsView({ maps, toast, flightSheet, journeySheet }),
-    analytics: AnalyticsView({ maps }),
+    analytics: AnalyticsView({ maps, toast }),
     achievements: AchievementsView({ maps }),     // 기록 탭 안에서 연표와 나란히 (탭 바는 기록 하나)
     notebook: NotebookView({ maps, toast }),     // 수첩 탭: 사진으로 찾기 · 환율 · 꿀팁
     settings: SettingsView({ toast, maps }),     // 수첩의 톱니바퀴 (탭 바에는 수첩으로 표시)
     privacy: PrivacyView(),                      // 로그인 화면 · 설정에서 들어가는 개인정보 처리방침
   };
+  intro?.remove();
   main.replaceChildren(...Object.values(views).map((v) => v.el));
   document.body.append(regionSheet.el, flightSheet.el, journeySheet.el);
 
-  // 로그인 관문: 로그인 안 한 채 기록을 남기려 하면 여기로
+  // 로그인 시트: 예시 지도를 먼저 보여 주고, 로그인 안 한 채 기록을 남기려 하면 로그인 칸을 연다
   const gate = createAuthGate({ toast });
   document.body.append(gate.el);
   setLoginPrompt((reason) => gate.open(reason));
 
   let shown = null;                      // 지금 보이는 화면
+  let gateWas = null;                    // 처리방침을 읽는 동안 접어 둔 로그인 시트
   function route() {
     const extra = ['#achievements', '#settings', '#privacy'];
     const id = TABS.some((t) => `#${t.id}` === location.hash) || extra.includes(location.hash) ? location.hash.slice(1) : 'map';
-    const from = gate.el.hidden ? shown : 'gate';
+    const from = gate.mode ? 'gate' : shown;
     Object.entries(views).forEach(([k, v]) => { v.el.hidden = k !== id; });
     app.dataset.view = id;
-    // 처리방침은 로그인하지 않아도 읽을 수 있다: 관문을 잠시 닫고, 나가면 다시 묻는다
-    if (id === 'privacy' && shown !== 'privacy') { views.privacy.setBack(from); gate.close(); }
-    if (id !== 'privacy' && shown === 'privacy') gate.openIfNeeded();
+    // 처리방침은 로그인하지 않아도 읽을 수 있다: 로그인 시트를 잠시 접고, 나가면 그대로 다시 편다
+    if (id === 'privacy' && shown !== 'privacy') { views.privacy.setBack(from); gateWas = gate.suspend(); }
+    else if (id !== 'privacy' && shown === 'privacy') { gate.resume(gateWas); gateWas = null; gate.openIfNeeded(); }
+    else if (shown && id !== shown && gate.mode === 'peek') gate.browse();      // 다른 탭으로 = 둘러보기
     shown = id;
     nav.setActive({ achievements: 'timeline', settings: 'notebook', privacy: 'notebook' }[id] || id);
     views[id].onShow?.();

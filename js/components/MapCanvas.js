@@ -181,7 +181,8 @@ export function createMapCanvas({ scope, maps, onSelect, loadPhoto }) {
     }
   }
 
-  function select(id, { focus = true } = {}) {
+  /** area: 시트 · 패널에 가리지 않는 자리 (화면 좌표). 고른 지역을 그 한가운데로 옮긴다 */
+  function select(id, { focus = true, area = null } = {}) {
     if (selectedId) paths.get(selectedId)?.classList.remove('is-selected');
     selectedId = id;
     const p = id && paths.get(id);
@@ -191,7 +192,7 @@ export function createMapCanvas({ scope, maps, onSelect, loadPhoto }) {
     selRing.setAttribute('d', p.getAttribute('d'));   // 굵은 경계선 위에 선택 테두리를 한 번 더 (가리지 않게)
     if (focus) {
       const box = maps.bbox(scope, id);
-      if (box) pz.focusBox(box, { visibleFraction: 0.42, pad: scope === 'world' ? 1.2 : 0.6 });
+      if (box) pz.focusBox(box, { area, pad: scope === 'world' ? 1.2 : 0.6 });
     }
   }
 

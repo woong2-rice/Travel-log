@@ -33,7 +33,7 @@ export const TABS = [
   { id: 'map', label: '지도', icon: 'map' },
   { id: 'timeline', label: '기록', icon: 'timeline' },     // 기록 탭: 연표(#timeline) · 업적(#achievements)
   { id: 'flights', label: '비행', icon: 'plane' },
-  { id: 'analytics', label: '분석', icon: 'chart' },
+  { id: 'analytics', label: '결산', icon: 'chart' },
   { id: 'notebook', label: '수첩', icon: 'book' },        // 수첩: 환율 · 여행 꿀팁 · 사진으로 찾기. 설정(#settings)은 수첩의 톱니바퀴로
 ];
 

@@ -1,17 +1,20 @@
-// 분석 · 결산 화면. 질문: "내 여행 인생은 지금 어디까지 왔나?"
+// 결산 화면 (주소는 예전 그대로 #analytics). 질문: "내 여행 인생은 지금 어디까지 왔나?"
 // 맨 위 한 줄 = 올해의 발견, 그 아래 핵심 숫자 4개(한 컨테이너를 1px 선으로 나눔), 그 아래 질문별 카드.
 import { h } from '../lib/dom.js';
 import { ColumnChart, ShareBar, BarList, ProgressRows } from '../charts/charts.js';
 import { RegionGlyph } from '../components/controls.js';
+import { RecapShare } from '../components/RecapShare.js';
 import { tripLabel } from '../data/regions.js';
 import { store, computeStats } from '../data/store.js';
 import { wonParts, fmtInt, pct, fmtDate, COST_KEYS, COST_LABEL, fmtRange } from '../lib/format.js';
 
-export function AnalyticsView({ maps }) {
+export function AnalyticsView({ maps, toast }) {
+  const recap = RecapShare({ maps, toast });         // 한 번만 만들어 고른 카드 종류가 남게 한다
+  const toRecap = h('button', { type: 'button', class: 'btn btn--secondary an-share', hidden: true, onClick: () => { recap.el.scrollIntoView({ block: 'center' }); recap.el.focus({ preventScroll: true }); } }, '공유 카드 만들기');
   const finding = h('p', { class: 'view__sub' });
   const body = h('div', { class: 'an' });
   const el = h('section', { class: 'view view--analytics', id: 'view-analytics', 'aria-labelledby': 'an-h', hidden: true },
-    h('header', { class: 'view__head' }, h('h1', { class: 'view__title', id: 'an-h' }, '분석'), finding),
+    h('header', { class: 'view__head' }, h('h1', { class: 'view__title', id: 'an-h' }, '결산'), finding, toRecap),
     body);
 
   const kpi = (label, value, unit, caption) => h('div', { class: 'kpi' },
@@ -38,6 +41,7 @@ export function AnalyticsView({ maps }) {
   function render(state) {
     const s = computeStats(state.entries, maps, state.home);
     finding.textContent = findingText(s);
+    toRecap.hidden = !s.tripCount;
 
     if (!s.tripCount) {
       body.replaceChildren(h('div', { class: 'empty' }, h('a', { class: 'btn btn--secondary', href: '#map' }, '지도로 가기')));
@@ -122,7 +126,8 @@ export function AnalyticsView({ maps }) {
       : null;
 
     body.replaceChildren(kpis,
-      h('div', { class: 'an-grid' }, years, costs, people, places, next, compare, provinces));
+      h('div', { class: 'an-grid' }, years, costs, people, places, next, compare, provinces), recap.el);
+    recap.refresh();
   }
 
   store.subscribe(render);

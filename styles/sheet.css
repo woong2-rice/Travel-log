@@ -112,9 +112,19 @@
 }
 .form__actions .btn--primary { min-width: 120px; }
 
-@media (min-width: 900px) {
-  .sheet { left: auto; right: 24px; margin: 0; width: 440px; }
+/* 태블릿 세로 · 펼친 폴더블 세로: 지도는 위, 넓은 시트는 아래 */
+@media (min-width: 700px) {
+  .sheet { max-width: 720px; }
 }
+/* 가로로 넓은 화면: 오른쪽 옆 패널 (js/lib/layout.js 가 html.is-side 를 붙인다) */
+html.is-side .sheet {
+  left: auto; top: 0; width: var(--panel-w); max-width: none; height: auto; margin: 0;
+  padding-top: calc(env(safe-area-inset-top) + 16px); padding-right: env(safe-area-inset-right);
+  border-radius: var(--r-sheet) 0 0 var(--r-sheet);
+  box-shadow: -8px 0 28px rgb(34 36 31 / 0.10);
+}
+html.is-side .sheet__handle { display: none; }
+html.is-side .sheet__body { padding-bottom: calc(env(safe-area-inset-bottom) + 24px); }
 
 /* ---- 여행의 지역 목록: 순서 번호 · 이름 · 간 날(선택) · ▲▼✕ (지도 '지역 찾기'와 같은 검색으로 더한다) ---- */
 .form__regions { display: grid; gap: 6px; }
