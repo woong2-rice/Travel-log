@@ -1,7 +1,9 @@
 // Tripsy 식 바텀 시트. 지도를 덮지 않고 아래에서 올라온다.
 //   두 높이: 'half'(지도가 위에 보임) ↔ 'full'. 손잡이를 끌어 바꾸고, 아래로 끌면 닫힌다.
+//   가로로 넓은 화면에서는 오른쪽 옆 패널로 연다 (lib/layout.js). 화면을 돌리거나 접고 펴도 같은 요소라 입력하던 내용이 남는다.
 //   Esc 로 닫고, 닫으면 열기 전 포커스로 돌아간다.
 import { h } from '../lib/dom.js';
+import { isSide } from '../lib/layout.js';
 
 export function createBottomSheet({ label, onClose } = {}) {
   const handle = h('button', { type: 'button', class: 'sheet__handle', 'aria-label': '시트 높이 바꾸기' },
@@ -12,6 +14,7 @@ export function createBottomSheet({ label, onClose } = {}) {
 
   let snap = 'closed';
   let returnFocus = null;
+  let side = isSide();
 
   // 'half' 높이에서 시트가 내려가 있는 거리(px)
   const offsetFor = (name) => {
@@ -24,6 +27,11 @@ export function createBottomSheet({ label, onClose } = {}) {
   function setSnap(name) {
     snap = name;
     el.dataset.snap = name;
+    if (side) {
+      el.style.transform = name === 'closed' ? 'translateX(110%)' : 'none';
+      body.style.paddingBottom = '';
+      return;
+    }
     const offset = offsetFor(name);
     el.style.transform = `translateY(${offset}px)`;
     // 반쯤 열린 상태에서도 스크롤로 마지막 내용까지 닿도록, 화면 밖으로 내려간 만큼 여백을 준다
@@ -31,6 +39,9 @@ export function createBottomSheet({ label, onClose } = {}) {
   }
 
   function open(initial = 'half') {
+    side = isSide();
+    document.body.classList.add('has-panel');          // 옆 패널이면 지도 · 탭 바가 남은 자리로 좁혀진다
+    document.dispatchEvent(new Event('sheet-open'));
     if (el.hidden) {
       returnFocus = document.activeElement;
       el.hidden = false;
@@ -45,6 +56,7 @@ export function createBottomSheet({ label, onClose } = {}) {
   function close() {
     if (el.hidden) return;
     setSnap('closed');
+    document.body.classList.toggle('has-panel', !!document.querySelector('.sheet:not([hidden]):not([data-snap="closed"])'));
     const done = () => { el.hidden = true; el.removeEventListener('transitionend', done); };
     el.addEventListener('transitionend', done);
     setTimeout(done, 400);
@@ -85,7 +97,17 @@ export function createBottomSheet({ label, onClose } = {}) {
   });
 
   el.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') close(); });
-  window.addEventListener('resize', () => { if (!el.hidden) setSnap(snap); });
+  // 화면을 돌리거나 접고 폈을 때: 높이(반 · 전체)는 그대로 두고 자리만 바꾼다
+  window.addEventListener('resize', () => {
+    const next = isSide();
+    if (el.hidden) { side = next; return; }
+    if (next !== side) {
+      side = next;
+      el.style.transition = 'none';
+      requestAnimationFrame(() => requestAnimationFrame(() => { el.style.transition = ''; }));
+    }
+    setSnap(snap);
+  });
 
   return {
     el, body, open, close, setSnap,

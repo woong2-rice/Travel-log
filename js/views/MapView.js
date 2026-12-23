@@ -1,6 +1,7 @@
 // 메인 지도 화면 (라이트). 위: 국내/해외 토글 하나. 아래: 확대 버튼(왼쪽) · 진행률 칩(오른쪽).
 // 그 외 문구는 두지 않는다 — 지도가 화면의 전부다.
 import { h, icon } from '../lib/dom.js';
+import { isSide } from '../lib/layout.js';
 import { createMapCanvas } from '../components/MapCanvas.js';
 import { SegmentedToggle, ProgressChip, CloseButton } from '../components/controls.js';
 import { store, regionCounts, progress, ensureLoggedIn } from '../data/store.js';
@@ -106,7 +107,7 @@ export function MapView({ maps, regionSheet }) {
       popTitle,
       h('button', { type: 'button', class: 'btn btn--secondary photo-pop__open', onClick: () => {
         const t = popTarget; closePop({ keepSelection: true });
-        if (t) { canvasFor(t.scope).select(t.id); regionSheet.openRegion(t.scope, t.id, t.name); }
+        if (t) openAt(t.scope, t.id, t.name);
       } }, '기록 보기'),
       CloseButton('사진 닫기', () => closePop())));
   pop.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') closePop(); });
@@ -186,13 +187,39 @@ export function MapView({ maps, regionSheet }) {
             showPop(s2, id, name, info.photoUrl, s2 === 'domestic' ? info.key.slice(3) : null);
             return;
           }
-          canvases[s2].select(id); regionSheet.openRegion(s2, id, name);
+          openAt(s2, id, name);
         },
       });
       stage.append(canvases[sc].el);
     }
     return canvases[sc];
   }
+
+  /** 시트(아래) · 패널(옆) · 위아래 버튼에 가리지 않는 지도 자리 */
+  function freeArea() {
+    const r = stage.getBoundingClientRect();
+    const top = r.top + 64;
+    return isSide()
+      ? { left: r.left + 24, right: r.right - 24, top, bottom: r.bottom - 88 }
+      : { left: r.left + 16, right: r.right - 16, top, bottom: Math.max(top + 80, window.innerHeight * 0.5 - 12) };
+  }
+  /** 시트를 먼저 열어야(옆 패널이면 지도 칸이 좁아진다) 남은 자리에 맞춰 옮길 수 있다 */
+  function openAt(sc, id, name, opts) {
+    regionSheet.openRegion(sc, id, name, opts);
+    canvasFor(sc).select(id, { area: freeArea() });
+  }
+  // 화면을 돌리거나 접고 폈을 때 보던 지역을 다시 가운데로. 글자판이 올라와 높이만 바뀐 때는 그대로 둔다.
+  let lastWidth = window.innerWidth;
+  let resizeTimer;
+  window.addEventListener('resize', () => {
+    if (window.innerWidth === lastWidth) return;
+    lastWidth = window.innerWidth;
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => {
+      const cur = regionSheet.current;
+      if (cur && !el.hidden) canvasFor(cur.scope).select(cur.regionId, { area: freeArea() });
+    }, 120);
+  });
 
   function setScope(next, { keepSheet = false } = {}) {
     if (regionSheet.current && !keepSheet) regionSheet.close();
@@ -227,8 +254,8 @@ export function MapView({ maps, regionSheet }) {
   /** 연표 등 다른 화면에서 지역 시트를 열 때 */
   function showRegion(sc, id, name, opts) {
     if (sc !== scope) setScope(sc);
-    canvasFor(sc).select(id);
-    regionSheet.openRegion(sc, id, name, opts);
+    canvasFor(sc);
+    openAt(sc, id, name, opts);
   }
 
   setScope(scope);
@@ -237,7 +264,7 @@ export function MapView({ maps, regionSheet }) {
   function selectRegion(sc, id) {
     if (sc !== scope) setScope(sc, { keepSheet: true });
     Object.values(canvases).forEach((c) => c.select(null, { focus: false }));
-    canvasFor(sc).select(id);
+    canvasFor(sc).select(id, { area: freeArea() });
   }
 
   return { el, showRegion, selectRegion, clearSelection: () => Object.values(canvases).forEach((c) => c.select(null)) };

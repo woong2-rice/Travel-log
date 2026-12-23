@@ -10,17 +10,28 @@ export function createPanZoom(svg, { minScale = 1, maxScale = 16, onTap, onChang
 
   const apply = () => { svg.setAttribute('viewBox', `${vb.x} ${vb.y} ${vb.w} ${vb.h}`); onChange?.(); };
 
+  // 지도가 실제로 그려지는 칸: svg 에는 위아래 여백(padding, 버튼 · 탭 바 자리)이 있어서 그만큼 빼야 한다.
+  // (예전에는 여백째로 계산해 핀치 · 휠로 확대하면 손가락 밑의 지역이 100px 넘게 밀렸다)
+  function frame() {
+    const r = svg.getBoundingClientRect();
+    const cs = getComputedStyle(svg);
+    const pad = (side) => parseFloat(cs[`padding${side}`]) || 0;
+    return {
+      left: r.left + pad('Left'), top: r.top + pad('Top'),
+      width: Math.max(1, r.width - pad('Left') - pad('Right')), height: Math.max(1, r.height - pad('Top') - pad('Bottom')),
+    };
+  }
   // preserveAspectRatio="xMidYMid meet" 을 고려해 화면 좌표 → SVG 좌표
   function toSvg(clientX, clientY) {
-    const r = svg.getBoundingClientRect();
-    const scale = Math.min(r.width / vb.w, r.height / vb.h);
-    const offX = (r.width - vb.w * scale) / 2;
-    const offY = (r.height - vb.h * scale) / 2;
-    return { x: vb.x + (clientX - r.left - offX) / scale, y: vb.y + (clientY - r.top - offY) / scale };
+    const f = frame();
+    const scale = Math.min(f.width / vb.w, f.height / vb.h);
+    const offX = (f.width - vb.w * scale) / 2;
+    const offY = (f.height - vb.h * scale) / 2;
+    return { x: vb.x + (clientX - f.left - offX) / scale, y: vb.y + (clientY - f.top - offY) / scale };
   }
   const pxPerUnit = () => {
-    const r = svg.getBoundingClientRect();
-    return Math.min(r.width / vb.w, r.height / vb.h);
+    const f = frame();
+    return Math.min(f.width / vb.w, f.height / vb.h);
   };
 
   // 이동 한계: 지도가 화면 밖으로 완전히 빠져나가지 않게
@@ -49,19 +60,21 @@ export function createPanZoom(svg, { minScale = 1, maxScale = 16, onTap, onChang
 
   function reset() { vb = { ...home }; apply(); }
 
-  /** 영역(bbox)을 화면 위쪽 visibleFraction 안에 보이도록 맞춘다 (바텀 시트가 아래를 가릴 때). */
-  function focusBox(box, { visibleFraction = 0.5, pad = 0.35 } = {}) {
-    const r = svg.getBoundingClientRect();
-    const aspect = r.width / r.height;
-    let w = Math.max(box.w * (1 + pad * 2), home.w / maxScale);
-    let hgt = w / aspect;
-    const needH = (box.h * (1 + pad * 2)) / visibleFraction;
-    if (hgt < needH) { hgt = needH; w = hgt * aspect; }
-    w = Math.min(w, home.w);
-    hgt = w / aspect;
-    const cx = box.x + box.w / 2;
-    const cy = box.y + box.h / 2;
-    vb = { w, h: hgt, x: cx - w / 2, y: cy - hgt * (visibleFraction / 2) };
+  /**
+   * 영역(bbox)을 화면의 빈 자리 한가운데에 맞춘다.
+   * area: 시트 · 패널 · 버튼에 가리지 않는 자리 { left, top, right, bottom } (화면 좌표). 없으면 지도 칸 전체.
+   */
+  function focusBox(box, { area = null, pad = 0.35 } = {}) {
+    const f = frame();
+    const a = area || { left: f.left, top: f.top, right: f.left + f.width, bottom: f.top + f.height };
+    const fit = Math.min((a.right - a.left) / (box.w * (1 + pad * 2)), (a.bottom - a.top) / (box.h * (1 + pad * 2)));
+    const w = Math.min(home.w, Math.max(home.w / maxScale, f.width / Math.max(fit, 1e-6)));
+    const k = f.width / w;                                   // 화면 px / 지도 단위
+    vb = {
+      w, h: f.height / k,
+      x: box.x + box.w / 2 - ((a.left + a.right) / 2 - f.left) / k,
+      y: box.y + box.h / 2 - ((a.top + a.bottom) / 2 - f.top) / k,
+    };
     apply();
   }
 
@@ -106,6 +119,13 @@ export function createPanZoom(svg, { minScale = 1, maxScale = 16, onTap, onChang
       const dist = Math.hypot(a.x - b.x, a.y - b.y);
       const target = gesture.w * (gesture.dist / dist);
       zoomAt(gesture.center, target / vb.w);
+      // 처음 잡은 곳이 계속 두 손가락 가운데에 오도록 함께 옮긴다 (다 축소된 처음 모습은 그대로 둔다)
+      if (vb.w < home.w / minScale - 1e-6) {
+        const now = toSvg((a.x + b.x) / 2, (a.y + b.y) / 2);
+        vb.x += gesture.center.x - now.x;
+        vb.y += gesture.center.y - now.y;
+        clampPan(); apply();
+      }
     }
   });
 
