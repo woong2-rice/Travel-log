@@ -164,8 +164,10 @@ export function createMapCanvas({ scope, maps, onSelect, loadPhoto }) {
   });
 
   let selectedId = null;
+  // 선택 테두리 = 밝은 띠(halo) 위에 진한 선. 진하게 칠한 곳 · 사진 위에서도 경계가 묻히지 않게
+  const selHalo = s('path', { class: 'region-sel-halo', 'aria-hidden': 'true' });
   const selRing = s('path', { class: 'region-sel', 'aria-hidden': 'true' });
-  svg.append(selRing);
+  svg.append(selHalo, selRing);
 
   function paint(counts) {
     for (const [id, p] of paths) {
@@ -186,10 +188,11 @@ export function createMapCanvas({ scope, maps, onSelect, loadPhoto }) {
     if (selectedId) paths.get(selectedId)?.classList.remove('is-selected');
     selectedId = id;
     const p = id && paths.get(id);
-    if (!p) { selRing.removeAttribute('d'); return; }
+    if (!p) { selHalo.removeAttribute('d'); selRing.removeAttribute('d'); return; }
     p.classList.add('is-selected');
     layer.append(p);                  // 맨 위로 올려 테두리가 이웃에 묻히지 않게
-    selRing.setAttribute('d', p.getAttribute('d'));   // 굵은 경계선 위에 선택 테두리를 한 번 더 (가리지 않게)
+    selHalo.setAttribute('d', p.getAttribute('d'));   // 굵은 경계선 위에 선택 테두리를 한 번 더 (가리지 않게)
+    selRing.setAttribute('d', p.getAttribute('d'));
     if (focus) {
       const box = maps.bbox(scope, id);
       if (box) pz.focusBox(box, { area, pad: scope === 'world' ? 1.2 : 0.6 });
