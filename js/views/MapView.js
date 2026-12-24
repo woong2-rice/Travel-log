@@ -11,6 +11,7 @@ import { setPrivateSrc, clearPrivateSrc } from '../components/PrivateImage.js';
 import { searchRegions } from '../data/regionSearch.js';
 import { regionsOf } from '../data/regions.js';
 import { readHome, isKR, scopeLabels } from '../data/home.js';
+import { photoCoverage, photoHint } from '../data/photoCoverage.js';
 
 const SCOPE_KEY = 'travel-log-v2-scope';
 // 처음 열 지도: 고른 적이 없으면 한국 거주는 국내(시·군·구), 그 밖은 세계 지도
@@ -63,7 +64,7 @@ function photoMap(scope, entries, maps, covers) {
   return out;
 }
 
-export function MapView({ maps, regionSheet }) {
+export function MapView({ maps, regionSheet, toast }) {
   let scope = readDefaultScope();
   let mapMode = readMapMode();
   const canvases = {};
@@ -78,8 +79,22 @@ export function MapView({ maps, regionSheet }) {
   const modeToggle = SegmentedToggle({
     label: '지도 표시 방식', value: mapMode, className: 'map-mode',
     options: [{ value: 'color', label: 'Basic' }, { value: 'photo', label: 'Photo' }],
-    onChange: (v) => { mapMode = v; writeMapMode(v); closePop(); render(store.get()); },
+    onChange: (v) => {
+      mapMode = v; writeMapMode(v); closePop(); render(store.get());
+      if (v === 'photo') toast?.show(photoHint(lastCoverage, scope));   // 사진 있는 곳이 몇 곳인지 한 줄로
+    },
   });
+  // Photo 단추 옆 작은 숫자: 지금 범위에서 사진이 있는 곳 수 (0이면 숨김)
+  const photoBadge = h('span', { class: 'map-mode__badge num', 'aria-hidden': 'true', hidden: true });
+  modeToggle.querySelectorAll('.segmented__opt')[1]?.append(photoBadge);
+  let lastCoverage = { visited: 0, withPhoto: 0 };
+  function updatePhotoBadge(photos) {
+    lastCoverage = photoCoverage(photos);
+    photoBadge.textContent = lastCoverage.withPhoto;
+    photoBadge.hidden = !lastCoverage.withPhoto;
+    modeToggle.querySelectorAll('.segmented__opt')[1]?.setAttribute('aria-label',
+      lastCoverage.withPhoto ? `Photo, 사진 있는 곳 ${lastCoverage.withPhoto}곳` : 'Photo');
+  }
 
   // ---- 대표 사진 (region_covers): 사진 모드를 처음 켤 때 사용자마다 한 번 받는다 ----
   let covers = new Map();
@@ -246,8 +261,11 @@ export function MapView({ maps, regionSheet }) {
     const counts = regionCounts(state.entries, scope);
     const canvas = canvasFor(scope);
     canvas.paint(counts);
-    if (mapMode === 'photo') { ensureCovers(state); canvas.setPhotos(photoMap(scope, state.entries, maps, covers)); }
-    else canvas.setPhotos(null);
+    // 숫자 배지는 Basic 에서도 보이게, 사진 목록은 늘 계산한다 (기록에 든 사진 주소만 보고, 사진을 받지는 않음)
+    if (mapMode === 'photo') ensureCovers(state);
+    const photos = photoMap(scope, state.entries, maps, covers);
+    updatePhotoBadge(photos);
+    canvas.setPhotos(mapMode === 'photo' ? photos : null);
     chip.update(progress(state.entries, scope, maps), scope);
   }
 

@@ -92,6 +92,13 @@ html.is-side body.has-panel .view--map { right: var(--panel-w); }
   padding: 3px; background: var(--raised);
 }
 .map-mode .segmented__opt { min-width: 0; height: 32px; padding: 0 12px; font-size: 13px; }
+/* Photo 옆 숫자: 사진이 있는 곳 수 */
+.map-mode__badge {
+  display: inline-block; min-width: 18px; height: 18px; margin-left: 6px; padding: 0 5px;
+  border-radius: 9px; background: var(--accent, currentColor); color: var(--on-accent, #fff);
+  font-size: 11px; line-height: 18px; text-align: center; vertical-align: 1px;
+}
+.map-mode__badge[hidden] { display: none; }
 .view--map .sample-pill { top: calc(env(safe-area-inset-top) + 62px); }
 @container (max-width: 460px) {
   .map-mode { top: calc(env(safe-area-inset-top) + 62px); }

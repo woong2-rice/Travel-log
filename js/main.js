@@ -49,7 +49,7 @@ async function start() {
     onClose: () => mapView?.clearSelection(),
     onMoved: (scope, id) => mapView?.selectRegion(scope, id),     // 기록을 다른 지역으로 옮기면 지도도 그 지역으로
   });
-  mapView = MapView({ maps, regionSheet });
+  mapView = MapView({ maps, regionSheet, toast });
   const flightSheet = createFlightSheet({ maps, toast });
   const journeySheet = createJourneySheet({ toast });
   const views = {
