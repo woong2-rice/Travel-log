@@ -48,7 +48,9 @@ html.is-side body.has-panel .view--map { right: var(--panel-w); }
 }
 .region:focus-visible { stroke: var(--ink); stroke-width: 2px; }
 .region.is-selected { stroke: var(--map-focus); stroke-width: 1.75px; }
-.region-sel { fill: none; stroke: var(--map-focus); stroke-width: 1.75px; stroke-linejoin: round; vector-effect: non-scaling-stroke; pointer-events: none; }
+.region-sel { fill: none; stroke: var(--map-focus); stroke-width: 2.25px; stroke-linejoin: round; vector-effect: non-scaling-stroke; pointer-events: none; }
+/* 선택 테두리 밑의 밝은 띠: 진한 색으로 칠한 곳 · 사진 · 이웃의 굵은 경계선 위에서도 고른 곳이 또렷하게 */
+.region-sel-halo { fill: none; stroke: var(--paper); stroke-width: 5.5px; stroke-linejoin: round; stroke-opacity: 0.92; vector-effect: non-scaling-stroke; pointer-events: none; }
 
 /* 시·도 경계 · 국경: 굵은 흰 선 — 그 안의 시·군·구(주·현)와 한눈에 구분된다 */
 .outline { fill: none; stroke: var(--border-line); stroke-width: var(--line-thick); stroke-linejoin: round; vector-effect: non-scaling-stroke; pointer-events: none; }
