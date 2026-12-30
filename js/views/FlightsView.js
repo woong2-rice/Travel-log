@@ -7,6 +7,7 @@
 // 색: 강조 숫자는 --ink, 막대는 칠하기 테마 색(--accent). 새 색은 만들지 않는다.
 import { h, s, icon } from '../lib/dom.js';
 import { createMapCanvas } from '../components/MapCanvas.js';
+import { EmptyArt } from '../components/EmptyArt.js';
 import { SegmentedToggle } from '../components/controls.js';
 import { store, flightGroups, flightDuration, flightStats, ensureLoggedIn } from '../data/store.js';
 import { loadFlightData, flightData, flagEmoji, countryKo, routeSummary, routeArcs, arcPath, EARTH_ROUND } from '../data/flightData.js';
@@ -196,7 +197,7 @@ export function FlightsView({ maps, toast, flightSheet, journeySheet }) {
   function renderRoutes(state) {
     if (pane !== 'routes') return;                    // 보이지 않을 때는 지도를 만들지 않는다
     const data = flightData();
-    if (!state.flights.length) { routeMap = null; routesPane.replaceChildren(h('p', { class: 'empty' }, '비행을 남기면 다닌 길이 지도에 그려져요.')); return; }
+    if (!state.flights.length) { routeMap = null; routesPane.replaceChildren(h('div', { class: 'empty' }, EmptyArt('map'), h('p', {}, '비행을 남기면 다닌 길이 지도에 그려져요.'))); return; }
     if (!data) { if (!routeMap) routesPane.replaceChildren(h('p', { class: 'empty-line', role: 'status' }, '공항 목록을 불러오는 중…')); return; }
     const { canvas, layer, caption, legs } = ensureRouteMap();
     const { routes, airports } = routeSummary(state.flights, data);
@@ -378,6 +379,7 @@ export function FlightsView({ maps, toast, flightSheet, journeySheet }) {
     if (!groups.length) {
       summary.textContent = '탄 비행기를 남기면 거리와 시간이 쌓여요.';
       list.replaceChildren(h('div', { class: 'empty' },
+        EmptyArt('records'),
         h('p', {}, '아직 남긴 비행이 없어요. 출발 · 도착 공항만 고르면 거리와 시간은 알아서 계산돼요.'),
         h('button', { type: 'button', class: 'btn btn--secondary', onClick: add }, '첫 비행 남기기')));
       return;

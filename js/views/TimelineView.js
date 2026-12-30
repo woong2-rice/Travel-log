@@ -2,6 +2,7 @@
 // 카드 = 정사각 썸네일(사진, 없으면 그 지역의 모양) + 지역명 + 기간. 누르면 지도에서 그 기록을 연다.
 import { h, icon } from '../lib/dom.js';
 import { RegionGlyph, RecordsSwitch } from '../components/controls.js';
+import { EmptyArt } from '../components/EmptyArt.js';
 import { PrivateThumb } from '../components/PrivateImage.js';
 import { tripLabel, tripPhoto, matchingRegionNames } from '../data/regions.js';
 import { store, timelineGroups } from '../data/store.js';
@@ -83,6 +84,7 @@ export function TimelineView({ maps, onOpen }) {
       list.replaceChildren(query
         ? h('p', { class: 'empty' }, `‘${query.trim()}’와 맞는 기록이 없어요.`)
         : h('div', { class: 'empty' },
+          EmptyArt('records'),
           h('p', {}, '아직 남긴 여행이 없어요. 지도에서 다녀온 곳을 눌러 첫 기록을 남겨 보세요.'),
           h('a', { class: 'btn btn--secondary', href: '#map' }, '지도로 가기')));
       return;

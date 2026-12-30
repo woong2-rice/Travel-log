@@ -106,6 +106,7 @@ html.is-side body.has-panel .toast { left: calc((100% - var(--panel-w)) / 2); ma
 
 /* ---- 빈 상태 · 시작 ---- */
 .empty { display: grid; justify-items: start; gap: 16px; padding: 24px 0; color: var(--muted); max-width: 52ch; }
+.empty__art { width: auto; height: 132px; }
 .empty-line { color: var(--muted); padding: 8px 0; }
 .boot-msg { display: grid; justify-items: center; gap: 16px; padding: 38vh 24px 0; color: var(--muted); text-align: center; }
 

@@ -2,6 +2,7 @@
 // 맨 위 한 줄 = 올해의 발견, 그 아래 핵심 숫자 4개(한 컨테이너를 1px 선으로 나눔), 그 아래 질문별 카드.
 import { h } from '../lib/dom.js';
 import { ColumnChart, ShareBar, BarList, ProgressRows } from '../charts/charts.js';
+import { EmptyArt } from '../components/EmptyArt.js';
 import { RegionGlyph } from '../components/controls.js';
 import { RecapShare } from '../components/RecapShare.js';
 import { tripLabel } from '../data/regions.js';
@@ -44,7 +45,7 @@ export function AnalyticsView({ maps, toast }) {
     toRecap.hidden = !s.tripCount;
 
     if (!s.tripCount) {
-      body.replaceChildren(h('div', { class: 'empty' }, h('a', { class: 'btn btn--secondary', href: '#map' }, '지도로 가기')));
+      body.replaceChildren(h('div', { class: 'empty' }, EmptyArt('records'), h('a', { class: 'btn btn--secondary', href: '#map' }, '지도로 가기')));
       return;
     }
 
