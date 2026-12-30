@@ -1,4 +1,4 @@
-// 결산 공유 카드 고르기: 종류 4개 → 미리보기 → 저장 · 공유. 카드 그림은 lib/recapCard.js.
+// 결산 공유 카드 고르기: 종류 5개 → 미리보기 → 저장 · 공유. 카드 그림은 lib/recapCard.js.
 import { h, icon } from '../lib/dom.js';
 import { store } from '../data/store.js';
 import { RECAP_CARDS, renderRecapCard } from '../lib/recapCard.js';
@@ -24,7 +24,7 @@ export function RecapShare({ maps, toast }) {
     h('div', { class: 'recap__side' },
       h('h2', { class: 'panel__title', id: 'p-recap' }, '공유 카드'),
       h('div', { class: 'recap__opts', role: 'group', 'aria-label': '카드 종류' }, tabs),
-      h('p', { class: 'recap__note' }, '카드에는 지도, 숫자, 지역 이름만 들어가요. 사진, 비용, 동행, 메모는 넣지 않아요.'),
+      h('p', { class: 'recap__note' }, '카드에는 지도, 숫자, 지역과 도시 이름, 도장만 들어가요. 사진, 비용, 동행, 메모는 넣지 않아요.'),
       saveBtn));
 
   /** 화면에 보일 때만, 기록이나 종류가 바뀌었을 때만 다시 그린다 */
