@@ -1,7 +1,9 @@
-// 결산 공유 카드 4종 (1080×1350 PNG): 국내 지도 · 세계 지도 · 올해 결산 · 전체 결산.
+// 결산 공유 카드 5종 (1080×1350 PNG): 국내 지도 · 세계 지도 · 올해 결산 · 전체 결산 · 여행 영수증.
 // 이 기기의 캔버스에서 기록의 숫자와 지도만으로 그린다. 사진 · 비용 · 동행 이름 · 메모 · 이메일은 넣지 않는다
 // (사진은 본인만 볼 수 있는 저장 공간에 있고, 카드는 남에게 보내는 것이라 섞지 않는다).
 import { regionCounts, progress, computeStats } from '../data/store.js';
+import { receiptData } from '../data/receipt.js';
+import { stampSrc } from '../data/stamps.js';
 import { palette, drawRuns, fit } from './flightCard.js';
 import { fmtInt, fmtDate, todayIso, daysOf } from './format.js';
 
@@ -16,6 +18,7 @@ export const RECAP_CARDS = [
   { id: 'world', label: '세계 지도' },
   { id: 'year', label: '올해 결산' },
   { id: 'all', label: '전체 결산' },
+  { id: 'receipt', label: '여행 영수증' },
 ];
 
 /** 카드에 넣을 숫자 (그리기와 나눠 테스트한다) */
@@ -25,7 +28,7 @@ export function recapData(type, { entries, maps, home }) {
   const yearsWithTrips = visitedAll.map((e) => (e.startDate || '').slice(0, 4)).filter((y) => y && y <= thisYear).sort();
   // 올해 여행이 아직 없으면(1월 초 등) 가장 최근 해를 결산한다
   const year = yearsWithTrips.includes(thisYear) ? thisYear : yearsWithTrips[yearsWithTrips.length - 1] || thisYear;
-  const visited = type === 'year' ? visitedAll.filter((e) => (e.startDate || '').startsWith(year)) : visitedAll;
+  const visited = type === 'year' || type === 'receipt' ? visitedAll.filter((e) => (e.startDate || '').startsWith(year)) : visitedAll;
   const stats = computeStats(visited, maps, home);
   const scope = type === 'world' ? 'world' : 'domestic';
   const inScope = stats.topRegions.filter((r) => r.scope === scope);
@@ -158,6 +161,51 @@ const DRAW = {
   },
 };
 
+// ---------------------------------------------------------------- 여행 영수증 (뮤즈 시안 3안)
+const RECEIPT_RED = '#8f4434';          // 도장 그림의 붉은색
+const BARS = '4231342132124132213143122314213';   // 막대 · 틈 너비를 번갈아. 모양일 뿐 읽히는 값은 없다
+
+const loadImage = (src) => new Promise((resolve) => {
+  const img = new Image();
+  img.onload = () => resolve(img);
+  img.onerror = () => resolve(null);     // 오프라인이라 못 받은 도장은 이름만 적는다
+  img.src = src;
+});
+
+async function drawReceipt(ctx, c, d, { maps, home }) {
+  const { rows, stamps } = receiptData(d.visited, maps, home);
+  const shown = stamps.slice(0, 4);
+  const images = await Promise.all(shown.map((s) => loadImage(stampSrc(s))));
+  const rule = (y, color, width) => { ctx.strokeStyle = color; ctx.lineWidth = width; ctx.beginPath(); ctx.moveTo(PAD, y); ctx.lineTo(RIGHT, y); ctx.stroke(); };
+
+  text(ctx, '한 해 여행 영수증', W / 2, 150, `800 54px ${c.sans}`, c.ink, 'center');
+  text(ctx, `${d.year}년  ·  여행 ${fmtInt(d.stats.tripCount)}번`, W / 2, 202, `400 28px ${c.sans}`, c.muted, 'center');
+  rule(242, c.control, 3);
+
+  const step = shown.length ? 90 : 136;  // 도장이 없으면 줄 사이를 벌려 자리를 채운다
+  rows.forEach(([name, value], i) => {
+    const y = 242 + step * i;
+    text(ctx, name, PAD, y + step / 2 + 14, `400 34px ${c.sans}`, c.muted);
+    text(ctx, value, RIGHT, y + step / 2 + 14, `700 38px ${c.sans}`, c.ink, 'right', INNER - 300);
+    rule(y + step, c.border, 2);
+  });
+
+  const size = 180;
+  const gap = (INNER - size * 4) / 3;
+  const left = (W - size * shown.length - gap * (shown.length - 1)) / 2;
+  shown.forEach((s, i) => {
+    const x = left + (size + gap) * i;
+    if (images[i]) ctx.drawImage(images[i], x, 732, size, size);
+    text(ctx, s.name, x + size / 2, 948, `500 26px ${c.sans}`, c.muted, 'center');
+  });
+
+  text(ctx, '합계: 또 가고 싶은 마음', W / 2, 1040, `700 38px ${c.sans}`, RECEIPT_RED, 'center');
+  const unit = 5;
+  let x = (W - [...BARS].reduce((sum, n) => sum + Number(n), 0) * unit) / 2;
+  ctx.fillStyle = c.ink;
+  [...BARS].forEach((n, i) => { if (i % 2 === 0) ctx.fillRect(x, 1076, n * unit, 84); x += n * unit; });
+}
+
 function heading(d) {
   if (d.type === 'domestic') return '내가 칠한 대한민국';
   if (d.type === 'world') return '내가 칠한 세계';
@@ -179,8 +227,11 @@ export async function renderRecapCard(type, { maps, entries, home, sample = fals
   ctx.fillStyle = c.paper; ctx.fillRect(0, 0, W, H);
   ctx.beginPath(); ctx.roundRect(32, 32, W - 64, H - 64, 40); ctx.fillStyle = c.surface; ctx.fill();
 
-  text(ctx, heading(d), PAD, 162, `800 60px ${c.sans}`, c.ink, 'left', INNER);
-  DRAW[type](ctx, c, d, maps);
+  if (type === 'receipt') await drawReceipt(ctx, c, d, { maps, home });
+  else {
+    text(ctx, heading(d), PAD, 162, `800 60px ${c.sans}`, c.ink, 'left', INNER);
+    DRAW[type](ctx, c, d, maps);
+  }
   text(ctx, '여행 기록장', PAD, 1262, `700 28px ${c.sans}`, c.ink);
   text(ctx, sample ? '예시 기록으로 만든 카드' : fmtDate(todayIso()), RIGHT, 1262, `400 24px ${c.sans}`, c.muted, 'right');
 

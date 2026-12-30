@@ -125,6 +125,16 @@ async function load() {
     countryOf: (id) => { const r = index.world.get(id); return r ? countryOf(r) : null; },
     /** 위도·경도 → 세계지도(viewBox.world) 좌표 [x, y]. 비행 경로와 공항 위치에 쓴다. */
     projectWorld(lon, lat) { const [px, py] = miller(lon, lat); return [WIDTH / 2 + px * K, -py * K - worldTop]; },
+    /** 지역 가운데의 { lat, lon } (거리 어림용). 모르는 지역이면 null */
+    lonLat(scope, id) {
+      const r = index[scope]?.get(id);
+      if (!r) return null;
+      if (scope === 'world') return { lon: (r.cx - WIDTH / 2) / K / RAD, lat: ((Math.atan(Math.exp((-(r.cy + worldTop) / K) / 1.25)) - Math.PI / 4) / 0.4) / RAD };
+      const p = krMeta.projection;                    // 국내 지도는 메르카토르 (photoLocate.js 와 같은 값)
+      const k = p.width / (p.east - p.west);
+      const merc = Math.log(Math.tan(Math.PI / 4 + (p.north * RAD) / 2)) - ((r.cy - p.margin) / k) * RAD;
+      return { lon: p.west + (r.cx - p.margin) / k, lat: (2 * Math.atan(Math.exp(merc)) - Math.PI / 2) / RAD };
+    },
     /** 화면용 이름: { name, parent, full } — 국내는 '부산시 수영구', 해외는 '후쿠오카현' + '일본' */
     label(scope, id, fallback = '') {
       const r = index[scope]?.get(id);

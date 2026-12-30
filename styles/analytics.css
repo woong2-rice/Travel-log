@@ -119,6 +119,7 @@
 .recap__side { display: grid; gap: 14px; align-content: center; }
 .recap__opts { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
 .recap__opt { height: 44px; border-radius: 12px; background: var(--raised); color: var(--ink); font-size: 14px; }
+.recap__opt:last-child:nth-child(odd) { grid-column: 1 / -1; }
 .recap__opt[aria-pressed="true"] { background: var(--ink); color: var(--surface); font-weight: 600; }
 .recap__note { font-size: var(--fs-small); color: var(--muted); }
 .recap__save .icon { width: 18px; height: 18px; }
