@@ -16,6 +16,7 @@ import { readBarcodeFromFile } from '../lib/barcode.js';
 import { planBoardingPasses } from '../data/boardingPassImport.js';
 import { readPkpassFile } from '../lib/pkpass.js';
 import { flightDupKey } from '../data/flightCsv.js';
+import { listKeys } from '../lib/listKeys.js';
 
 const SEATS = [
   { value: 'economy', label: '이코노미' },
@@ -35,17 +36,19 @@ export function Picker({ id, label, placeholder, search, describe, freeText, onC
     class: 'input', id, type: 'text', placeholder, autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false',
     role: 'combobox', 'aria-expanded': 'false', 'aria-controls': `${id}-list`, 'aria-autocomplete': 'list',
   });
-  const list = h('ul', { class: 'fl-pick__results', id: `${id}-list`, role: 'listbox' });
+  const list = h('ul', { class: 'fl-pick__results', id: `${id}-list`, role: 'listbox', 'aria-label': `${label} 후보` });
+  const keys = listKeys(input, list);
   const el = h('div', { class: 'fl-pick' },
     h('label', { class: 'field', for: id }, h('span', { class: 'field__label' }, label), input), list);
 
   const show = (items) => {
     list.replaceChildren(...items.map((item) => {
       const d = describe(item);
-      return h('li', { role: 'option' }, h('button', { type: 'button', class: 'fl-pick__item', tabindex: '-1', onClick: () => set(item, true) },
+      return h('li', { role: 'none' }, h('button', { type: 'button', role: 'option', class: 'fl-pick__item', tabindex: '-1', onClick: () => set(item, true) },
         h('span', { class: 'fl-pick__code' }, d.code),
         h('span', { class: 'fl-pick__text' }, h('span', { class: 'fl-pick__title' }, d.title), d.sub ? h('span', { class: 'fl-pick__sub' }, d.sub) : null)));
     }));
+    keys.reset();
     input.setAttribute('aria-expanded', String(items.length > 0));
   };
   function set(item, notify = false) {
@@ -63,6 +66,7 @@ export function Picker({ id, label, placeholder, search, describe, freeText, onC
     show(search(input.value));
   });
   input.addEventListener('keydown', (ev) => {
+    if (keys.onKey(ev)) return;
     if (ev.key === 'Enter') {
       ev.preventDefault();                                             // 폼 제출 대신 첫 후보를 고른다
       const first = search(input.value)[0];

@@ -7,7 +7,7 @@ import { RegionGlyph } from '../components/controls.js';
 import { RecapShare } from '../components/RecapShare.js';
 import { tripLabel } from '../data/regions.js';
 import { store, computeStats } from '../data/store.js';
-import { wonParts, fmtInt, pct, fmtDate, COST_KEYS, COST_LABEL, fmtRange } from '../lib/format.js';
+import { wonParts, fmtInt, pct, fmtDate, COST_KEYS, COST_LABEL, fmtRange, yearSentence } from '../lib/format.js';
 
 export function AnalyticsView({ maps, toast }) {
   const recap = RecapShare({ maps, toast });         // 한 번만 만들어 고른 카드 종류가 남게 한다
@@ -32,9 +32,7 @@ export function AnalyticsView({ maps, toast }) {
     const thisY = s.yearList.find((y) => y.year === s.thisYear)?.count || 0;
     const lastY = s.yearList.find((y) => Number(y.year) === Number(s.thisYear) - 1)?.count;
     const next = s.planned[0];
-    let text = `올해 ${thisY}번 떠났어요`;
-    if (lastY !== undefined) text += thisY === lastY ? ', 작년과 같아요.' : `, 작년보다 ${Math.abs(thisY - lastY)}번 ${thisY > lastY ? '많아요' : '적어요'}.`;
-    else text += '.';
+    let text = yearSentence(thisY, lastY);
     if (next) text += ` 다음은 ${fmtDate(next.startDate)} ${tripLabel(next, maps.label).name}.`;
     return text;
   }
