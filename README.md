@@ -4,7 +4,7 @@
 시/군/구 · 세계 지도 위에 다녀온 곳을 칠하고, 연표와 결산으로 돌아보는 PWA.
 빌드 도구 없는 바닐라 JS(ES 모듈) + CSS. 데이터는 **Supabase**, 로그인은 **이메일 8자리 코드(OTP)**.
 
-화면: 지도(국내/해외) · 기록(연표·업적) · 비행 · 결산 · 수첩 — 하단 탭, 해시 라우팅(`#map` `#timeline` `#flights` `#analytics` `#notebook`). 설정(`#settings`)은 수첩의 톱니바퀴로 들어간다.
+화면: 지도(국내/해외) · 기록(연표·업적) · 비행 · 결산 · 수첩 — 하단 탭, 해시 라우팅(`#map` `#timeline` `#flights` `#analytics` `#notebook`). 설정(`#settings`)은 수첩의 톱니바퀴로 들어가고, 업적(`#achievements`)은 기록 탭 안에, 개인정보 처리방침(`#privacy`)은 설정과 로그인 시트에 있다.
 로그인 전이거나 서버에 닿지 않으면 `js/data/sample.js`의 예시 기록으로 열린다. 처음에는 예시 지도 위에 작은 로그인 안내만 뜨고, 기록을 남기려 할 때 로그인 칸이 열린다 (`components/AuthGate.js`).
 가로로 넓은 화면(태블릿 가로 · 폴더블 가로 · PC)은 지도 + 옆 패널, 그 밖은 지도 위 · 시트 아래 (`js/lib/layout.js` 한 곳에서 정한다).
 
@@ -29,8 +29,10 @@
 - **다른 이동수단** (`data/journeys.js`, `components/JourneySheet.js`): 기차 · 버스 · 자동차 · 배. 비행 화면의 '다른 이동' 탭에서 따로 보고 센다
   (비행 통계 · 업적에는 섞지 않는다). 역 · 터미널 · 항구는 자유 입력 + 전에 적은 장소 후보. 테이블은 `supabase/journeys.sql` 로 만든다.
 
-- **결산 공유 카드 4종** (`lib/recapCard.js`, `components/RecapShare.js`): 국내 지도 · 세계 지도 · 올해 결산 · 전체 결산을 이 기기에서 1080×1350 PNG 로 그린다.
+- **결산 공유 카드 5종** (`lib/recapCard.js`, `components/RecapShare.js`): 국내 지도 · 세계 지도 · 올해 결산 · 전체 결산 · 여행 영수증(`data/receipt.js`)을 이 기기에서 1080×1350 PNG 로 그린다.
   **사진 · 비용 · 동행 · 메모 · 이메일은 넣지 않는다** (사진은 비공개 저장 공간). 올해 여행이 아직 없으면 가장 최근 해로 만든다. 테스트: `node --test tests/recapCard.test.mjs`
+- **도장** (`data/stamps.js`, `components/Stamps.js`, 그림 `img/stamps/`): 다녀온 도시에 찍힌다. 저장하지 않고 기록에서 그때그때 계산한다. 기록이 없는 화면의 그림은 `components/EmptyArt.js` 와 `img/empty/`.
+- **기록할 때 질문 한 줄** (`data/regionPrompts.js`): 국내는 시·군·구 256곳, 해외는 도시 120곳(`docs/해외-도시-질문.md`). 원본 표는 `data/research/`, 앱이 읽는 파일은 `node scripts/build-region-prompts.mjs` 로 만든다.
 
 ## 구조
 ```
@@ -40,30 +42,41 @@
     tokens.css     색·글꼴·크기·간격 변수 (세이지 10단계 알파 포함) — 디자인 수정은 여기서
     base.css       리셋, 숫자 글꼴(.num), 버튼·입력·세그먼트 공용 컨트롤
     shell.css      하단 탭 바, 화면 머리, 태그, 접힘 섹션, 토스트, 지역 실루엣
-    map.css        지도 화면 / sheet.css 바텀 시트·기록 폼
-    timeline.css   연표 / analytics.css 결산 / settings.css 설정
+    map.css 지도 / sheet.css 바텀 시트·기록 폼 / timeline.css 연표 / achievements.css 업적
+    flights.css 비행·다른 이동 / analytics.css 결산 / notebook.css 수첩 / settings.css 설정·처리방침
   js/
-    main.js                 시작 + 해시 라우터(#map #timeline #analytics #settings)
-    lib/                    dom(h·아이콘·접힘 섹션) · format(날짜·금액) · panzoom · image · theme(칠하는 색 11가지)
-    data/
+    main.js        시작 + 해시 라우터
+    lib/           화면과 상관없는 도구
+      dom · format · layout · theme · panzoom · image · listKeys(후보를 화살표로 고르기) · retry
+      exif · barcode · pkpass · csv(읽기) · recapCard · flightCard(공유 그림) · feedback-widget
+    data/          상태와 계산
       api.js                Supabase 연결 · 로그인 · 저장 (표는 supabase/*.sql)
-      csvImport.js          CSV → 기록 (지역 이름/ID 찾기, 중복·오류 행 골라내기, 미리보기 후 저장)
       store.js              상태 + 저장/삭제 action + 모든 집계 selector
-      maps.js · sample.js   지도 데이터 로딩(세계지도는 밀러 원통 도법(평면 지도)으로 다시 투영) / 예시 기록
-    components/
-      MapCanvas.js          칠하는 지도 (10단계, 계획=빗금, 가고 싶어요=점선)
-      BottomSheet.js        반/전체 높이 시트 (끌기·Esc·포커스 복귀)
-      RegionSheet.js        지역 요약 → 사진 → + 기록 추가 → 기록 목록(접힘)
-      EntryForm.js          필수(상태·날짜) 먼저, 동행·비용·사진·메모는 접힘
-      PhotoSlider.js · controls.js (세그먼트, 진행률 칩, 탭 바, 토스트, 지역 실루엣)
-    views/   MapView · TimelineView · AnalyticsView · SettingsView
-    charts/  charts.js (연도 막대, 비용 100% 막대+범례 표, 순위 목록, 시·도 진행 막대)
-  data/kr-map.json     국내 시·군·구 (scripts/build-kr-map.mjs 로 생성) + kr-map.meta.json(기준일·출처)
-  data/kr-legacy-ids.json  행정구역 개편으로 없어진 옛 지역 id → 새 id (기록 자동 이전)
-  data/world-*.json    세계 지도 / 국경 외곽선
+      maps.js               지도 데이터 로딩 (세계 지도는 밀러 원통 도법으로 다시 투영)
+      regions · regionSearch · regionPrompts · stamps · receipt · sample · home
+      achievements · achievementMeasures · achievementSync   업적 판정 · 저장
+      flightData · flightFacts · flightCsv · airlineLogos · boardingPass · boardingPassImport · journeys
+      photos · signedUrls · photoLocate · photoCoverage      사진 (비공개 주소, 위치 읽기)
+      csvImport.js          CSV → 기록 (지역 이름/ID 찾기, 중복·오류 행 골라내기, 미리보기 후 저장)
+      fx · travelTips       수첩의 환율 · 여행 꿀팁
+    components/    지도(MapCanvas) · 시트(BottomSheet, RegionSheet, FlightSheet, JourneySheet) · 기록 폼(EntryForm, TripFlights)
+                   로그인(AuthGate, LoginForm) · 사진(PhotoSlider, PhotoImport, PrivateImage) · 공유(RecapShare) · Stamps · EmptyArt · controls
+    views/         MapView · TimelineView · AchievementsView · FlightsView · AnalyticsView · NotebookView · SettingsView · PrivacyView
+    charts/        charts.js (연도 막대, 비용 100% 막대+범례 표, 순위 목록, 시·도 진행 막대)
+  data/
+    kr-map.json · kr-map.meta.json   국내 시·군·구 (scripts/build-kr-map.mjs 로 생성) + 기준일·출처
+    kr-legacy-ids.json               행정구역 개편으로 없어진 옛 지역 id → 새 id (기록 자동 이전)
+    kr-sido.json · world-borders.json   굵은 경계 (scripts/build-borders.py)
+    world-map.json · world-outlines.json   세계 지도
+    region-prompts.json · city-prompts.json   질문 한 줄 (원본 표는 data/research/)
+    achievements.json · country_groups.json   업적 (추가하는 법: docs/업적-추가하는-법.md)
+    airports.json · airlines.json · airline-logos.json   비행
+  img/                 도장 · 빈 화면 그림
   supabase/*.sql       테이블 · RLS · 저장 함수 (실행 순서는 아래 'Supabase 설정')
   supabase/functions/delete-account/  회원 탈퇴 Edge Function
-  scripts/inactive-accounts.mjs   휴면 계정 정리 (GitHub Actions 가 매일 실행)
+  scripts/             지도 · 공항 · 질문 파일 만들기, 행정구역 점검, 휴면 계정 정리(GitHub Actions 가 매일 실행)
+  tests/               node --test tests/*.test.mjs
+  docs/                진행 기록(progress.md) · 질문(questions.md) · 설정과 점검 방법
   manifest.json · sw.js · favicon.svg · icon/   PWA
 ```
 
@@ -79,7 +92,7 @@
 - `sw.js` 가 앱 셸(HTML/CSS/JS/아이콘/지도 JSON)을 캐시해 **오프라인에서도 지도가 열립니다**.
   폰트·`supabase-js` CDN 은 stale-while-revalidate, Supabase 인증·데이터 요청은 캐시하지 않고 항상 네트워크로 보냅니다.
 - 설치: 크롬 주소창의 설치 아이콘 / iOS 사파리 "홈 화면에 추가".
-- `sw.js` 를 고치면 `VERSION` 상수를 올려 캐시를 무효화하세요.
+- 앱 파일을 고치면 `sw.js` 의 `VERSION` 상수를 올려 캐시를 무효화하고, 새 JS · CSS 파일은 `SHELL_ASSETS` 에도 넣으세요 (빠지면 `tests/shell.test.mjs` 가 알려 줍니다).
 - HTTPS(또는 `localhost`)에서만 서비스워커가 동작합니다.
 
 ## 데이터 저장 방식
@@ -113,6 +126,7 @@
 | 8 | `supabase/inactive-accounts.sql` | 마지막 접속 기록 (휴면 계정 정리, 아래 '휴면 계정 정리' 참고) |
 
 - `trip_regions_migrate.sql` · `trip_regions_rollback.sql` 은 2026-12 에 '기록 1건 = 지역 1곳' 이던 옛 데이터를 옮길 때 한 번 쓴 것이다. 새 프로젝트에서는 실행하지 않는다.
+- `private_photos.sql` 은 공개로 만들었던 사진 버킷을 비공개로 바꿀 때 쓴 것이다. 새 프로젝트는 `schema.sql` 에 같은 정책이 들어 있어 따로 실행하지 않아도 된다.
 - 표가 없을 때 앱은 대부분 그 기능만 비어 보이고 열리기는 한다 (예: `journeys.sql` 전에는 '다른 이동' 탭이 비고, 저장하면 오류).
 
 ### 2. 사진 저장 공간 (Storage)
@@ -149,6 +163,8 @@ Supabase CLI 로 `supabase functions deploy delete-account` 해서 올린다. �
 npx serve .
 ```
 
+검사: `node --test tests/*.test.mjs` (Node 22 이상, 설치할 것 없음. 바코드 사진 검사 2개는 `@zxing/library` 가 없으면 건너뜁니다)
+
 ## CSV 가져오기 · 내보내기
 
 - 설정 › 기록 내보내기: 모든 기록을 CSV로 받는다. 마지막 열 `지역ID` 덕분에 다시 올릴 때 이름이 같은 지역(중구 등)도 정확히 찾는다.
@@ -183,7 +199,7 @@ npx serve .
 4. **연습 실행** — Actions › Inactive accounts › Run workflow (dry_run 체크된 채로). 로그에 누구에게 메일을 보내고 누구를 지울지만 나온다.
 5. 이후로는 매일 새벽 3:41(한국시간)에 자동으로 실제 실행된다.
 
-메모: 2023년 개인정보보호법 개정으로 '1년 미이용 시 파기' 의무(유효기간제)는 없어졌다. 이 정리는 서비스의 자체 정책이므로, 위 내용을 개인정보 처리방침에도 적어 두는 것이 좋다.
+메모: 2023년 개인정보보호법 개정으로 '1년 미이용 시 파기' 의무(유효기간제)는 없어졌다. 이 정리는 서비스의 자체 정책이고, 앱 안 개인정보 처리방침(`#privacy`)에도 같은 내용이 적혀 있다. 기간을 바꾸면 두 곳을 함께 고친다.
 
 ## 국내 지도 갱신 (행정구역 개편)
 

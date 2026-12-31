@@ -7,6 +7,7 @@ import { CloseButton } from './controls.js';
 import { store, saveJourney, removeJourney } from '../data/store.js';
 import { MODES, modeInfo, checkJourney, placeSuggestions, journeyDupKey } from '../data/journeys.js';
 import { todayIso } from '../lib/format.js';
+import { listKeys } from '../lib/listKeys.js';
 
 /** 장소 입력칸 + 후보(전에 적은 장소). 후보를 누르면 채운다. 목록에 없는 이름도 그대로 받는다. */
 function PlaceField({ id, value, suggest }) {
@@ -14,17 +15,19 @@ function PlaceField({ id, value, suggest }) {
     class: 'input', id, type: 'text', value: value || '', autocomplete: 'off', spellcheck: 'false',
     role: 'combobox', 'aria-expanded': 'false', 'aria-controls': `${id}-list`, 'aria-autocomplete': 'list',
   });
-  const list = h('ul', { class: 'fl-pick__results', id: `${id}-list`, role: 'listbox' });
+  const list = h('ul', { class: 'fl-pick__results', id: `${id}-list`, role: 'listbox', 'aria-label': '전에 적은 장소' });
+  const keys = listKeys(input, list);
   const show = (names) => {
-    list.replaceChildren(...names.map((name) => h('li', { role: 'option' },
-      h('button', { type: 'button', class: 'fl-pick__item', tabindex: '-1', onClick: () => { input.value = name; show([]); } },
+    list.replaceChildren(...names.map((name) => h('li', { role: 'none' },
+      h('button', { type: 'button', role: 'option', class: 'fl-pick__item', tabindex: '-1', onClick: () => { input.value = name; show([]); } },
         h('span', { class: 'fl-pick__text' }, h('span', { class: 'fl-pick__title' }, name))))));
+    keys.reset();
     input.setAttribute('aria-expanded', String(names.length > 0));
   };
   list.addEventListener('mousedown', (ev) => ev.preventDefault());
   input.addEventListener('focus', () => show(suggest(input.value).filter((n) => n !== input.value.trim())));
   input.addEventListener('input', () => show(suggest(input.value).filter((n) => n !== input.value.trim())));
-  input.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && list.childElementCount) { ev.stopPropagation(); show([]); } });
+  input.addEventListener('keydown', (ev) => { if (!keys.onKey(ev) && ev.key === 'Escape' && list.childElementCount) { ev.stopPropagation(); show([]); } });
   input.addEventListener('blur', () => setTimeout(() => show([]), 180));
   return { input, list };
 }
@@ -58,8 +61,8 @@ export function createJourneySheet({ toast }) {
     const noLabel = h('span', { class: 'field__label' });
     const noField = h('label', { class: 'field', for: 'jr-no' }, noLabel, serviceNo);
 
-    const hours = h('input', { class: 'input num', id: 'jr-h', inputmode: 'numeric', placeholder: '0', maxlength: 3, value: journey?.durationMin ? String(Math.floor(journey.durationMin / 60)) : '' });
-    const mins = h('input', { class: 'input num', id: 'jr-m', inputmode: 'numeric', placeholder: '0', maxlength: 2, value: journey?.durationMin ? String(journey.durationMin % 60) : '' });
+    const hours = h('input', { class: 'input num', id: 'jr-h', 'aria-label': '시간', inputmode: 'numeric', placeholder: '0', maxlength: 3, value: journey?.durationMin ? String(Math.floor(journey.durationMin / 60)) : '' });
+    const mins = h('input', { class: 'input num', id: 'jr-m', 'aria-label': '분', inputmode: 'numeric', placeholder: '0', maxlength: 2, value: journey?.durationMin ? String(journey.durationMin % 60) : '' });
     const typedMin = () => (Number(hours.value.replace(/\D/g, '')) || 0) * 60 + (Number(mins.value.replace(/\D/g, '')) || 0);
 
     const km = h('input', { class: 'input num', id: 'jr-km', inputmode: 'numeric', placeholder: '0', maxlength: 5, value: journey?.distanceKm ? String(journey.distanceKm) : '' });

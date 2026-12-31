@@ -93,7 +93,7 @@
 
 /* 개인정보 처리방침 (#privacy) — 설정 화면 모양을 그대로 쓴다 */
 .privacy-body { gap: 14px; line-height: 1.6; }
-.privacy-body a { text-decoration: underline; text-underline-offset: 3px; }
+.privacy-body a, .set-note a, .set-retention a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
 .privacy-list { display: grid; gap: 8px; padding-left: 1.2em; list-style: disc; }
 .privacy-pairs { display: grid; gap: 12px; }
 .privacy-pairs dt { font-weight: 500; }

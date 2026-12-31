@@ -42,6 +42,14 @@ const nf = new Intl.NumberFormat('ko-KR');
 export const fmtInt = (n) => nf.format(Math.round(n));
 export const fmtWon = (n) => `${fmtInt(n)}원`;
 
+/** 결산 첫 문장: 올해 몇 번 떠났고 작년과 얼마나 다른지. lastY 는 작년 기록이 시작되기 전이면 undefined */
+export function yearSentence(thisY, lastY) {
+  if (!thisY) return lastY ? `올해는 아직 떠나지 않았어요, 작년에는 ${lastY}번 다녀왔어요.` : '올해는 아직 떠나지 않았어요.';
+  if (lastY === undefined) return `올해 ${thisY}번 떠났어요.`;
+  if (thisY === lastY) return `올해 ${thisY}번 떠났어요, 작년과 같아요.`;
+  return `올해 ${thisY}번 떠났어요, 작년보다 ${Math.abs(thisY - lastY)}번 ${thisY > lastY ? '많아요' : '적어요'}.`;
+}
+
 /** 큰 금액을 값과 단위로 나눈다. 단위는 작은 회색 글자로 붙인다. */
 export function wonParts(n) {
   if (n >= 1e8) return { value: trimZero((n / 1e8).toFixed(1)), unit: '억원' };

@@ -63,9 +63,10 @@
   width: 100%; min-height: 48px; padding: 6px 8px; border-radius: var(--r-control);
   display: grid; grid-template-columns: 40px minmax(0, 1fr); align-items: center; gap: 10px; text-align: left;
 }
-.fl-pick__item:hover, .fl-pick__item:focus-visible { background: var(--raised); }
+.fl-pick__item:hover, .fl-pick__item:focus-visible, .fl-pick__item[aria-selected='true'] { background: var(--raised); }
 .fl-pick__code { font-weight: 700; letter-spacing: 0.03em; }
 .fl-pick__text { display: grid; min-width: 0; }
+.fl-pick__text:only-child { grid-column: 1 / -1; }     /* 코드 없이 이름만 있는 후보(역 · 터미널)는 줄 전체를 쓴다 */
 .fl-pick__title, .fl-pick__sub { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fl-pick__sub { font-size: 12px; color: var(--muted); }
 
@@ -227,6 +228,7 @@ button.fl-dex__item:hover { background: var(--raised); }
 
 /* ---------------------------------------------------------------- 다른 이동 (기차 · 버스 · 자동차 · 배) */
 .jr-modes { flex-wrap: wrap; }
+.jr-mode { display: inline-flex; align-items: center; gap: .35rem; }     /* 아이콘과 글자를 한 줄에 */
 .jr-mode .icon { width: 1.05em; height: 1.05em; }
 .jr-summary { display: grid; gap: .5rem; margin-bottom: 1rem; }
 .jr-total { margin: 0; font-weight: 600; color: var(--ink); }
