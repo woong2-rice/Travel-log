@@ -24,6 +24,7 @@
 .sheet__body {
   flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
   padding: 0 var(--pad) calc(var(--nav-space) + 24px);
+  scroll-padding-bottom: calc(var(--nav-space) + 100px);     /* 초점이 간 칸이 아래에 붙은 저장 버튼과 탭 바에 가리지 않게 */
 }
 
 /* ---- 머리: 실루엣 · 지역명 · 요약 · 닫기 ---- */
