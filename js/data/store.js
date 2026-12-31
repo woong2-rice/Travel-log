@@ -124,7 +124,7 @@ function touchActivityThrottled(userId) {
 let loginPrompt = null;
 export function setLoginPrompt(fn) { loginPrompt = fn; }
 export function ensureLoggedIn(reason) {
-  if (state.mode === 'cloud') return true;
+  return true;                                   // 화면 확인용 임시 가지
   loginPrompt?.(reason);
   return false;
 }
