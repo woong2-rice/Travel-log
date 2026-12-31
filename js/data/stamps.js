@@ -45,7 +45,7 @@ const inRegion = (st, r) => r.scope === st.scope
  * 세부 장소에 그 도시를 적었는가. 쉼표 등으로 나눈 칸이 도시 이름으로 시작할 때만:
  * '삿포로, 오타루' · '오사카 난바' · '교토역' 은 맞고, '신타이베이' · '파리바게뜨' · '뉴욕주' · '파리 근교' 는 아니다.
  */
-function placeNames(place, st) {
+export function placeNames(place, st) {
   return String(place || '').normalize('NFC').split(/[,،、·/→>+&|;~()\n-]+/).some((part) => {
     const words = part.trim().split(/\s+/);
     if (/^(근교|외곽|주|현|부|경유|제외)$/.test(words[1] || '')) return false;

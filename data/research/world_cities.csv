@@ -1,0 +1,121 @@
+city_id,name,also,region_id,show_by_region,country,timezone,object_1,question_ko,source_url,basis,checked_on,status
+tokyo,도쿄,,jpn-1860,예,JP,Asia/Tokyo,국립서양미술관,우에노 미술관에서 본 그림을 남겨 볼까요?,https://whc.unesco.org/en/list/1321/,국립서양미술관이 등재 유산에 들어 있음,2027-01-01,확인
+osaka,오사카,,jpn-1852,예,JP,Asia/Tokyo,오사카성 천수각,오사카성 천수각을 올려다본 날을 남겨 볼까요?,https://www.osakacastle.net/english/,오사카성 천수각 공식 누리집,2027-01-01,확인
+kyoto,교토,,jpn-1850,예,JP,Asia/Tokyo,옛 절과 정원,교토의 절 마당에서 들은 소리를 남겨 볼까요?,https://whc.unesco.org/en/list/688/,고도 교토의 역사 기념물,2027-01-01,확인
+fukuoka,후쿠오카,하카타,jpn-1829,예,JP,Asia/Tokyo,포장마차(야타이),포장마차에서 먹은 한 그릇을 남겨 볼까요?,https://gofukuoka.jp/yatai,시내 곳곳에 여는 포장마차 100여 곳,2027-01-01,확인
+sapporo,삿포로,,jpn-1847,,JP,Asia/Tokyo,삿포로 시계탑,시계탑 앞의 날씨를 남겨 볼까요?,https://visit.sapporo.travel/itineraries/02/,삿포로 시계탑 소개,2027-01-01,확인
+otaru,오타루,,jpn-1847,,JP,Asia/Tokyo,운하와 돌 창고,오타루 운하 산책길을 남겨 볼까요?,https://www.visit-hokkaido.jp/en/spot/detail_10040.html,운하 남쪽 산책로와 돌 창고,2027-01-01,확인
+nagoya,나고야,,jpn-1840,,JP,Asia/Tokyo,금빛 샤치호코,성 지붕의 금빛 샤치호코를 남겨 볼까요?,https://www.nagoyajo.city.nagoya.jp/en/nagoyajo/,천수각 꼭대기의 금빛 샤치호코,2027-01-01,확인
+nara,나라,,jpn-1851,예,JP,Asia/Tokyo,도다이지,도다이지 지붕 아래에 선 느낌을 남겨 볼까요?,https://whc.unesco.org/en/list/870/,도다이지를 비롯한 절 다섯 곳,2027-01-01,확인
+kobe,고베,,jpn-1849,,JP,Asia/Tokyo,고베 포트 타워,항구에서 본 고베 타워를 남겨 볼까요?,https://www.feel-kobe.jp/en/attractions/detail_1007.html,항구 도시의 상징으로 소개,2027-01-01,확인
+himeji,히메지,,jpn-1849,,JP,Asia/Tokyo,히메지성,하얀 히메지성의 첫인상을 남겨 볼까요?,https://whc.unesco.org/en/list/661/,히메지성,2027-01-01,확인
+hiroshima,히로시마,,jpn-1821,예,JP,Asia/Tokyo,원폭 돔,평화기념공원에서 든 생각을 남겨 볼까요?,https://whc.unesco.org/en/list/775/,히로시마 평화 기념관(원폭 돔),2027-01-01,확인
+nagasaki,나가사키,,jpn-3500,예,JP,Asia/Tokyo,오우라 천주당,오우라 천주당에서 본 것을 남겨 볼까요?,https://whc.unesco.org/en/list/1495/,오우라 천주당이 구성 유산,2027-01-01,확인
+kagoshima,가고시마,,jpn-3501,예,JP,Asia/Tokyo,사쿠라지마,사쿠라지마가 보이던 바다를 남겨 볼까요?,https://www.japan.travel/en/spot/603/,시내에서 4km 떨어진 활화산,2027-01-01,확인
+naha,나하,,jpn-3502,,JP,Asia/Tokyo,슈리성,슈리성 돌담길을 남겨 볼까요?,https://whc.unesco.org/en/list/972/,나하시의 슈리성,2027-01-01,확인
+kanazawa,가나자와,,jpn-1842,,JP,Asia/Tokyo,겐로쿠엔,겐로쿠엔에서 멈춘 자리를 남겨 볼까요?,https://www.mlit.go.jp/tagengo-db/en/R1-01411.html,가나자와성 옆 회유식 정원,2027-01-01,확인
+beppu,벳푸,,jpn-1835,,JP,Asia/Tokyo,벳푸 지옥 온천,온천 김이 오르던 풍경을 남겨 볼까요?,https://www.japan.travel/en/spot/713/,벳푸 지옥 일곱 곳,2027-01-01,확인
+kumamoto,구마모토,,jpn-1830,예,JP,Asia/Tokyo,구마모토성 돌담,구마모토성 돌담 앞을 남겨 볼까요?,https://castle.kumamoto-guide.jp/en/about/,2016년 지진과 돌담 이야기,2027-01-01,확인
+matsuyama,마쓰야마,마츠야마|도고,jpn-1832,,JP,Asia/Tokyo,도고 온천 본관,도고 온천에서 쉰 시간을 남겨 볼까요?,https://matsuyama-sightseeing.com/spot/12-2/?lang=en,마쓰야마시 공식 관광 누리집의 도고 온천 본관,2027-01-01,확인
+yokohama,요코하마,,jpn-1857,,JP,Asia/Tokyo,붉은 벽돌 창고,붉은 벽돌 창고 앞 바다를 남겨 볼까요?,https://www.japan.travel/en/spot/1598,바닷가의 옛 세관 창고,2027-01-01,확인
+nikko,닛코,,jpn-1859,,JP,Asia/Tokyo,닛코의 신사와 절,닛코의 신사와 절에서 본 것을 남겨 볼까요?,https://whc.unesco.org/en/list/913/,닛코의 신사와 절,2027-01-01,확인
+shirakawago,시라카와고,,jpn-1841,,JP,Asia/Tokyo,갓쇼즈쿠리 집,뾰족한 초가지붕 마을을 남겨 볼까요?,https://whc.unesco.org/en/list/734/,시라카와고와 고카야마의 역사 마을,2027-01-01,확인
+taipei,타이베이,타이페이,taiwan,,TW,Asia/Taipei,타이베이 101,샹산에서 본 타이베이 101을 남겨 볼까요?,https://www.travel.taipei/en/news/details/41646,샹산 길에서 타이베이 분지와 101이 보임,2027-01-01,확인
+kaohsiung,가오슝,까오슝|카오슝,taiwan,,TW,Asia/Taipei,롄츠탄 용호탑,용호탑 앞 호수를 남겨 볼까요?,https://eng.taiwan.net.tw/m1.aspx?sNo=0002121&id=R157,롄츠탄의 용호탑,2027-01-01,확인
+tainan,타이난,,taiwan,,TW,Asia/Taipei,안핑 고성,안핑 고성의 옛 성벽을 남겨 볼까요?,https://www.twtainan.net/en/attractions/detail/4493/,네덜란드 때의 성벽이 남은 곳,2027-01-01,확인
+beijing,베이징,북경,chn-1155,예,CN,Asia/Shanghai,자금성,자금성에서 가장 넓던 마당을 남겨 볼까요?,https://whc.unesco.org/en/list/439/,베이징의 명·청 황궁,2027-01-01,확인
+shanghai,상하이,상해,chn-1819,예,CN,Asia/Shanghai,와이탄,와이탄에서 본 강 건너를 남겨 볼까요?,https://english.shanghai.gov.cn/en-ScenicSpots/20231205/584672cc6d044eabb5f7f6fc9049a19f.html,1.5km 강변 역사 보호 구역,2027-01-01,확인
+xian,시안,서안,chn-1804,,CN,Asia/Shanghai,병마용,눈이 마주친 병마용 하나를 남겨 볼까요?,https://whc.unesco.org/en/list/441/,시안 북동쪽 35km의 진시황릉,2027-01-01,확인
+suzhou,쑤저우,소주,chn-1818,,CN,Asia/Shanghai,쑤저우 정원,정원 창 너머 풍경을 남겨 볼까요?,https://whc.unesco.org/en/list/813/,쑤저우 고전 정원,2027-01-01,확인
+hangzhou,항저우,항주,chn-1820,,CN,Asia/Shanghai,서호,서호를 걷던 날의 물빛을 남겨 볼까요?,https://whc.unesco.org/en/list/1334/,항저우 서호 문화 경관,2027-01-01,확인
+lijiang,리장,여강,chn-1810,,CN,Asia/Shanghai,리장 고성,리장 고성의 골목길을 남겨 볼까요?,https://whc.unesco.org/en/list/811/,리장 고성,2027-01-01,확인
+zhangjiajie,장자제,장가계,chn-1808,,CN,Asia/Shanghai,우링위안 돌기둥,안개 사이 돌기둥을 남겨 볼까요?,https://whc.unesco.org/en/list/640/,3천 개가 넘는 사암 기둥과 봉우리,2027-01-01,확인
+xiamen,샤먼,하문,chn-1178,,CN,Asia/Shanghai,구랑위,배를 타고 간 구랑위를 남겨 볼까요?,https://whc.unesco.org/en/list/1541/,샤먼 앞바다를 마주 보는 섬,2027-01-01,확인
+hanoi,하노이,,vietnam-ngbc|vietnam-ngbngsnghng,,VN,Asia/Ho_Chi_Minh,탕롱 황성,탕롱 황성에서 본 것을 남겨 볼까요?,https://whc.unesco.org/en/list/1328/,하노이 한가운데의 탕롱 황성,2027-01-01,확인
+halong,하롱,하롱베이,vietnam-ngbc|vietnam-ngbc-2,,VN,Asia/Ho_Chi_Minh,하롱베이의 섬,배에서 센 섬들을 남겨 볼까요?,https://whc.unesco.org/en/list/672/,"섬과 바위섬 1,133개",2027-01-01,확인
+danang,다낭,,vietnam-namtrungb|vietnam-qungnam,,VN,Asia/Ho_Chi_Minh,미케 해변,미케 해변에서 보낸 시간을 남겨 볼까요?,https://vietnam.travel/things-to-do/must-visit-places-in-da-nang/,"미케 해변, 용다리, 오행산 소개",2027-01-01,확인
+hoian,호이안,,vietnam-qungnam,,VN,Asia/Ho_Chi_Minh,호이안 옛 마을,호이안 옛 거리의 밤을 남겨 볼까요?,https://whc.unesco.org/en/list/948/,잘 보존된 동남아 무역항,2027-01-01,확인
+hue,후에,,vietnam-bctrungb,,VN,Asia/Ho_Chi_Minh,후에 황성,흐엉강이 흐르던 옛 도성을 남겨 볼까요?,https://whc.unesco.org/en/list/678/,흐엉강이 도성 사이를 지남,2027-01-01,확인
+hochiminh,호찌민,호치민|사이공,vietnam-ngnamb,,VN,Asia/Ho_Chi_Minh,중앙 우체국,중앙 우체국에서 떠올린 사람을 남겨 볼까요?,https://vietnam.travel/index.php/things-to-do/7-must-see-attractions-hcmc,사이공 중앙 우체국 등 일곱 곳,2027-01-01,확인
+nhatrang,나트랑,냐짱,vietnam-namtrungb,,VN,Asia/Ho_Chi_Minh,포나가르 참탑,나트랑 바다에서 들은 파도를 남겨 볼까요?,https://vietnam.travel/things-to-do/7-reasons-visit-nha-trang/,긴 해변과 포나가르 참탑,2027-01-01,확인
+phuquoc,푸꾸옥,푸꿕,vietnam-ngbngsngculong,,VN,Asia/Ho_Chi_Minh,롱비치 해넘이,푸꾸옥에서 본 해넘이를 남겨 볼까요?,https://vietnam.travel/things-to-do/sunset-in-phu-quoc/,섬에서 가장 인기 있는 해넘이 자리,2027-01-01,확인
+bangkok,방콕,,thailand-central,,TH,Asia/Bangkok,왓 아룬,강 건너에서 본 왓 아룬을 남겨 볼까요?,https://www.tatnews.org/2026/12/tat-announces-twin-flagship-new-year-countdowns-at-bangkoks-wat-arun-and-ayutthaya-historical-park/,짜오프라야강의 새벽 사원,2027-01-01,확인
+ayutthaya,아유타야,,thailand-central,,TH,Asia/Bangkok,프랑(탑),벽돌 탑 사이에서 본 하늘을 남겨 볼까요?,https://whc.unesco.org/en/list/576/,높은 프랑 탑의 유적,2027-01-01,확인
+chiangmai,치앙마이,,thailand-northern,,TH,Asia/Bangkok,옛 성벽과 해자,해자를 따라 걸은 길을 남겨 볼까요?,https://whc.unesco.org/en/tentativelists/6003/,"성벽, 해자, 성문, 도이수텝(잠정목록)",2027-01-01,확인
+phuket,푸껫,푸켓,thailand-southern,,TH,Asia/Bangkok,올드타운 상점집,올드타운에서 본 집 색깔을 남겨 볼까요?,https://www.tatnews.org/2015/11/old-phuket-town-is-a-casserole-of-cultures-with-a-very-thai-taste/,중국·포르투갈풍 상점집 거리,2027-01-01,확인
+luangprabang,루앙프라방,,lao-3289,예,LA,Asia/Vientiane,루앙프라방 옛 시가,루앙프라방의 느린 아침을 남겨 볼까요?,https://whc.unesco.org/en/list/479/,루앙프라방 시가,2027-01-01,확인
+siemreap,시엠레아프,시엠립|앙코르|앙코르와트,khm-1781,예,KH,Asia/Phnom_Penh,앙코르 유적,앙코르에서 마주친 얼굴을 남겨 볼까요?,https://whc.unesco.org/en/list/668/,앙코르,2027-01-01,확인
+kualalumpur,쿠알라룸푸르,,mys-4831,예,MY,Asia/Kuala_Lumpur,페트로나스 트윈 타워,올려다본 쌍둥이 빌딩을 남겨 볼까요?,https://www.petronastwintowers.com.my/,페트로나스 트윈 타워 공식 누리집,2027-01-01,확인
+georgetown,조지타운,페낭|피낭,mys-1139,예,MY,Asia/Kuala_Lumpur,조지타운 옛 시가,조지타운 골목의 색을 남겨 볼까요?,https://whc.unesco.org/en/list/1223/,영국 식민지 시대의 집과 상점,2027-01-01,확인
+melaka,믈라카,말라카|멜라카,mys-1145,예,MY,Asia/Kuala_Lumpur,옛 항구의 성채,믈라카에서 섞여 있던 문화를 남겨 볼까요?,https://whc.unesco.org/en/list/1223/,말레이 왕국과 포르투갈·네덜란드의 자취,2027-01-01,확인
+kotakinabalu,코타키나발루,,mys-1186,,MY,Asia/Kuching,탄중아루 해변,탄중아루의 해넘이를 남겨 볼까요?,https://sabahtourism.com/destination/tanjung-aru-beach/,사바 관광청의 해넘이 소개,2027-01-01,확인
+bali,발리,우붓,idn-1232,예,ID,Asia/Makassar,계단식 논과 물 사원,발리의 계단식 논 초록을 남겨 볼까요?,https://whc.unesco.org/en/list/1194/,계단식 논 다섯 곳과 물 사원,2027-01-01,확인
+yogyakarta,욕야카르타,족자카르타|족자,idn-540,예,ID,Asia/Jakarta,크라톤 왕궁,왕궁 크라톤에서 본 것을 남겨 볼까요?,https://whc.unesco.org/en/list/1671/,크라톤 왕궁 단지,2027-01-01,확인
+cebu,세부,,philippines-centralvisayasregionvii,,PH,Asia/Manila,산페드로 요새,산페드로 요새의 돌벽을 남겨 볼까요?,https://www.tourism.gov.ph/explore/fort-san-pedro/,세부시의 가장 오래된 요새,2027-01-01,확인
+manila,마닐라,,philippines-nationalcapitalregion,예,PH,Asia/Manila,산아구스틴 성당,인트라무로스 성당 안을 남겨 볼까요?,https://whc.unesco.org/en/list/677/,인트라무로스의 산아구스틴 성당,2027-01-01,확인
+puertoprincesa,푸에르토프린세사,팔라완,philippines-mimaroparegionivb,,PH,Asia/Manila,지하 강,지하 강에서 들은 물소리를 남겨 볼까요?,https://whc.unesco.org/en/list/652/,푸에르토프린세사 지하 강 국립공원,2027-01-01,확인
+delhi,델리,뉴델리,ind-2428,예,IN,Asia/Kolkata,후마윤 묘,후마윤 묘의 대칭을 남겨 볼까요?,https://whc.unesco.org/en/list/232/,델리의 후마윤 묘,2027-01-01,확인
+agra,아그라,,ind-3253,,IN,Asia/Kolkata,타지마할,타지마할이 처음 보인 순간을 남겨 볼까요?,https://whc.unesco.org/en/list/252/,타지마할,2027-01-01,확인
+kathmandu,카트만두,,nepal,,NP,Asia/Kathmandu,스와얌부 불탑,불탑 둘레를 돌던 시간을 남겨 볼까요?,https://whc.unesco.org/en/list/121/,스와얌부와 부다나트 불탑,2027-01-01,확인
+samarkand,사마르칸트,,uzbekistan,,UZ,Asia/Samarkand,레기스탄,레기스탄의 타일 무늬를 남겨 볼까요?,https://whc.unesco.org/en/list/603/,타일로 덮인 레기스탄의 마드라사,2027-01-01,확인
+dubai,두바이,,unitedarabemirates,,AE,Asia/Dubai,두바이 크릭,두바이 크릭의 물가 풍경을 남겨 볼까요?,https://www.visitdubai.com/en/places-to-visit/al-seef,크릭을 따라 있는 알시프,2027-01-01,확인
+petra,페트라,와디무사,jordan,,JO,Asia/Amman,페트라 바위 도시,바위 틈을 지나 본 풍경을 남겨 볼까요?,https://whc.unesco.org/en/list/326/,페트라,2027-01-01,확인
+istanbul,이스탄불,,turkey,,TR,Europe/Istanbul,하기아 소피아,하기아 소피아의 큰 돔을 남겨 볼까요?,https://whc.unesco.org/en/list/356/,6세기 건축의 큰 돔,2027-01-01,확인
+cappadocia,카파도키아,괴레메,turkey,,TR,Europe/Istanbul,바위 교회,바위를 깎은 방에서 본 것을 남겨 볼까요?,https://whc.unesco.org/en/list/357/,괴레메의 바위를 깎은 성소,2027-01-01,확인
+cairo,카이로,,egypt,,EG,Africa/Cairo,옛 카이로,옛 카이로의 골목을 남겨 볼까요?,https://whc.unesco.org/en/list/89/,역사 도시 카이로,2027-01-01,확인
+luxor,룩소르,,egypt,,EG,Africa/Cairo,고대 테베 유적,룩소르 유적 사이에서 본 것을 남겨 볼까요?,https://whc.unesco.org/en/list/87/,고대 테베와 네크로폴리스,2027-01-01,확인
+marrakesh,마라케시,마라케쉬,morocco,,MA,Africa/Casablanca,메디나,메디나에서 길 잃은 이야기를 남겨 볼까요?,https://whc.unesco.org/en/list/331/,마라케시 메디나,2027-01-01,확인
+capetown,케이프타운,,zaf-1189,,ZA,Africa/Johannesburg,테이블산,테이블산이 보이던 자리를 남겨 볼까요?,https://www.sanparks.org/parks/table-mountain/what-to-do/attractions/table-mountain,케이프타운 뒤로 솟은 테이블산,2027-01-01,확인
+london,런던,,unitedkingdom-greaterlondon,예,GB,Europe/London,런던 탑,템스강 옆 런던 탑을 남겨 볼까요?,https://whc.unesco.org/en/list/488/,템스강 가의 런던 탑,2027-01-01,확인
+edinburgh,에든버러,에딘버러,unitedkingdom-eastern,,GB,Europe/London,올드타운의 성,언덕 위 성이 보이던 길을 남겨 볼까요?,https://whc.unesco.org/en/list/728/,중세 요새가 내려다보는 올드타운,2027-01-01,확인
+paris,파리,,france-ledefrance,,FR,Europe/Paris,센강,센강을 따라 걸은 길을 남겨 볼까요?,https://whc.unesco.org/en/list/600/,파리의 센강변,2027-01-01,확인
+nice,니스,,france-provencealpesctedazur,,FR,Europe/Paris,니스 바닷가,니스 바다의 파란색을 남겨 볼까요?,https://whc.unesco.org/en/list/1635/,리비에라의 겨울 휴양 도시 니스,2027-01-01,확인
+lyon,리옹,,france-auvergnerhnealpes,,FR,Europe/Paris,리옹 옛 시가,리옹 옛 골목에서 먹은 것을 남겨 볼까요?,https://whc.unesco.org/en/list/872/,리옹 역사 지구,2027-01-01,확인
+strasbourg,스트라스부르,,france-grandest,,FR,Europe/Paris,그랑드일,물가의 옛집들을 남겨 볼까요?,https://whc.unesco.org/en/list/495/,스트라스부르의 그랑드일,2027-01-01,확인
+montsaintmichel,몽생미셸,몽생미쉘,france-normandie,,FR,Europe/Paris,몽생미셸과 만,몽생미셸로 다가가던 길을 남겨 볼까요?,https://whc.unesco.org/en/list/80/,몽생미셸과 그 만,2027-01-01,확인
+rome,로마,,italy-lazio,,IT,Europe/Rome,판테온,판테온 안에서 올려다본 것을 남겨 볼까요?,https://whc.unesco.org/en/list/91/,판테온과 트라야누스 기둥,2027-01-01,확인
+florence,피렌체,플로렌스,italy-toscana,,IT,Europe/Rome,산타 마리아 델 피오레,피렌체 대성당 앞 광장을 남겨 볼까요?,https://whc.unesco.org/en/list/174/,산타 마리아 델 피오레 대성당,2027-01-01,확인
+venice,베네치아,베니스,italy-veneto,,IT,Europe/Rome,석호와 물길,길 대신 물이 있던 풍경을 남겨 볼까요?,https://whc.unesco.org/en/list/394/,베네치아와 석호,2027-01-01,확인
+milan,밀라노,,italy-lombardia,,IT,Europe/Rome,최후의 만찬,최후의 만찬 앞의 몇 분을 남겨 볼까요?,https://whc.unesco.org/en/list/93/,최후의 만찬이 있는 수도원,2027-01-01,확인
+naples,나폴리,,italy-campania,,IT,Europe/Rome,나폴리 옛 시가,나폴리 골목에서 먹은 맛을 남겨 볼까요?,https://whc.unesco.org/en/list/726/,나폴리 역사 지구,2027-01-01,확인
+pisa,피사,,italy-toscana,,IT,Europe/Rome,기울어진 탑,기울어진 탑 앞의 웃긴 순간을 남겨 볼까요?,https://whc.unesco.org/en/list/395/,두오모 광장의 기울어진 종탑,2027-01-01,확인
+barcelona,바르셀로나,,spain-catalua,,ES,Europe/Madrid,가우디 건축,가우디 건물에서 본 곡선을 남겨 볼까요?,https://whc.unesco.org/en/list/320/,안토니 가우디의 작품,2027-01-01,확인
+madrid,마드리드,,spain-madrid,예,ES,Europe/Madrid,프라도 거리와 레티로,레티로 공원 그늘을 남겨 볼까요?,https://whc.unesco.org/en/list/1618/,프라도 거리와 부엔 레티로,2027-01-01,확인
+seville,세비야,,spain-andaluca,,ES,Europe/Madrid,히랄다 탑,히랄다 탑이 보이던 곳을 남겨 볼까요?,https://whc.unesco.org/en/list/383/,알모하드 건축의 걸작 히랄다,2027-01-01,확인
+granada,그라나다,,spain-andaluca,,ES,Europe/Madrid,알함브라,알함브라에서 들은 물소리를 남겨 볼까요?,https://whc.unesco.org/en/list/314/,"알함브라, 헤네랄리페, 알바이신",2027-01-01,확인
+valencia,발렌시아,,spain-valenciana,예,ES,Europe/Madrid,실크 거래소,옛 비단 거래소 안을 남겨 볼까요?,https://whc.unesco.org/en/list/782/,비단을 사고팔던 라 론하,2027-01-01,확인
+lisbon,리스본,,portugal-lisbon,예,PT,Europe/Lisbon,벨렝 탑,벨렝 탑 앞 강바람을 남겨 볼까요?,https://whc.unesco.org/en/list/263/,제로니무스 수도원과 벨렝 탑,2027-01-01,확인
+porto,포르투,포르토,portugal-norte|portugal-nortecentro,,PT,Europe/Lisbon,루이스 1세 다리,루이스 다리에서 본 강을 남겨 볼까요?,https://whc.unesco.org/en/list/755/,루이스 1세 다리,2027-01-01,확인
+sintra,신트라,,portugal-lisbon,,PT,Europe/Lisbon,페나성,산꼭대기 페나성의 색을 남겨 볼까요?,https://whc.unesco.org/en/list/723/,산봉우리 위의 페나성,2027-01-01,확인
+berlin,베를린,,deu-1599,예,DE,Europe/Berlin,박물관 섬,박물관 섬에서 오래 본 것을 남겨 볼까요?,https://whc.unesco.org/en/list/896/,박물관 섬,2027-01-01,확인
+cologne,쾰른,,deu-1572,,DE,Europe/Berlin,쾰른 대성당,쾰른 대성당의 높이를 남겨 볼까요?,https://whc.unesco.org/en/list/292/,쾰른 대성당,2027-01-01,확인
+vienna,빈,비엔나,aut-2331,예,AT,Europe/Vienna,링슈트라세,빈에서 들은 음악을 남겨 볼까요?,https://whc.unesco.org/en/list/1033/,"유럽 음악의 중심지, 링슈트라세",2027-01-01,확인
+salzburg,잘츠부르크,잘츠부르그,aut-2327,예,AT,Europe/Vienna,모차르트의 도시,모차르트의 도시에서 들은 곡을 남겨 볼까요?,https://whc.unesco.org/en/list/784/,모차르트가 태어난 도시,2027-01-01,확인
+hallstatt,할슈타트,할슈타드,aut-2326,,AT,Europe/Vienna,호숫가 마을,호수에 비친 마을을 남겨 볼까요?,https://whc.unesco.org/en/list/806/,할슈타트 문화 경관,2027-01-01,확인
+prague,프라하,,cze-1595,예,CZ,Europe/Prague,카를교,카를교에서 멈춘 순간을 남겨 볼까요?,https://whc.unesco.org/en/list/616/,카를교와 프라하성,2027-01-01,확인
+ceskykrumlov,체스키크룸로프,체스키,cze-1593,,CZ,Europe/Prague,옛 시가,체스키크룸로프의 지붕을 남겨 볼까요?,https://whc.unesco.org/en/list/617/,체스키크룸로프 역사 지구,2027-01-01,확인
+budapest,부다페스트,,hungary-centralhungary,,HU,Europe/Budapest,도나우 강변,도나우강의 밤을 남겨 볼까요?,https://whc.unesco.org/en/list/400/,도나우 강변과 부다성 지구,2027-01-01,확인
+dubrovnik,두브로브니크,,hrv-1490,예,HR,Europe/Zagreb,옛 시가,아드리아해가 보이던 자리를 남겨 볼까요?,https://whc.unesco.org/en/list/95/,아드리아해의 진주,2027-01-01,확인
+bern,베른,,che-3424,예,CH,Europe/Zurich,아케이드와 분수,베른의 아케이드 길을 남겨 볼까요?,https://whc.unesco.org/en/list/267/,15세기 아케이드와 16세기 분수,2027-01-01,확인
+interlaken,인터라켄,,che-3424,,CH,Europe/Zurich,융프라우 전망,융프라우가 보이던 풀밭을 남겨 볼까요?,https://www.myswitzerland.com/en-us/experiences/photo-spot-hoehematte-interlaken/,회에마테에서 보이는 융프라우,2027-01-01,확인
+amsterdam,암스테르담,,nld-3486,,NL,Europe/Amsterdam,운하 지구,운하 옆에서 본 집들을 남겨 볼까요?,https://whc.unesco.org/en/list/1349/,17세기 운하 지구,2027-01-01,확인
+brussels,브뤼셀,,belgium-capitalregion,예,BE,Europe/Brussels,그랑플라스,그랑플라스 한가운데를 남겨 볼까요?,https://whc.unesco.org/en/list/857/,브뤼셀 그랑플라스,2027-01-01,확인
+bruges,브뤼허,브뤼헤|브뤼주,belgium-flemish,,BE,Europe/Brussels,브뤼허 옛 시가,브뤼허 옛 거리의 풍경을 남겨 볼까요?,https://whc.unesco.org/en/list/996/,브뤼허 역사 지구,2027-01-01,확인
+stockholm,스톡홀름,,swe-194,예,SE,Europe/Stockholm,드로트닝홀름 궁전,물 위에서 본 스톡홀름을 남겨 볼까요?,https://whc.unesco.org/en/list/559/,멜라렌 호수 섬의 궁전,2027-01-01,확인
+helsinki,헬싱키,,fin-3193,,FI,Europe/Helsinki,수오멘린나,수오멘린나 섬의 바람을 남겨 볼까요?,https://whc.unesco.org/en/list/583/,수오멘린나 요새,2027-01-01,확인
+krakow,크라쿠프,크라코프,pol-3170,,PL,Europe/Warsaw,중앙 시장 광장,넓은 시장 광장에서 본 것을 남겨 볼까요?,https://whc.unesco.org/en/list/29/,유럽에서 가장 큰 시장 광장,2027-01-01,확인
+athens,아테네,,greece-peloponnisos|greece-stereellda,,GR,Europe/Athens,아크로폴리스,아크로폴리스에서 본 도시를 남겨 볼까요?,https://whc.unesco.org/en/list/404/,아테네 아크로폴리스,2027-01-01,확인
+newyork,뉴욕,맨해튼|뉴욕시티,usa-3559,예,US,America/New_York,자유의 여신상,항구에서 본 여신상을 남겨 볼까요?,https://whc.unesco.org/en/list/307/,뉴욕항 어귀 섬의 자유의 여신상,2027-01-01,확인
+losangeles,로스앤젤레스,LA|엘에이,usa-3521,,US,America/Los_Angeles,그리피스 천문대,천문대에서 내려다본 도시를 남겨 볼까요?,https://griffithobservatory.lacity.gov/visit/,로스앤젤레스와 할리우드 사인 전망,2027-01-01,확인
+sanfrancisco,샌프란시스코,,usa-3521,,US,America/Los_Angeles,금문교,금문교가 보이던 자리를 남겨 볼까요?,https://www.nps.gov/places/000/how-long-is-the-golden-gate-bridge.htm,샌프란시스코의 상징 금문교,2027-01-01,확인
+lasvegas,라스베이거스,라스베가스,usa-3523,,US,America/Los_Angeles,벨라지오 분수,분수 앞에 멈춰 선 밤을 남겨 볼까요?,https://www.visitlasvegas.com/listing/fountains-of-bellagio/34849/,벨라지오 분수,2027-01-01,확인
+honolulu,호놀룰루,와이키키,usa-3517,,US,Pacific/Honolulu,다이아몬드헤드,다이아몬드헤드에서 본 바다를 남겨 볼까요?,https://dlnr.hawaii.gov/dsp/parks/oahu/diamond-head-state-monument/,정상에서 보이는 해안선,2027-01-01,확인
+quebec,퀘벡,퀘벡시티|올드퀘벡,can-683,,CA,America/Toronto,올드퀘벡,올드퀘벡의 골목길을 남겨 볼까요?,https://whc.unesco.org/en/list/300/,올드퀘벡 역사 지구,2027-01-01,확인
+vancouver,밴쿠버,,can-633,,CA,America/Vancouver,스탠리 공원 시월,스탠리 공원 바닷길을 남겨 볼까요?,https://vancouver.ca/parks-recreation-culture/seawall.aspx,스탠리 공원을 도는 9km 길,2027-01-01,확인
+banff,밴프,,can-632,,CA,America/Edmonton,로키산맥 호수,산 사이 호수의 색을 남겨 볼까요?,https://whc.unesco.org/en/list/304/,밴프 국립공원의 빙하와 호수,2027-01-01,확인
+mexicocity,멕시코시티,,mexico,,MX,America/Mexico_City,소치밀코,소치밀코의 물길을 남겨 볼까요?,https://whc.unesco.org/en/list/412/,멕시코시티 역사 지구와 소치밀코,2027-01-01,확인
+cusco,쿠스코,,peru,,PE,America/Lima,쿠스코 옛 시가,쿠스코의 돌담을 남겨 볼까요?,https://whc.unesco.org/en/list/273/,쿠스코 시,2027-01-01,확인
+sydney,시드니,,aus-2654,,AU,Australia/Sydney,오페라하우스,오페라하우스가 보이던 자리를 남겨 볼까요?,https://whc.unesco.org/en/list/166/,시드니 오페라하우스,2027-01-01,확인
+melbourne,멜버른,멜번,aus-2656,,AU,Australia/Melbourne,칼턴 정원,칼턴 정원에서 쉰 시간을 남겨 볼까요?,https://whc.unesco.org/en/list/1131/,왕립 전시관과 칼턴 정원,2027-01-01,확인
+cairns,케언스,,aus-2657,,AU,Australia/Brisbane,대보초,대보초에서 본 물속을 남겨 볼까요?,https://tropicalnorthqueensland.org.au/where-to-go/cairns-northern-beaches/,날마다 대보초로 나가는 배,2027-01-01,확인
+auckland,오클랜드,,newzealand,,NZ,Pacific/Auckland,마운트이든,마운트이든에서 본 도시를 남겨 볼까요?,https://www.aucklandnz.com/explore/maungawhau-mount-eden,도시를 둘러보는 360도 전망,2027-01-01,확인
