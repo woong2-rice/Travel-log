@@ -228,6 +228,7 @@ button.fl-dex__item:hover { background: var(--raised); }
 
 /* ---------------------------------------------------------------- 다른 이동 (기차 · 버스 · 자동차 · 배) */
 .jr-modes { flex-wrap: wrap; }
+.jr-mode { display: inline-flex; align-items: center; gap: .35rem; }     /* 아이콘과 글자를 한 줄에 */
 .jr-mode .icon { width: 1.05em; height: 1.05em; }
 .jr-summary { display: grid; gap: .5rem; margin-bottom: 1rem; }
 .jr-total { margin: 0; font-weight: 600; color: var(--ink); }

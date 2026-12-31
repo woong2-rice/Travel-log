@@ -206,8 +206,8 @@ export function createFlightSheet({ maps, toast }) {
     });
 
     // ---- 비행시간 (선택) ----
-    const hours = h('input', { class: 'input num', id: 'fl-h', inputmode: 'numeric', placeholder: '0', maxlength: 2, value: flight?.durationMin ? String(Math.floor(flight.durationMin / 60)) : '' });
-    const mins = h('input', { class: 'input num', id: 'fl-m', inputmode: 'numeric', placeholder: '0', maxlength: 2, value: flight?.durationMin ? String(flight.durationMin % 60) : '' });
+    const hours = h('input', { class: 'input num', id: 'fl-h', 'aria-label': '시간', inputmode: 'numeric', placeholder: '0', maxlength: 2, value: flight?.durationMin ? String(Math.floor(flight.durationMin / 60)) : '' });
+    const mins = h('input', { class: 'input num', id: 'fl-m', 'aria-label': '분', inputmode: 'numeric', placeholder: '0', maxlength: 2, value: flight?.durationMin ? String(flight.durationMin % 60) : '' });
     const typedMin = () => (Number(hours.value.replace(/\D/g, '')) || 0) * 60 + (Number(mins.value.replace(/\D/g, '')) || 0);
     hours.addEventListener('input', syncCalc);
     mins.addEventListener('input', syncCalc);

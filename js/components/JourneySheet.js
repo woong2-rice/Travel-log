@@ -61,8 +61,8 @@ export function createJourneySheet({ toast }) {
     const noLabel = h('span', { class: 'field__label' });
     const noField = h('label', { class: 'field', for: 'jr-no' }, noLabel, serviceNo);
 
-    const hours = h('input', { class: 'input num', id: 'jr-h', inputmode: 'numeric', placeholder: '0', maxlength: 3, value: journey?.durationMin ? String(Math.floor(journey.durationMin / 60)) : '' });
-    const mins = h('input', { class: 'input num', id: 'jr-m', inputmode: 'numeric', placeholder: '0', maxlength: 2, value: journey?.durationMin ? String(journey.durationMin % 60) : '' });
+    const hours = h('input', { class: 'input num', id: 'jr-h', 'aria-label': '시간', inputmode: 'numeric', placeholder: '0', maxlength: 3, value: journey?.durationMin ? String(Math.floor(journey.durationMin / 60)) : '' });
+    const mins = h('input', { class: 'input num', id: 'jr-m', 'aria-label': '분', inputmode: 'numeric', placeholder: '0', maxlength: 2, value: journey?.durationMin ? String(journey.durationMin % 60) : '' });
     const typedMin = () => (Number(hours.value.replace(/\D/g, '')) || 0) * 60 + (Number(mins.value.replace(/\D/g, '')) || 0);
 
     const km = h('input', { class: 'input num', id: 'jr-km', inputmode: 'numeric', placeholder: '0', maxlength: 5, value: journey?.distanceKm ? String(journey.distanceKm) : '' });
