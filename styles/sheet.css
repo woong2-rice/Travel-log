@@ -145,6 +145,8 @@ html.is-side .sheet__body { padding-bottom: calc(env(safe-area-inset-bottom) + 2
 .form__region-find { display: grid; gap: 6px; }
 .form__region-results { max-height: 240px; overflow-y: auto; }
 .form__region-note { margin-top: 2px; font-size: var(--fs-small); color: var(--muted); }
+/* 그 지역에서 무엇을 남길지 묻는 한 줄 (js/data/regionPrompts.js) */
+.form__prompt { margin: -4px 0 0; font-size: var(--fs-small); color: var(--muted); }
 
 /* 기록 창: 여러 지역 여행의 경로 */
 .rs-route strong { font-weight: 600; color: var(--ink); }

@@ -11,6 +11,7 @@ import { TripFlightFields } from './TripFlights.js';
 import { COST_KEYS, COST_LABEL, fmtInt, fmtWon, todayIso } from '../lib/format.js';
 import { searchRegions } from '../data/regionSearch.js';
 import { regionsOf } from '../data/regions.js';
+import { loadRegionPrompts, promptFor } from '../data/regionPrompts.js';
 
 const STATUS_OPTIONS = [
   { value: 'visited', label: '다녀왔어요' },
@@ -84,6 +85,7 @@ export function EntryForm({
     regionNote.textContent = changed ? `저장하면 이 여행의 지역이 ${regions.map(fullName).join(' → ')}(으)로 바뀌어요. 지도 · 연표 · 통계도 함께 바뀌어요.` : '';
     dropFlightCostOk = false;
     syncFlightCost?.();
+    syncPrompt?.();
   }
   /** 지역 줄의 사진: 미리보기 + 고르기 + 빼기 (지역마다 사진일 때만) */
   function regionPhotoControl(r, i, name) {
@@ -154,6 +156,7 @@ export function EntryForm({
     regionNote);
   let syncFlightCost = null;        // 비용 칸을 만든 뒤 채운다
   let syncPhoto = null;             // 사진 칸을 만든 뒤 채운다
+  let syncPrompt = null;            // 메모 칸을 만든 뒤 채운다
 
   // ---- 필수: 상태 + 날짜 ----
   const statusToggle = SegmentedToggle({
@@ -270,6 +273,14 @@ export function EntryForm({
     h('label', { class: 'field', for: 'f-place' }, h('span', { class: 'field__label' }, '세부 장소'), place),
     h('label', { class: 'field', for: 'f-note' }, h('span', { class: 'field__label' }, '메모'), note));
   const syncMemo = () => memoBox.setPreview([place.value.trim(), note.value.trim()].filter(Boolean).join(' · ').slice(0, 24));
+  // 그 지역에서 무엇을 남길지 묻는 한 줄 (국내 지역만). 메모 빈칸의 안내 글로도 쓴다. 저장되는 값은 없다.
+  const promptLine = h('p', { class: 'form__prompt', hidden: true });
+  syncPrompt = () => {
+    const q = promptFor(regions);
+    promptLine.textContent = q; promptLine.hidden = !q;
+    note.placeholder = q || '기억하고 싶은 한 줄';
+  };
+  loadRegionPrompts().then(() => syncPrompt?.());
   place.addEventListener('input', syncMemo);
   note.addEventListener('input', syncMemo);
 
@@ -282,6 +293,7 @@ export function EntryForm({
   const form = h('form', { class: 'entry-form', novalidate: true, 'aria-label': `${displayName} 기록 ${entry ? '수정' : '추가'}` },
     h('div', { class: 'form__essentials' },
       regionBox,
+      promptLine,
       h('div', { class: 'field' }, h('span', { class: 'field__label', id: 'f-status-label' }, '상태'), statusToggle),
       dates),
     h('div', { class: 'form__group' }, scope === 'world' ? flightBox?.el : null, companionBox, costBox, photoBox, memoBox, scope === 'world' ? null : flightBox?.el),
