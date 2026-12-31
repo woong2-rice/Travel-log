@@ -4,6 +4,7 @@
 // 표는 data/research/korea_regions.csv (피클, 2026-12-31 확인, 256곳). region_id는 data/kr-map.json의 id 그대로다.
 // 앱은 질문만 쓴다. 물건 · 풍경 칸은 뮤즈 도장 그림을 위해 표에만 남긴다.
 import { readFileSync, writeFileSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
 
 const ROOT = new URL('../', import.meta.url);
 const CSV = new URL('data/research/korea_regions.csv', ROOT);
@@ -35,10 +36,11 @@ export function buildPrompts(csvText) {
   return out;
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+// 직접 돌렸을 때만 (윈도우 경로와 한글 폴더 이름도 맞게 견준다)
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const json = JSON.stringify(buildPrompts(readFileSync(CSV, 'utf8')), null, 1) + '\n';
   if (process.argv.includes('--check')) {
-    const same = readFileSync(OUT, 'utf8') === json;
+    const same = readFileSync(OUT, 'utf8').replaceAll('\r\n', '\n') === json;   // 윈도우 git 은 줄 끝을 CRLF 로 바꿔 둔다
     console.log(same ? '질문 파일이 표와 같아요' : '질문 파일이 표와 달라요. node scripts/build-region-prompts.mjs 를 돌리세요');
     process.exit(same ? 0 : 1);
   }

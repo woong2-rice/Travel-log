@@ -18,7 +18,7 @@ region_id,name,object_1,object_2,landscape,season_best,question_ko,source_url,ch
 11530,구로구,구로공단 재봉틀,푸른수목원,안양천 벚꽃길,봄,안양천에서 재봉틀 한 대를 남겨 볼까요?,https://www.guro.go.kr/www/index.do,2026-12-31,확인
 11545,금천구,호압사 석불좌상,시흥동 은행나무,관악산 서쪽 기슭과 호암산성,가을,호암산 기슭에서 은행잎 한 장을 남겨 볼까요?,https://www.geumcheon.go.kr/portal/index.do,2026-12-31,확인
 11560,영등포구,63빌딩,여의도 벚꽃,한강 밤섬과 여의도 물길,봄,여의도에서 63빌딩을 남겨 볼까요?,https://ko.wikipedia.org/wiki/%EC%98%81%EB%93%B1%ED%8F%AC%EA%B5%AC,2026-12-31,한 곳
-11590,동작구,사육신 묘비,노량진 수산물,노들섬과 관악산,가을,노들섬에서 사육신의 절개를 남겨 볼까요?,https://www.dongjak.go.kr/portal/main/main.do,2026-12-31,확인
+11590,동작구,사육신 묘비,노량진 수산물,노들섬과 관악산,가을,사육신묘에서 사육신의 절개를 남겨 볼까요?,https://www.dongjak.go.kr/portal/main/main.do,2026-12-31,확인
 11620,관악구,낙성대 삼층석탑,신림동 굴참나무,관악산 연주대 능선,가을,관악산 능선에서 연주대를 남겨 볼까요?,https://www.gwanak.go.kr/site/gwanak/main.do,2026-12-31,확인
 11650,서초구,헌인릉 석물,예술의전당 오페라,청계산과 구룡산 능선,봄,헌인릉 숲길에서 석물 한 쌍을 남겨 볼까요?,https://ko.wikipedia.org/wiki/%EC%84%9C%EC%B4%88%EA%B5%AC,2026-12-31,한 곳
 11680,강남구,봉은사 대불,국기원 태권도 띠,탄천과 한강,가을,봉은사에서 태권도 띠를 남겨 볼까요?,https://ko.wikipedia.org/wiki/%EA%B0%95%EB%82%A8%EA%B5%AC,2026-12-31,한 곳
@@ -208,7 +208,7 @@ region_id,name,object_1,object_2,landscape,season_best,question_ko,source_url,ch
 48240,사천시,사천 항공우주,삼천포,사천 바다,봄,삼천포 바다에서 비행기 꼬리를 남겨 볼까요?,https://www.sacheon.go.kr/main.web,2026-12-31,확인
 48250,김해시,수로왕릉,김해 대성동 고분군,낙동강 하구,봄,수로왕릉에서 가야의 첫 왕을 남겨 볼까요?,https://ko.wikipedia.org/wiki/%EA%B9%80%ED%95%B4%EC%8B%9C,2026-12-31,한 곳
 48270,밀양시,밀양 대추,밀양 영남루,얼음골,가을,영남루 누각에서 밀양강을 남겨 볼까요?,https://ko.wikipedia.org/wiki/%EB%B0%80%EC%96%91%EC%8B%9C,2026-12-31,한 곳
-48310,거제시,거제 해금강,거제 조선소,외도,봄,해금강 바위에서 동해 바다를 남겨 볼까요?,https://ko.wikipedia.org/wiki/%EA%B1%B0%EC%A0%9C%EC%8B%9C,2026-12-31,한 곳
+48310,거제시,거제 해금강,거제 조선소,외도,봄,해금강 바위에서 남해 바다를 남겨 볼까요?,https://ko.wikipedia.org/wiki/%EA%B1%B0%EC%A0%9C%EC%8B%9C,2026-12-31,한 곳
 48330,양산시,통도사,내원사,영축산,봄,통도사에서 영축산을 남겨 볼까요?,https://ko.wikipedia.org/wiki/%EC%96%91%EC%82%B0%EC%8B%9C,2026-12-31,한 곳
 48720,의령군,의령 충익사,의령 한우,의령 들녘,봄,충익사에서 의병의 깃발을 남겨 볼까요?,https://ko.wikipedia.org/wiki/%EC%9D%98%EB%A0%B9%EA%B5%B0,2026-12-31,한 곳
 48730,함안군,아라가야,함안 말이산 고분군,함안 낙동강,봄,아라가야 터에서 옛 토기를 남겨 볼까요?,https://ko.wikipedia.org/wiki/%ED%95%A8%EC%95%88%EA%B5%B0,2026-12-31,한 곳
@@ -226,7 +226,7 @@ region_id,name,object_1,object_2,landscape,season_best,question_ko,source_url,ch
 51130,원주시,원주 한지,구룡사,치악산,가을,원주에서 한지 한 장을 남겨 볼까요?,https://ko.wikipedia.org/wiki/%EC%9B%90%EC%A3%BC%EC%8B%9C,2026-12-31,한 곳
 51150,강릉시,오죽헌,강릉 커피,정동진,여름,정동진에서 첫 해를 남겨 볼까요?,http://www.gn.go.kr/www/index.do,2026-12-31,확인
 51170,동해시,무릉계곡,추암 촛대바위,두타산,가을,추암에서 촛대바위를 남겨 볼까요?,https://ko.wikipedia.org/wiki/%EB%8F%99%ED%95%B4%EC%8B%9C,2026-12-31,한 곳
-51190,태백시,검룡소,황지 연못,태백산,겨울,검룡소에서 낙동강 첫 물을 남겨 볼까요?,https://www.taebaek.go.kr/www/index.do,2026-12-31,확인
+51190,태백시,검룡소,황지 연못,태백산,겨울,황지연못에서 낙동강 첫 물을 남겨 볼까요?,https://www.taebaek.go.kr/www/index.do,2026-12-31,확인
 51210,속초시,속초 오징어,영금정,영랑호와 청초호,가을,영금정에서 동해 바람을 남겨 볼까요?,https://ko.wikipedia.org/wiki/%EC%86%8D%EC%B4%88%EC%8B%9C,2026-12-31,한 곳
 51230,삼척시,환선굴,죽서루,동해 바다,여름,환선굴에서 종유석을 남겨 볼까요?,https://ko.wikipedia.org/wiki/%EC%82%BC%EC%B2%99%EC%8B%9C,2026-12-31,한 곳
 51720,홍천군,홍천 은행나무숲,수타사,홍천강,가을,홍천강에서 은행잎 한 장을 남겨 볼까요?,https://www.hongcheon.go.kr/www/index.do,2026-12-31,확인
