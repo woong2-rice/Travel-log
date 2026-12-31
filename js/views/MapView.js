@@ -28,7 +28,7 @@ const writeMapMode = (v) => { try { localStorage.setItem(MODE_KEY, v); } catch {
 export const provinceCoverKey = (prov) => `kr:${prov}`;
 
 /**
- * 사진 모드의 대표 사진: Map(key → { photoUrl, fx, fy, ids, label }).
+ * 사진 모드의 대표 사진: { photos: Map(key → { photoUrl, fx, fy, ids, label }), visited: 다녀온 단위 수(사진 없는 곳 포함) }.
  *   해외: 다녀온 지역마다 (key = 지역 id)       국내: 다녀온 곳이 있는 시·도마다 (key = 'kr:<시·도>')
  *   region_covers 에 그 key 가 있으면 그 사진, 없으면 그 단위에서 가장 최근 방문 기록의 사진.
  */
@@ -61,7 +61,7 @@ function photoMap(scope, entries, maps, covers) {
     if (cover) out.set(key, { ...base, photoUrl: photoRefFor(cover.photoPath), fx: cover.fx, fy: cover.fy });
     else if (latest.has(key)) out.set(key, { ...base, photoUrl: latest.get(key).photo, fx: 0.5, fy: 0.5 });
   }
-  return out;
+  return { photos: out, visited: visited.size };
 }
 
 export function MapView({ maps, regionSheet, toast }) {
@@ -81,15 +81,15 @@ export function MapView({ maps, regionSheet, toast }) {
     options: [{ value: 'color', label: 'Basic' }, { value: 'photo', label: 'Photo' }],
     onChange: (v) => {
       mapMode = v; writeMapMode(v); closePop(); render(store.get());
-      if (v === 'photo') toast?.show(photoHint(lastCoverage, scope));   // 사진 있는 곳이 몇 곳인지 한 줄로
+      if (v === 'photo') toast?.show(photoHint(lastCoverage, scope, store.get().mode === 'sample'));   // 사진 있는 곳이 몇 곳인지 한 줄로
     },
   });
   // Photo 단추 옆 작은 숫자: 지금 범위에서 사진이 있는 곳 수 (0이면 숨김)
   const photoBadge = h('span', { class: 'map-mode__badge num', 'aria-hidden': 'true', hidden: true });
   modeToggle.querySelectorAll('.segmented__opt')[1]?.append(photoBadge);
   let lastCoverage = { visited: 0, withPhoto: 0 };
-  function updatePhotoBadge(photos) {
-    lastCoverage = photoCoverage(photos);
+  function updatePhotoBadge(photos, visited) {
+    lastCoverage = photoCoverage(photos, visited);
     photoBadge.textContent = lastCoverage.withPhoto;
     photoBadge.hidden = !lastCoverage.withPhoto;
     modeToggle.querySelectorAll('.segmented__opt')[1]?.setAttribute('aria-label',
@@ -263,8 +263,8 @@ export function MapView({ maps, regionSheet, toast }) {
     canvas.paint(counts);
     // 숫자 배지는 Basic 에서도 보이게, 사진 목록은 늘 계산한다 (기록에 든 사진 주소만 보고, 사진을 받지는 않음)
     if (mapMode === 'photo') ensureCovers(state);
-    const photos = photoMap(scope, state.entries, maps, covers);
-    updatePhotoBadge(photos);
+    const { photos, visited } = photoMap(scope, state.entries, maps, covers);
+    updatePhotoBadge(photos, visited);
     canvas.setPhotos(mapMode === 'photo' ? photos : null);
     chip.update(progress(state.entries, scope, maps), scope);
   }

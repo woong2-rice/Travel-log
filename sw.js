@@ -4,7 +4,7 @@
    - Supabase API(인증·데이터)는 항상 네트워크로 통과시킴 (캐시 안 함)
    - 지도용 사진 썸네일은 js/data/photos.js 가 직접 캐시한다. 그 캐시는 버전이 없어 앱을 업데이트해도 지우지 않는다. */
 
-const VERSION = 'v39';   // 결산 공유 카드에 한 해 여행 영수증 (2026-12-31)
+const VERSION = 'v40';   // 사진 지도 안내 문구 바로잡기 (2026-12-31)
 const SHELL_CACHE = `travel-log-shell-${VERSION}`;
 const RUNTIME_CACHE = `travel-log-runtime-${VERSION}`;
 const THUMB_CACHE = 'travel-log-thumbs';
