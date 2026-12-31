@@ -31,16 +31,18 @@ for (const [query, expected, parent] of pairs) {
   });
 }
 
-test('해외 지도: 같은 이름을 가진 지역이 없다', () => {
+test('해외 지도: 같은 이름을 가진 지역이 없고, 이름 뒤에는 나라가 온다', () => {
   const seen = new Map();
   for (const r of world) {
     assert.ok(!seen.has(r.name), `${r.name}: ${seen.get(r.name)} · ${r.id}`);
     seen.set(r.name, r.id);
+    // 화면은 이름을 '지역 · 나라'로 나눠 보여 준다. 이름 안에 점이 더 있으면 나라 자리에 엉뚱한 말이 나온다
+    if (r.kind === 'state') assert.deepEqual(r.name.split('·').map((t) => t.trim()).slice(1), [r.country], r.id);
   }
 });
 
 // 지도 조각이 실제로 덮는 도시로 이름을 확인한다 (조각의 id 와 이름이 어긋났던 곳)
-test('해외 지도: 영국과 러시아 알타이의 이름이 그 자리의 도시와 맞는다', async () => {
+test('해외 지도: 어긋났던 지역의 이름이 그 자리의 도시와 맞는다', async () => {
   const realFetch = globalThis.fetch;
   globalThis.fetch = async (url) => ({ ok: true, json: async () => JSON.parse(readFileSync(url, 'utf8')) });
   try {
@@ -56,6 +58,7 @@ test('해외 지도: 영국과 러시아 알타이의 이름이 그 자리의 �
       ['스완지', 51.62, -3.94, '웨스트웨일스'],
       ['바르나울', 53.35, 83.76, '알타이 지방'],
       ['고르노알타이스크', 51.96, 85.96, '알타이 공화국'],
+      ['카리에스', 40.257, 24.245, '아토스산'],
     ]) assert.equal(locate(lat, lon)?.regionName.split(' · ')[0], name, city);
   } finally { globalThis.fetch = realFetch; }
 });
