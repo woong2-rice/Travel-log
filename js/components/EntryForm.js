@@ -267,21 +267,22 @@ export function EntryForm({
   });
 
   // ---- 메모 ----
-  const place = h('input', { class: 'input', id: 'f-place', value: entry?.place || '', placeholder: '예: 애월, 협재' });
+  const place = h('input', { class: 'input', id: 'f-place', value: entry?.place || '', placeholder: scope === 'world' ? '예: 삿포로, 오타루' : '예: 애월, 협재' });
   const note = h('textarea', { class: 'input', id: 'f-note', rows: 3, placeholder: '기억하고 싶은 한 줄' }, entry?.note || '');
   const memoBox = disclosure({ title: '메모', className: 'form__more' },
     h('label', { class: 'field', for: 'f-place' }, h('span', { class: 'field__label' }, '세부 장소'), place),
     h('label', { class: 'field', for: 'f-note' }, h('span', { class: 'field__label' }, '메모'), note));
   const syncMemo = () => memoBox.setPreview([place.value.trim(), note.value.trim()].filter(Boolean).join(' · ').slice(0, 24));
-  // 그 지역에서 무엇을 남길지 묻는 한 줄 (국내 지역만). 메모 빈칸의 안내 글로도 쓴다. 저장되는 값은 없다.
+  // 그 지역에서 무엇을 남길지 묻는 한 줄. 메모 빈칸의 안내 글로도 쓴다. 저장되는 값은 없다.
+  // 해외는 '세부 장소'에 도시 이름을 적으면 그 도시의 질문으로 바뀐다.
   const promptLine = h('p', { class: 'form__prompt', hidden: true });
   syncPrompt = () => {
-    const q = promptFor(regions);
+    const q = promptFor(regions, undefined, { place: place.value });
     promptLine.textContent = q; promptLine.hidden = !q;
     note.placeholder = q || '기억하고 싶은 한 줄';
   };
   loadRegionPrompts().then(() => syncPrompt?.());
-  place.addEventListener('input', syncMemo);
+  place.addEventListener('input', () => { syncMemo(); syncPrompt(); });
   note.addEventListener('input', syncMemo);
 
   // ---- 제출 ----
