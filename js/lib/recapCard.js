@@ -1,9 +1,12 @@
-// 결산 공유 카드 5종 (1080×1350 PNG): 국내 지도 · 세계 지도 · 올해 결산 · 전체 결산 · 여행 영수증.
+// 결산 공유 카드 (1080×1350 PNG): 국내 지도 · 세계 지도 · 올해 결산 · 전체 결산 · 여행 영수증, 바탕 그림이 있으면 계절 엽서.
 // 이 기기의 캔버스에서 기록의 숫자와 지도만으로 그린다. 사진 · 비용 · 동행 이름 · 메모 · 이메일은 넣지 않는다
 // (사진은 본인만 볼 수 있는 저장 공간에 있고, 카드는 남에게 보내는 것이라 섞지 않는다).
+// 계절 엽서만 예외로, 사용자가 그때마다 직접 켰을 때 그 여행의 사진 한 장을 얹는다.
 import { regionCounts, progress, computeStats } from '../data/store.js';
 import { receiptData } from '../data/receipt.js';
 import { stampSrc } from '../data/stamps.js';
+import { postcardSrc } from '../data/postcards.js';
+import { POSTCARD_MONTHS } from '../data/postcardFiles.js';
 import { palette, drawRuns, fit } from './flightCard.js';
 import { fmtInt, fmtDate, todayIso, daysOf } from './format.js';
 
@@ -19,6 +22,7 @@ export const RECAP_CARDS = [
   { id: 'year', label: '올해 결산' },
   { id: 'all', label: '전체 결산' },
   { id: 'receipt', label: '여행 영수증' },
+  ...(POSTCARD_MONTHS.length ? [{ id: 'postcard', label: '계절 엽서' }] : []),   // 바탕 그림이 들어오기 전에는 나오지 않는다
 ];
 
 /** 카드에 넣을 숫자 (그리기와 나눠 테스트한다) */
@@ -206,6 +210,40 @@ async function drawReceipt(ctx, c, d, { maps, home }) {
   [...BARS].forEach((n, i) => { if (i % 2 === 0) ctx.fillRect(x, 1076, n * unit, 84); x += n * unit; });
 }
 
+// ---------------------------------------------------------------- 계절 엽서
+/** 너비에 맞춰 띄어쓰기에서 나눈 두 줄까지. 그래도 넘치면 끝을 줄인다 */
+function twoLines(ctx, value, maxWidth) {
+  const words = value.split(' ');
+  let first = words.shift();
+  while (words.length && ctx.measureText(`${first} ${words[0]}`).width <= maxWidth) first += ` ${words.shift()}`;
+  return [fit(ctx, first, maxWidth), ...(words.length ? [fit(ctx, words.join(' '), maxWidth)] : [])];
+}
+
+/** postcard: { month, place, when, line, photo } — photo 는 이 기기에 받아 둔 사진 주소(blob:) 또는 null */
+async function drawPostcard(ctx, c, { month, place, when, line, photo }) {
+  const [art, pic] = await Promise.all([loadImage(postcardSrc(month)), photo ? loadImage(photo) : null]);
+  const x = 32; const w = W - 64; const h = Math.round(w * 2 / 3);
+  ctx.save();
+  ctx.beginPath(); ctx.roundRect(x, 32, w, h, [40, 40, 0, 0]); ctx.clip();
+  ctx.fillStyle = c.raised; ctx.fillRect(x, 32, w, h);
+  if (art) ctx.drawImage(art, x, 32, w, h);
+  ctx.restore();
+  if (pic) {                                       // 바탕 가운데의 빈 자리에, 흰 테두리를 두른 사진
+    const k = Math.min(560 / pic.naturalWidth, 400 / pic.naturalHeight);
+    const pw = pic.naturalWidth * k; const ph = pic.naturalHeight * k;
+    const px = (W - pw) / 2; const py = 32 + (h - ph) / 2;
+    ctx.fillStyle = '#fff'; ctx.fillRect(px - 14, py - 14, pw + 28, ph + 28);
+    ctx.drawImage(pic, px, py, pw, ph);
+  }
+  const top = 32 + h;
+  text(ctx, place, PAD, top + 118, `800 60px ${c.sans}`, c.ink, 'left', INNER);
+  text(ctx, when, PAD, top + 174, `400 30px ${c.sans}`, c.muted, 'left', INNER);
+  if (line) {
+    ctx.font = `600 40px ${c.sans}`;
+    twoLines(ctx, line, INNER).forEach((t, i) => text(ctx, t, PAD, top + 292 + i * 58, `600 40px ${c.sans}`, c.ink));
+  }
+}
+
 function heading(d) {
   if (d.type === 'domestic') return '내가 칠한 대한민국';
   if (d.type === 'world') return '내가 칠한 세계';
@@ -215,19 +253,20 @@ function heading(d) {
 }
 
 /** 카드를 그려 PNG Blob 으로 돌려준다. sample: 예시 기록이면 카드에도 그렇게 적는다 */
-export async function renderRecapCard(type, { maps, entries, home, sample = false }) {
+export async function renderRecapCard(type, { maps, entries, home, sample = false, postcard = null }) {
   const c = palette();
   try {
     await Promise.all([document.fonts.load(`400 100px ${c.num}`), document.fonts.load(`800 60px ${c.sans}`, '여행'), document.fonts.load(`500 24px ${c.sans}`, '여행')]);
   } catch { /* 기본 글꼴 */ }
-  const d = recapData(type, { entries, maps, home });
+  const d = type === 'postcard' ? null : recapData(type, { entries, maps, home });
   const canvas = document.createElement('canvas');
   canvas.width = W; canvas.height = H;
   const ctx = canvas.getContext('2d');
   ctx.fillStyle = c.paper; ctx.fillRect(0, 0, W, H);
   ctx.beginPath(); ctx.roundRect(32, 32, W - 64, H - 64, 40); ctx.fillStyle = c.surface; ctx.fill();
 
-  if (type === 'receipt') await drawReceipt(ctx, c, d, { maps, home });
+  if (type === 'postcard') await drawPostcard(ctx, c, postcard);
+  else if (type === 'receipt') await drawReceipt(ctx, c, d, { maps, home });
   else {
     text(ctx, heading(d), PAD, 162, `800 60px ${c.sans}`, c.ink, 'left', INNER);
     DRAW[type](ctx, c, d, maps);

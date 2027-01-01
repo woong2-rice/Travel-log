@@ -121,6 +121,9 @@
 .recap__opt { height: 44px; border-radius: 12px; background: var(--raised); color: var(--ink); font-size: 14px; }
 .recap__opt:last-child:nth-child(odd) { grid-column: 1 / -1; }
 .recap__opt[aria-pressed="true"] { background: var(--ink); color: var(--surface); font-weight: 600; }
+.recap__post { display: grid; gap: 14px; }
+.recap__months { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+.recap__photo { display: flex; align-items: center; gap: 10px; min-height: 44px; }
 .recap__note { font-size: var(--fs-small); color: var(--muted); }
 .recap__save .icon { width: 18px; height: 18px; }
 @media (min-width: 620px) {
