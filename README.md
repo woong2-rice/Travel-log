@@ -31,6 +31,7 @@
 
 - **결산 공유 카드 5종** (`lib/recapCard.js`, `components/RecapShare.js`): 국내 지도 · 세계 지도 · 올해 결산 · 전체 결산 · 여행 영수증(`data/receipt.js`)을 이 기기에서 1080×1350 PNG 로 그린다.
   **사진 · 비용 · 동행 · 메모 · 이메일은 넣지 않는다** (사진은 비공개 저장 공간). 올해 여행이 아직 없으면 가장 최근 해로 만든다. 테스트: `node --test tests/recapCard.test.mjs`
+  바탕 그림(`img/postcards/`)이 들어오면 여섯 번째로 **계절 엽서**(`data/postcards.js`)가 나온다. 사진은 넣지 않는다. 그림은 `python3 scripts/import-postcards.py 폴더` 로 넣는다.
 - **도장** (`data/stamps.js`, `components/Stamps.js`, 그림 `img/stamps/`): 다녀온 도시에 찍힌다. 저장하지 않고 기록에서 그때그때 계산한다. 도시와 지역을 잇는 표는 `js/data/stampTable.js`(`node scripts/build-stamp-table.mjs` 가 만든다), 그림이 들어온 도시는 `js/data/stampFiles.js`. 새 도장은 `python3 scripts/import-stamps.py 폴더` 로 넣는다 (Pillow 필요, `--dry` 는 검사만). 기록이 없는 화면의 그림은 `components/EmptyArt.js` 와 `img/empty/`.
 - **기록할 때 질문 한 줄** (`data/regionPrompts.js`): 국내는 시·군·구 256곳, 해외는 도시 120곳(`docs/해외-도시-질문.md`). 원본 표는 `data/research/`, 앱이 읽는 파일은 `node scripts/build-region-prompts.mjs` 로 만든다.
 
