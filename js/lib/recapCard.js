@@ -1,7 +1,6 @@
 // 결산 공유 카드 (1080×1350 PNG): 국내 지도 · 세계 지도 · 올해 결산 · 전체 결산 · 여행 영수증, 바탕 그림이 있으면 계절 엽서.
 // 이 기기의 캔버스에서 기록의 숫자와 지도만으로 그린다. 사진 · 비용 · 동행 이름 · 메모 · 이메일은 넣지 않는다
 // (사진은 본인만 볼 수 있는 저장 공간에 있고, 카드는 남에게 보내는 것이라 섞지 않는다).
-// 계절 엽서만 예외로, 사용자가 그때마다 직접 켰을 때 그 여행의 사진 한 장을 얹는다.
 import { regionCounts, progress, computeStats } from '../data/store.js';
 import { receiptData } from '../data/receipt.js';
 import { stampSrc } from '../data/stamps.js';
@@ -219,22 +218,15 @@ function twoLines(ctx, value, maxWidth) {
   return [fit(ctx, first, maxWidth), ...(words.length ? [fit(ctx, words.join(' '), maxWidth)] : [])];
 }
 
-/** postcard: { month, place, when, line, photo } — photo 는 이 기기에 받아 둔 사진 주소(blob:) 또는 null */
-async function drawPostcard(ctx, c, { month, place, when, line, photo }) {
-  const [art, pic] = await Promise.all([loadImage(postcardSrc(month)), photo ? loadImage(photo) : null]);
+/** postcard: { month, place, when, line } */
+async function drawPostcard(ctx, c, { month, place, when, line }) {
+  const art = await loadImage(postcardSrc(month));
   const x = 32; const w = W - 64; const h = Math.round(w * 2 / 3);
   ctx.save();
   ctx.beginPath(); ctx.roundRect(x, 32, w, h, [40, 40, 0, 0]); ctx.clip();
   ctx.fillStyle = c.raised; ctx.fillRect(x, 32, w, h);
   if (art) ctx.drawImage(art, x, 32, w, h);
   ctx.restore();
-  if (pic) {                                       // 바탕 가운데의 빈 자리에, 흰 테두리를 두른 사진
-    const k = Math.min(560 / pic.naturalWidth, 400 / pic.naturalHeight);
-    const pw = pic.naturalWidth * k; const ph = pic.naturalHeight * k;
-    const px = (W - pw) / 2; const py = 32 + (h - ph) / 2;
-    ctx.fillStyle = '#fff'; ctx.fillRect(px - 14, py - 14, pw + 28, ph + 28);
-    ctx.drawImage(pic, px, py, pw, ph);
-  }
   const top = 32 + h;
   text(ctx, place, PAD, top + 118, `800 60px ${c.sans}`, c.ink, 'left', INNER);
   text(ctx, when, PAD, top + 174, `400 30px ${c.sans}`, c.muted, 'left', INNER);

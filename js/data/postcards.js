@@ -1,6 +1,6 @@
 // 계절 엽서: 여행 하나를 달마다 있는 바탕 그림에 얹는 공유 카드. 저장하지 않고 기록에서 그때그때 만든다.
-// 메모 · 동행 · 비용은 읽지 않는다. 그리기는 js/lib/recapCard.js. 브라우저 API 없이 쓰는 순수 함수 (tests/postcards.test.mjs).
-import { tripLabel, tripPhoto } from './regions.js';
+// 사진 · 메모 · 동행 · 비용은 읽지 않는다. 그리기는 js/lib/recapCard.js. 브라우저 API 없이 쓰는 순수 함수 (tests/postcards.test.mjs).
+import { tripLabel } from './regions.js';
 import { fmtRange, fmtStay } from '../lib/format.js';
 
 export const LINE_MAX = 40;
@@ -26,6 +26,5 @@ export function postcardText(trip, maps, line = '') {
     place: label.parent ? `${label.name}, ${label.parent}` : label.name,
     when: `${fmtRange(trip)}  ·  ${fmtStay(trip)}`,
     line: line.replace(/\s+/g, ' ').trim().slice(0, LINE_MAX),
-    photo: tripPhoto(trip),
   };
 }

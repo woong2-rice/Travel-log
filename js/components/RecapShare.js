@@ -4,15 +4,14 @@ import { store } from '../data/store.js';
 import { RECAP_CARDS, renderRecapCard } from '../lib/recapCard.js';
 import { shareOrDownload } from '../lib/flightCard.js';
 import { todayIso, fmtDate } from '../lib/format.js';
-import { tripLabel, tripPhoto } from '../data/regions.js';
-import { loadThumb } from '../data/photos.js';
+import { tripLabel } from '../data/regions.js';
 import { POSTCARD_MONTHS } from '../data/postcardFiles.js';
 import { LINE_MAX, postcardTrips, postcardText, monthOf, monthOrder } from '../data/postcards.js';
 
 const NOTE = '카드에는 지도, 숫자, 지역과 도시 이름, 도장만 들어가요. 사진, 비용, 동행, 메모는 넣지 않아요.';
-const NOTE_POSTCARD = '엽서에는 여행한 날짜와 지역, 위에 적은 한 줄이 들어가요. 사진은 켰을 때만 들어가고, 비용, 동행, 메모는 넣지 않아요. 적은 한 줄은 저장하지 않아요.';
+const NOTE_POSTCARD = '엽서에는 여행한 날짜와 지역, 위에 적은 한 줄만 들어가요. 사진, 비용, 동행, 메모는 넣지 않아요. 적은 한 줄은 저장하지 않아요.';
 
-/** 계절 엽서에서 고르는 것: 여행 · 바탕 · 한 줄 · 사진. 켤 때마다 처음 값에서 시작하고 저장하지 않는다 */
+/** 계절 엽서에서 고르는 것: 여행 · 바탕 · 한 줄. 저장하지 않는다 */
 function PostcardOptions({ maps, onChange }) {
   let trips = [];
   let trip = null;
@@ -21,15 +20,11 @@ function PostcardOptions({ maps, onChange }) {
   const select = h('select', { class: 'input', onChange: () => { pick(trips.find((t) => t.id === select.value)); onChange(); } });
   const months = h('div', { class: 'recap__months', role: 'group', 'aria-label': '엽서 바탕' });
   const line = h('input', { class: 'input', type: 'text', maxlength: LINE_MAX, placeholder: '예: 바람이 좋았던 날', onInput: () => { clearTimeout(typing); typing = setTimeout(onChange, 300); } });
-  const photo = h('input', { type: 'checkbox', onChange });
-  const photoRow = h('label', { class: 'recap__photo', hidden: true }, photo, '내 사진 얹기');
   const el = h('div', { class: 'recap__post', hidden: true },
-    h('label', { class: 'field' }, '여행', select), months, h('label', { class: 'field' }, '엽서에 적을 한 줄 (선택)', line), photoRow);
+    h('label', { class: 'field' }, '여행', select), months, h('label', { class: 'field' }, '엽서에 적을 한 줄 (선택)', line));
 
   function pick(next) {
     trip = next || null;
-    photo.checked = false;                         // 사진은 여행마다 다시 켜야 들어간다
-    photoRow.hidden = !tripPhoto(trip);
     if (!trip) return;
     const order = monthOrder(monthOf(trip), POSTCARD_MONTHS);
     [month] = order;
@@ -46,16 +41,11 @@ function PostcardOptions({ maps, onChange }) {
       trips = postcardTrips(entries);
       select.replaceChildren(...trips.map((t) => h('option', { value: t.id }, `${fmtDate(t.startDate)} ${tripLabel(t, maps.label).name}`)));
       const same = trips.find((t) => t.id === trip?.id);
-      if (same) { trip = same; select.value = same.id; photoRow.hidden = !tripPhoto(same); if (photoRow.hidden) photo.checked = false; } else pick(trips[0]);
+      if (same) { trip = same; select.value = same.id; } else pick(trips[0]);
       return trips.length > 0;
     },
-    /** 그릴 것. 사진은 지도와 같은 길(임시 주소 → 이 기기의 blob)로만 받는다 */
-    async value(userId) {
-      const t = postcardText(trip, maps, line.value);
-      const wants = photo.checked && t.photo;
-      const thumb = wants ? await loadThumb(t.photo, userId) : null;
-      return { ...t, month, photo: thumb?.url || null, photoFailed: !!wants && !thumb };
-    },
+    /** 그릴 것 */
+    value: () => ({ ...postcardText(trip, maps, line.value), month }),
   };
 }
 
@@ -108,11 +98,9 @@ export function RecapShare({ maps, toast }) {
     const state = store.get();
     saveBtn.disabled = true;
     try {
-      const postcard = type === 'postcard' ? await post.value(state.user?.id) : null;
-      if (mine !== seq) return;
+      const postcard = type === 'postcard' ? post.value() : null;
       const next = await renderRecapCard(type, { maps, entries: state.entries, home: state.home, sample: state.mode !== 'cloud', postcard });
       if (mine !== seq) return;                  // 그리는 사이 다른 카드를 골랐다
-      if (postcard?.photoFailed) toast.show('사진을 불러오지 못해 사진 없이 만들었어요.', { error: true });
       blob = next;
       if (url) URL.revokeObjectURL(url);
       url = URL.createObjectURL(blob);

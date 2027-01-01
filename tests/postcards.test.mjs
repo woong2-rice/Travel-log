@@ -36,7 +36,7 @@ test('엽서 글에 메모 · 동행 · 비용 · 세부 장소가 들어가지 
     assert.equal(line, '');
   }
   const saga = SAMPLE_ENTRIES.find((e) => e.regionId === 'jpn-1827');
-  assert.deepEqual(postcardText(saga, maps, '  따뜻한   물 '), { place: '사가현, 일본', when: '2025.02.08 – 02.10  ·  2박 3일', line: '따뜻한 물', photo: null });
+  assert.deepEqual(postcardText(saga, maps, '  따뜻한   물 '), { place: '사가현, 일본', when: '2025.02.08 – 02.10  ·  2박 3일', line: '따뜻한 물' });
   assert.equal(postcardText(saga, maps, '가'.repeat(99)).line.length, LINE_MAX);
 });
 
