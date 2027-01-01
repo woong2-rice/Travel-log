@@ -18,7 +18,7 @@
 - **사진으로 다녀온 곳 찾기** (`components/PhotoImport.js`, `data/photoLocate.js`, `lib/exif.js`): 사진은 올리지 않고 이 기기에서 위치 · 날짜만 읽어
   지역 · 날짜별 후보를 보여 준 뒤 고른 것만 기록으로 저장한다 → Supabase 저장 공간을 쓰지 않는다.
   안드로이드는 갤러리로 고른 사진의 위치를 지우므로 '파일 앱에서 고르기'를 함께 둔다. 테스트: `node --test tests/photoLocate.test.mjs`
-- **SNS 로그인**: Supabase 에서 켠 공급자(카카오 · 구글 · 애플)만 버튼이 보인다 (`/auth/v1/settings` 로 확인). 네이버는 사용자 지정 OAuth 로 만든 뒤 `api.js` 의 `NAVER_PROVIDER` 에 이름을 적는다.
+- **SNS 로그인**: Supabase 에서 켠 공급자(카카오 · 구글 · 애플)만 버튼이 보인다 (`/auth/v1/settings` 로 확인). 네이버는 붙이지 않음, 웅이 원하면 다시 (`api.js` 의 `NAVER_PROVIDER` 가 비어 있어 버튼이 보이지 않는다).
   설정 방법: `docs/SNS-로그인-설정.md`
 
 - **탑승권 사진으로 비행 채우기** (`lib/barcode.js`, `data/boardingPass.js`, `data/boardingPassImport.js`): 비행 추가 시트 맨 위 '카메라로 찍기 · 사진 고르기'.
@@ -143,7 +143,7 @@
    - Site URL: `https://travel-log-1ze.pages.dev/`
    - Redirect URLs: 같은 주소 (SNS 로그인이 돌아올 곳. 로컬 시험 주소도 필요하면 추가)
    - 서비스 주소는 `https://travel-log-1ze.pages.dev/` 하나다 (2026-12-16 웅님 확인).
-3. **SNS 로그인(선택)** — 카카오 · 구글 · 애플 · 네이버: `docs/SNS-로그인-설정.md`
+3. **SNS 로그인(선택)** — 카카오 · 구글 · 애플 (네이버는 붙이지 않음): `docs/SNS-로그인-설정.md`
 
 ### 4. 회원 탈퇴 (Edge Function)
 
