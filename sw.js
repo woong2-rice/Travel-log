@@ -49,6 +49,8 @@ const SHELL_ASSETS = [
   'js/data/sample.js',
   'js/data/signedUrls.js',
   'js/data/stamps.js',
+  'js/data/stampFiles.js',
+  'js/data/stampTable.js',
   'js/data/store.js',
   'js/lib/csv.js',
   'js/lib/dom.js',

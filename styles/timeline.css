@@ -73,6 +73,9 @@
 .stamps__head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 10px; }
 .stamps__title { font-size: 16px; font-weight: 600; }
 .stamps__count { font-size: 13px; color: var(--muted); }
+.stamps__group + .stamps__group:not([hidden]) { margin-top: 18px; }
+.stamps__sub { margin-bottom: 8px; font-size: 14px; font-weight: 600; }
+.stamps__sub .stamps__count { font-weight: 400; }
 .stamps__list { display: grid; grid-template-columns: repeat(auto-fill, minmax(68px, 1fr)); gap: 12px 6px; }
 .stamps__item { display: grid; justify-items: center; gap: 4px; font-size: 13px; color: var(--ink); text-align: center; }
 .stamps__img { width: 64px; height: 64px; transform: rotate(-6deg); }
